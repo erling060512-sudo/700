@@ -1317,6 +1317,7 @@
       index: 0,
       score: 0,
       answered: false,
+      started: false,
       timerId: null,
       timeLeft: 5,
       questionStartTs: 0,
@@ -2489,7 +2490,7 @@
       saveState();
       updateQuizSecondsUI();
       showToast(sec === 0 ? "已切换为：♾️ 不限时模式" : `已切换为：⏱️ ${sec}秒极速反应模式`, "⚡", 1800);
-      if (currentTab === "tab-quiz" && quizState.questions.length > 0 && !quizState.answered) {
+      if (currentTab === "tab-quiz" && quizState.questions.length > 0 && !quizState.answered && quizState.started) {
         startQuestionTimer();
       }
     }
@@ -2586,6 +2587,7 @@
         index: 0,
         score: 0,
         answered: false,
+        started: false,
         timerId: null,
         timeLeft: appState.quizSeconds,
         questionStartTs: Date.now(),
@@ -2639,6 +2641,13 @@
       }, 100);
     }
 
+    // 测验开始：解除第一题的模糊，显示题目并开始计时
+    function startQuizRound() {
+      if (quizState.started) return;
+      quizState.started = true;
+      renderQuizQuestion();
+    }
+
     function renderQuizQuestion() {
       const q = quizState.questions[quizState.index];
       if (!q) {
@@ -2648,6 +2657,8 @@
 
       quizState.answered = false;
       quizState.questionStartTs = Date.now();
+      // 每轮第一题开始前先模糊，等点了开始才显示题目并计时
+      const isPreStart = quizState.index === 0 && !quizState.started;
       const target = q.target;
       const isStubborn = appState.stubbornIds.includes(target.id);
       const wrongCnt = appState.wrongCounts[target.id] || 0;
@@ -2658,13 +2669,14 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold">
               <span class="text-slate-500">第 <strong class="text-[#1e3a8a] text-base">${quizState.index + 1}</strong> / ${quizState.questions.length} 题</span>
-              <span id="quiz-timer-text" class="text-amber-700">⏱️ 准备中...</span>
+              <span id="quiz-timer-text" class="text-amber-700">${isPreStart ? "⏱️ 等待开始" : "⏱️ 准备中..."}</span>
             </div>
             <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
               <div id="quiz-timer-bar" class="h-full bg-amber-500 transition-all duration-100" style="width: 100%"></div>
             </div>
           </div>
 
+          ${isPreStart ? `<div class="relative"><div style="filter: blur(12px); pointer-events: none; user-select: none;" aria-hidden="true">` : ""}
           <div class="text-center py-4 space-y-2 bg-slate-50/80 rounded-3xl border border-slate-200/80 px-4">
             <div class="flex items-center justify-center gap-2">
               <span class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
@@ -2687,15 +2699,18 @@
               </button>
             `).join("")}
           </div>
+          ${isPreStart ? `</div><div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-3xl bg-white/50 px-4 py-8 text-center"><div class="text-4xl">🙈</div><p class="text-sm sm:text-base font-extrabold text-slate-800">题目已藏好，先别偷看</p><p class="text-xs sm:text-sm text-slate-600">点开始后才显示单词和选项，并开始计时</p><button onclick="startQuizRound()" class="px-8 py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-base sm:text-lg font-extrabold shadow-md transition">▶️ 开始测验</button></div></div>` : ""}
 
           <div id="quiz-feedback-area" class="hidden"></div>
         </div>
       `;
 
-      if (appState.quizAutoSpeak) {
+      if (appState.quizAutoSpeak && !isPreStart) {
         speakText(target.word, false);
       }
-      startQuestionTimer();
+      if (!isPreStart) {
+        startQuestionTimer();
+      }
     }
 
     function handleQuizAnswer(selectedId) {
