@@ -523,6 +523,9 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span class="text-xs text-slate-500">💡 提示：在错题测验中答对某个词后，可直接点击「彻底掌握，移出错题本」。</span>
           <div class="flex items-center gap-2">
+            <button onclick="toggleStubbornViewMode()" id="btn-stubborn-view-toggle" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+              📇 单张卡片
+            </button>
             <button onclick="setStubbornSort('wrong')" id="sort-sb-wrong" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
               🔥 按错误次数从高到低
             </button>
@@ -1937,6 +1940,8 @@
     let flashShuffle = false; // 单张卡片：false 按顺序练，true 随机打乱练（同一组词）
     let flashShuffleIds = [];
     let stubbornSort = "wrong";
+    let stubbornViewMode = "grid"; // 错题本视图：仅内存变量；"grid"（两列默认）| "single"（一次一张卡片）
+    let stubbornSingleIndex = 0;
     let headerCollapsed = false;
 
     // 连读控制器
@@ -3024,16 +3029,19 @@
         wrongBadgeHtml = `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg">⚠️ 错1次</span>`;
       }
 
-      // 单张卡片模式的 上一个/下一个：只在发音闪卡背诵的单张模式里出现（调用时传 singleNav），
-      // 放在卡片内部顶部的单词附近；顽固生词本、两列模式不传这个参数，就不显示
+      // 单张卡片模式的 上一个/下一个：只在单张模式里出现（调用时传 singleNav），
+      // 放在卡片内部顶部的单词附近；两列模式不传这个参数，就不显示。
+      // prevFn/nextFn 默认走闪卡的 flashSinglePrev/flashSingleNext，错题本单张传自己的函数。
+      const navPrevFn = (options.singleNav && options.singleNav.prevFn) || "flashSinglePrev";
+      const navNextFn = (options.singleNav && options.singleNav.nextFn) || "flashSingleNext";
       const singleNavHtml = options.singleNav
         ? `
           <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100">
-            <button onclick="flashSinglePrev()" ${options.singleNav.index === 0 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition ${options.singleNav.index === 0 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-100 hover:bg-slate-200 text-slate-800"}">
+            <button onclick="${navPrevFn}()" ${options.singleNav.index === 0 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition ${options.singleNav.index === 0 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-100 hover:bg-slate-200 text-slate-800"}">
               ⬅️ 上一个
             </button>
             <span class="text-xs sm:text-base font-extrabold text-slate-600">第 ${options.singleNav.index + 1} / ${options.singleNav.total} 词</span>
-            <button onclick="flashSingleNext()" ${options.singleNav.index === options.singleNav.total - 1 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition shadow-sm ${options.singleNav.index === options.singleNav.total - 1 ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-[#1e3a8a] hover:bg-blue-900 text-white"}">
+            <button onclick="${navNextFn}()" ${options.singleNav.index === options.singleNav.total - 1 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition shadow-sm ${options.singleNav.index === options.singleNav.total - 1 ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-[#1e3a8a] hover:bg-blue-900 text-white"}">
               下一个 ➡️
             </button>
           </div>
@@ -3531,10 +3539,12 @@
       const fb = document.getElementById("quiz-feedback-area");
       fb.classList.remove("hidden");
 
-      // 反馈里的高频短语：整段点按读整句（只读清洗后的纯英文）；没短语的词不显示手型和小提示
-      const fbCleanPhrase = normalizePhraseForSpeech(target.phrase);
-      const fbPhraseHint = target.phrase ? ` <span class="text-[11px] font-extrabold text-amber-600/80 whitespace-nowrap">👆 点我读整句</span>` : "";
-      const fbPhraseCls = target.phrase ? " cursor-pointer hover:bg-amber-100/70 rounded-lg px-1 -mx-1 transition" : "";
+      // 反馈里的高频短语（v1.11）：复用闪卡短语栏分段逻辑——每段单独标出来、可点只读那一段；
+      // 再加“读全部短语”按钮，按顺序读完、段间停约 700ms；没短语的词不显示按钮和提示
+      const fbPhraseSegs = parsePhraseSegments(target.phrase);
+      const fbPhraseHtml = fbPhraseSegs.length > 0 ? renderPhraseBoxItems(target, false) : "";
+      const fbPhraseHint = fbPhraseSegs.length > 0 ? ` <span class="text-[11px] font-extrabold text-amber-600/80 whitespace-nowrap">👆 点一条，读一条</span>` : "";
+      const fbReadAllBtn = fbPhraseSegs.length > 0 ? `<button onclick="speakPhraseSequenceFor('${target.id}', false, this)" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition shadow-sm">🔊 读全部短语</button>` : "";
 
       const statusBanner = isCorrect
         ? `<div class="p-3.5 rounded-2xl bg-emerald-100/80 border border-emerald-300 text-emerald-950 font-extrabold text-sm sm:text-base flex flex-wrap items-center justify-between gap-2">
@@ -3549,7 +3559,10 @@
         <div class="space-y-3 pt-2 border-t border-slate-100">
           ${statusBanner}
           <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm space-y-1.5">
-            <div onclick="speakText('${fbCleanPhrase.replace(/'/g, "\\'")}', false, this)" title="点一下，读整句短语" class="font-extrabold text-amber-950${fbPhraseCls}">⭐ 高频短语：${target.phrase}${fbPhraseHint}</div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-extrabold text-amber-950 leading-snug">⭐ 高频短语：${fbPhraseHtml}${fbPhraseHint}</div>
+              ${fbReadAllBtn}
+            </div>
             <div class="text-slate-700">💡 考点解析：${target.derivatives}</div>
           </div>
           <button onclick="nextQuizQuestion()" class="w-full py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-md transition">
@@ -3612,6 +3625,7 @@
     // =========================================================================
     function setStubbornSort(sortMode) {
       stubbornSort = sortMode;
+      stubbornSingleIndex = 0; // 排序变化回到第一张
       const wBtn = document.getElementById("sort-sb-wrong");
       const aBtn = document.getElementById("sort-sb-alpha");
       if (sortMode === "wrong") {
@@ -3642,6 +3656,42 @@
       }
     }
 
+    // 错题本视图切换（v1.11）：照闪卡那样，两列网格 ↔ 单张卡片；单张模式卡片内部顶部有上一个/下一个。
+    // 只用内存里的序号状态，不写入 appState；不加随机打乱（错题本按错次/字母排）。
+    function toggleStubbornViewMode() {
+      stubbornViewMode = stubbornViewMode === "grid" ? "single" : "grid";
+      stubbornSingleIndex = 0;
+      updateStubbornViewToggleUI();
+      renderStubbornCards();
+    }
+
+    function updateStubbornViewToggleUI() {
+      const btn = document.getElementById("btn-stubborn-view-toggle");
+      if (!btn) return;
+      if (stubbornViewMode === "single") {
+        btn.textContent = "🗂️ 两列视图";
+        btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#1e3a8a] bg-[#1e3a8a] text-white transition shadow-sm";
+      } else {
+        btn.textContent = "📇 单张卡片";
+        btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition";
+      }
+    }
+
+    function stubbornSinglePrev() {
+      if (stubbornSingleIndex > 0) {
+        stubbornSingleIndex--;
+        renderStubbornCards();
+      }
+    }
+
+    function stubbornSingleNext() {
+      const list = getSortedStubbornWords();
+      if (stubbornSingleIndex < list.length - 1) {
+        stubbornSingleIndex++;
+        renderStubbornCards();
+      }
+    }
+
     function renderStubbornCards() {
       const list = getSortedStubbornWords();
       let totalWrongs = 0;
@@ -3660,6 +3710,7 @@
       grid.innerHTML = "";
 
       if (list.length === 0) {
+        grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
         grid.innerHTML = `
           <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200 space-y-3">
             <div class="text-5xl">🎉</div>
@@ -3670,6 +3721,19 @@
         return;
       }
 
+      // 单张模式：序号夹在有效范围内（移出单词后不错乱）
+      if (stubbornSingleIndex > list.length - 1) stubbornSingleIndex = list.length - 1;
+      if (stubbornSingleIndex < 0) stubbornSingleIndex = 0;
+
+      if (stubbornViewMode === "single") {
+        grid.className = "grid grid-cols-1 gap-5 max-w-2xl mx-auto";
+        const frag = document.createDocumentFragment();
+        frag.appendChild(buildWordCardElement(list[stubbornSingleIndex], { disableBlind: true, isStubbornView: true, singleNav: { index: stubbornSingleIndex, total: list.length, prevFn: "stubbornSinglePrev", nextFn: "stubbornSingleNext" } }));
+        grid.appendChild(frag);
+        return;
+      }
+
+      grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
       const frag = document.createDocumentFragment();
       list.forEach(item => {
         frag.appendChild(buildWordCardElement(item, { disableBlind: true, isStubbornView: true }));
