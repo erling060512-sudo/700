@@ -401,10 +401,6 @@
       <div id="flash-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- JS 动态渲染 -->
       </div>
-
-      <div id="flash-single-nav" class="hidden">
-        <!-- 单张卡片模式的 上一个 / 下一个 导航（JS 动态渲染） -->
-      </div>
     </section>
 
     <!-- ========================================================================= -->
@@ -2301,6 +2297,22 @@
         wrongBadgeHtml = `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold px-2.5 py-0.5 rounded-lg">⚠️ 错1次</span>`;
       }
 
+      // 单张卡片模式的 上一个/下一个：只在发音闪卡背诵的单张模式里出现（调用时传 singleNav），
+      // 放在卡片内部顶部的单词附近；顽固生词本、两列模式不传这个参数，就不显示
+      const singleNavHtml = options.singleNav
+        ? `
+          <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100">
+            <button onclick="flashSinglePrev()" ${options.singleNav.index === 0 ? "disabled" : ""} class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ${options.singleNav.index === 0 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-100 hover:bg-slate-200 text-slate-800"}">
+              ⬅️ 上一个
+            </button>
+            <span class="text-xs sm:text-sm font-extrabold text-slate-600">第 ${options.singleNav.index + 1} / ${options.singleNav.total} 词</span>
+            <button onclick="flashSingleNext()" ${options.singleNav.index === options.singleNav.total - 1 ? "disabled" : ""} class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition shadow-sm ${options.singleNav.index === options.singleNav.total - 1 ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-[#1e3a8a] hover:bg-blue-900 text-white"}">
+              下一个 ➡️
+            </button>
+          </div>
+        `
+        : "";
+
       const card = document.createElement("div");
       card.id = `word-card-${item.id}`;
       card.className = `rounded-3xl p-5 border-2 transition flex flex-col justify-between space-y-4 ${
@@ -2324,6 +2336,7 @@
             </button>
           </div>
 
+          ${singleNavHtml}
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <div class="flex flex-wrap items-baseline gap-2.5">
               <h3 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">${item.word}</h3>
@@ -2429,7 +2442,6 @@
       document.getElementById("flash-count").textContent = list.length;
 
       const grid = document.getElementById("flash-cards-grid");
-      const nav = document.getElementById("flash-single-nav");
       grid.innerHTML = "";
 
       if (list.length === 0) {
@@ -2440,10 +2452,6 @@
             <p class="text-sm text-slate-500">请尝试清空搜索关键词，或切换上方筛选项。</p>
           </div>
         `;
-        if (nav) {
-          nav.innerHTML = "";
-          nav.classList.add("hidden");
-        }
         return;
       }
 
@@ -2459,32 +2467,13 @@
       if (flashViewMode === "single") {
         grid.className = "grid grid-cols-1 gap-5 max-w-2xl mx-auto";
         const frag = document.createDocumentFragment();
-        frag.appendChild(buildWordCardElement(list[flashSingleIndex], { disableBlind: false, isStubbornView: false }));
+        // 上一个/下一个移到卡片内部顶部的单词附近（buildWordCardElement 里按 singleNav 渲染），卡片下方不再另设导航条
+        frag.appendChild(buildWordCardElement(list[flashSingleIndex], { disableBlind: false, isStubbornView: false, singleNav: { index: flashSingleIndex, total: list.length } }));
         grid.appendChild(frag);
-        if (nav) {
-          const prevDisabled = flashSingleIndex === 0;
-          const nextDisabled = flashSingleIndex === list.length - 1;
-          nav.classList.remove("hidden");
-          nav.innerHTML = `
-            <div class="flex items-center justify-between gap-3 bg-white rounded-2xl px-3 py-3 border border-slate-200/90 shadow-sm">
-              <button onclick="flashSinglePrev()" ${prevDisabled ? "disabled" : ""} class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${prevDisabled ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-100 hover:bg-slate-200 text-slate-800"}">
-                ⬅️ 上一个
-              </button>
-              <span class="text-xs sm:text-sm font-extrabold text-slate-600">第 ${flashSingleIndex + 1} / ${list.length} 词</span>
-              <button onclick="flashSingleNext()" ${nextDisabled ? "disabled" : ""} class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition shadow-sm ${nextDisabled ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-[#1e3a8a] hover:bg-blue-900 text-white"}">
-                下一个 ➡️
-              </button>
-            </div>
-          `;
-        }
         return;
       }
 
       grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
-      if (nav) {
-        nav.innerHTML = "";
-        nav.classList.add("hidden");
-      }
       const frag = document.createDocumentFragment();
       list.forEach(item => {
         frag.appendChild(buildWordCardElement(item, { disableBlind: false, isStubbornView: false }));
