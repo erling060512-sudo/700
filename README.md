@@ -35,4 +35,6 @@
 
 ## 作者
 
-Jimmy 制作。
+TaiYing
+
+原版网页由 Jimmy 制作。
