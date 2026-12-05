@@ -383,6 +383,10 @@
               ▶️ 顺序连读本组
             </button>
 
+            <button onclick="toggleFlashViewMode()" id="btn-flash-view-toggle" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+              📇 单张卡片
+            </button>
+
             <button onclick="quizCurrentFlashSelection()" id="btn-flash-to-quiz" class="hidden px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm">
               ⚡ 用今天这组词进行反应测验
             </button>
@@ -397,6 +401,10 @@
       <div id="flash-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- JS 动态渲染 -->
       </div>
+
+      <div id="flash-single-nav" class="hidden">
+        <!-- 单张卡片模式的 上一个 / 下一个 导航（JS 动态渲染） -->
+      </div>
     </section>
 
     <!-- ========================================================================= -->
@@ -408,7 +416,7 @@
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">⚡ 反应力小测验（见词识义实战）</h2>
             <p class="text-sm sm:text-base text-slate-600 mt-0.5">
-              支持按<strong>每日任务 (Day 1~24)</strong> 或<strong>顽固生词本</strong>出题；答错或超时自动累计错次。
+              支持按<strong>每日任务 (Day 1~24)</strong> 或<strong>顽固生词本</strong>出题；只有选错才累计错次，超时不记错。
             </p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
@@ -622,7 +630,7 @@
       { day: 7, title: "字母 C（38~53）：组成专注、坦白介词与体贴辨析", review: "复习 Day 5、Day 6", focus: "be composed of, concentrate on, draw a conclusion, confess to doing, have confidence in, considerable/considerate" },
       { day: 8, title: "字母 C（54~70）：相反导致、公司合作与处理依靠", review: "复习 Day 6、Day 7", focus: "consume, on the contrary, contact/contract/contrast, contribute to, convince, cooperate/corporation, cope with, count on" },
       { day: 9, title: "字母 D（1~16）：截止期、充耳不闻与欺骗剥夺", review: "复习 Day 7、Day 8", focus: "deadline, turn a deaf ear to, deceive sb. into doing, decisive role, deliberately, deliver a speech, derive/deprive" },
-      { day: 10, title: "字母 D（17~38）：主动表被动、献身与区分辨别", review: "复习 Day 8、Day 9", focus: "deserve repairing主动表被动, be determined to, devote oneself to, make a difference, have difficulty in, distinguish A from B, be distinct from, drown oneself in, due to" },
+      { day: 10, title: "字母 D（17~38）：主动表被动、献身与区分辨别", review: "复习 Day 8、Day 9", focus: "deserve repairing主动表被动, be determined to, devote oneself to, make a difference, have difficulty in, distinguish A from B" },
       { day: 11, title: "字母 E（1~17）：经济节约、影响效率与同根雇用", review: "复习 Day 9、Day 10", focus: "with ease, economic/economical, effect/affect/efficient, eliminate, put emphasis on, employ/employer/employee, be engaged in" },
       { day: 12, title: "字母 E（18~35）：热情装备、虚拟语气与代价进出口", review: "复习 Day 10、Day 11", focus: "enthusiasm, be equivalent to, be equipped with, It is essential that虚拟, eventually, evident, at the expense of, export/import" },
       { day: 13, title: "字母 F（1~25）：熟悉主被动、赞成禁止与创立发现", review: "复习 Day 11、Day 12", focus: "teaching facilities, be familiar with/to, find fault with, in favor of, fetch/take/bring, figure out, forbid, formal/former, found/find" },
@@ -636,7 +644,7 @@
       { day: 21, title: "字母 P（18~34）& Q（1~3）：阻止校长原则与资格数量", review: "复习 Day 19、Day 20", focus: "have a preference for, prevent...from, principle/principal, prior to, keep/break a promise, protect...from, provide sb. with sth., pursue, qualify, quality/quantity, quit" },
       { day: 22, title: "字母 R（1~24）：反应推荐、不管不顾与提醒发表评论", review: "复习 Day 20、Day 21", focus: "range from...to, react to, recommend, refuse/reject, regardless of, relate...to, relieve sb. of, be reluctant to do, make remarks on, remind sb. of" },
       { day: 23, title: "字母 R（26~41）& S（1~21）：忍住诱惑、负责城乡与明智敏感", review: "复习 Day 21、Day 22", focus: "replace...with, rescue...from, resemble, resist doing, resort to, be responsible for, at the risk of, rural/urban, ahead of schedule, sensible/sensitive, similar to, solution to" },
-      { day: 24, title: "字母 S（22~43）, T, U, V & W-Z：全书收官总复盘", review: "全书总复盘 + 顽固生词本清零", focus: "spare no effort to do, spoiled child, on the spot, starve to death, social status, stimulate sb. to do sth., succeed in, sufficient, survive, suspect sb. of, tackle, tend to, play a trick on, urge, in vain, vital虚拟, withdraw/withstand, witness, be worth doing, yield to" }
+      { day: 24, title: "字母 S（22~43）, T, U, V & W-Z：全书收官总复盘", review: "全书总复盘 + 顽固生词本清零", focus: "succeed in, sufficient, survive, suspect sb. of, tackle, tend to, play a trick on, urge, in vain, vital虚拟, withdraw/withstand, witness, be worth doing, yield to" }
     ];
 
     // =========================================================================
@@ -672,12 +680,12 @@
       { id: "A-23", day: 2, num: "字母A · 23", word: "aim", phonetic: "[eɪm]", pos: "v./n.", meaning: "瞄准，旨在；目标", phrase: "aim at 以…为目标，旨在", derivatives: "be aimed at 旨在，目的是。" },
       { id: "A-24", day: 2, num: "字母A · 24", word: "allow", phonetic: "[əˈlaʊ]", pos: "vt.", meaning: "允许", phrase: "allow sb. to do sth. 允许某人做.... (= permit sb. to do sth.)", derivatives: "allow doing sth. 允许做某事。" },
       { id: "A-25", day: 2, num: "字母A · 25", word: "alternative", phonetic: "[ɔːlˈtɜːnətɪv]", pos: "n.", meaning: "可供选择的办法，抉择", phrase: "have no alternative but to do 别无选择，只得… (= have no choice but to do)", derivatives: "作形容词表示“可供替代的”。" },
-      { id: "A-26", day: 2, num: "字母A · 26", word: "amaze", phonetic: "[əˈmeɪz]", pos: "vt.", meaning: "使吃惊", phrase: "", derivatives: "astonish [əˈstɒnɪʃ]、surprise [səˈpraɪz]、shock [ʃɒk] vt. 使吃惊（同义）。" },
-      { id: "A-27", day: 2, num: "字母A · 27", word: "ambition", phonetic: "[æmˈbɪʃn]", pos: "n.", meaning: "野心，雄心", phrase: "", derivatives: "ambitious [æmˈbɪʃəs] adj. 有雄心的，野心勃勃的。" },
-      { id: "A-28", day: 2, num: "字母A · 28", word: "amuse", phonetic: "[əˈmjuːz]", pos: "vt.", meaning: "娱乐，消遣", phrase: "amuse sb. with sth. 用某物逗/取悦某人", derivatives: "agreement [əˈɡriːmənt] n. 同意，一致；amusement [əˈmjuːzmənt] n. 有趣，可笑。" },
-      { id: "A-29", day: 2, num: "字母A · 29", word: "analyze", phonetic: "[ˈænəlaɪz]", pos: "vt.", meaning: "分析，分解", phrase: "", derivatives: "analysis [əˈnæləsɪs] n. 分析（报告）。" },
-      { id: "A-30", day: 2, num: "字母A · 30", word: "ancient", phonetic: "[ˈeɪnʃənt]", pos: "adj.", meaning: "远古的，古代的", phrase: "", derivatives: "" },
-      { id: "A-31", day: 2, num: "字母A · 31", word: "anniversary", phonetic: "[ˌænɪˈvɜːsəri]", pos: "n.", meaning: "周年纪念（日）", phrase: "", derivatives: "annual [ˈænjuəl] adj. 每年的，年度的。" },
+      { id: "A-26", day: 2, num: "字母A · 26", word: "amaze", phonetic: "[əˈmeɪz]", pos: "vt.", meaning: "使吃惊", phrase: "be amazed at 对…感到吃惊", derivatives: "同义词：astonish [əˈstɒnɪʃ] vt. 使惊讶；surprise [səˈpraɪz] vt. 使惊奇；shock [ʃɒk] vt. 使震惊。PDF 原稿将四词并列一题，此处以 amaze 为词头。" },
+      { id: "A-27", day: 2, num: "字母A · 27", word: "ambition", phonetic: "[æmˈbɪʃn]", pos: "n.", meaning: "野心，雄心", phrase: "achieve one's ambition 实现雄心壮志", derivatives: "ambitious [æmˈbɪʃəs] adj. 有雄心的，野心勃勃的。" },
+      { id: "A-28", day: 2, num: "字母A · 28", word: "amuse", phonetic: "[əˈmjuːz]", pos: "vt.", meaning: "娱乐，消遣", phrase: "amuse sb. with sth. 用某物逗/取悦某人", derivatives: "amusement [əˈmjuːzmənt] n. 有趣，可笑。" },
+      { id: "A-29", day: 2, num: "字母A · 29", word: "analyze", phonetic: "[ˈænəlaɪz]", pos: "vt.", meaning: "分析，分解", phrase: "analyze the problem 分析问题", derivatives: "analysis [əˈnæləsɪs] n. 分析（报告）。" },
+      { id: "A-30", day: 2, num: "字母A · 30", word: "ancient", phonetic: "[ˈeɪnʃənt]", pos: "adj.", meaning: "远古的，古代的", phrase: "ancient civilization 古代文明", derivatives: "反义词：modern [ˈmɒdn] adj. 现代的。" },
+      { id: "A-31", day: 2, num: "字母A · 31", word: "anniversary", phonetic: "[ˌænɪˈvɜːsəri]", pos: "n.", meaning: "周年纪念(日)", phrase: "observe an anniversary 庆祝周年纪念日", derivatives: "annual [ˈænjuəl] adj. 每年的，年度的。" },
       { id: "A-32", day: 2, num: "字母A · 32", word: "anxious", phonetic: "[ˈæŋkʃəs]", pos: "adj.", meaning: "焦虑的，担心的", phrase: "be anxious about/for sth. 对…感到忧虑", derivatives: "be anxious to do sth. 渴望做某事（= be eager to do = long to do）；anxiety [æŋˈzaɪəti] n. 忧虑，焦虑。" },
       { id: "A-33", day: 2, num: "字母A · 33", word: "apologize", phonetic: "[əˈpɒlədʒaɪz]", pos: "v.", meaning: "道歉", phrase: "apologize to sb. for sth. 因为...向某人道歉", derivatives: "apology [əˈpɒlədʒi] n. 道歉；make an apology to sb. for sth. 向某人道歉。" },
       { id: "A-34", day: 2, num: "字母A · 34", word: "appeal", phonetic: "[əˈpiːl]", pos: "v.", meaning: "呼吁，恳求", phrase: "appeal to sb. to do sth. 呼吁，恳求某人做...", derivatives: "appeal to sb. 吸引某人。" },
@@ -767,7 +775,7 @@
       { id: "C-30", day: 6, num: "字母C · 30", word: "command", phonetic: "[kəˈmɑːnd]", pos: "n.", meaning: "命令，掌握", phrase: "have a good command of 精通，掌握", derivatives: "同义：have a good knowledge of。" },
       { id: "C-31", day: 6, num: "字母C · 31", word: "comment", phonetic: "[ˈkɒment]", pos: "n./vi.", meaning: "评论", phrase: "comment on sth. 对…作评论", derivatives: "make comments on 对…发表评论。" },
       { id: "C-32", day: 6, num: "字母C · 32", word: "commit", phonetic: "[kəˈmɪt]", pos: "vt.", meaning: "犯(错误)，干(坏事)，承诺", phrase: "be committed to do sth. 承诺做某事", derivatives: "commit a mistake 犯错误；commitment n. 承诺，奉献。" },
-      { id: "C-33", day: 6, num: "字母C · 33", word: "committee", phonetic: "[kəˈmɪti]", pos: "n.", meaning: "委员会", phrase: "", derivatives: "" },
+      { id: "C-33", day: 6, num: "字母C · 33", word: "committee", phonetic: "[kəˈmɪti]", pos: "n.", meaning: "委员会", phrase: "committee member 委员会成员", derivatives: "集体名词：强调整体时谓语动词用单数，强调成员时可用复数。" },
       { id: "C-34", day: 6, num: "字母C · 34", word: "common", phonetic: "[ˈkɒmən]", pos: "adj.", meaning: "共同的，公共的", phrase: "have ... in common 有共同之处", derivatives: "common sense 常识。" },
       { id: "C-35", day: 6, num: "字母C · 35", word: "communicate", phonetic: "[kəˈmjuːnɪkeɪt]", pos: "v.", meaning: "沟通，通信，传达", phrase: "communicate with sb. 和某人交流", derivatives: "communication [kəˌmjuːnɪˈkeɪʃn] n. 表达，交际。" },
       { id: "C-36", day: 6, num: "字母C · 36", word: "compare", phonetic: "[kəmˈpeə(r)]", pos: "v.", meaning: "比较，相比", phrase: "compare A with B 把A和B比较", derivatives: "compare A to B 把A比作B。" },
@@ -845,12 +853,13 @@
       { id: "D-30", day: 10, num: "字母D · 30", word: "disorder", phonetic: "[dɪsˈɔːdə(r)]", pos: "n.", meaning: "杂乱，混乱", phrase: "in disorder 混乱", derivatives: "反义：in order 井然有序。" },
       { id: "D-31", day: 10, num: "字母D · 31", word: "display", phonetic: "[dɪˈspleɪ]", pos: "vt.", meaning: "陈列，展览", phrase: "on display 在展览中", derivatives: "同义：on show / on exhibition。" },
       { id: "D-32", day: 10, num: "字母D · 32", word: "distinguish", phonetic: "[dɪˈstɪŋɡwɪʃ]", pos: "v.", meaning: "区别，辨别", phrase: "distinguish A from B 区分A与B", derivatives: "distinct adj. 明显的，截然不同的。" },
+
       { id: "D-33", day: 10, num: "字母D · 33", word: "distinct", phonetic: "[dɪˈstɪŋkt]", pos: "adj.", meaning: "清楚的，明显的，截然不同的，独特的", phrase: "be distinct from 与…截然不同", derivatives: "distinction [dɪˈstɪŋkʃn] n. 差别，区别。" },
-      { id: "D-34", day: 10, num: "字母D · 34", word: "domestic", phonetic: "[dəˈmestɪk]", pos: "adj.", meaning: "家庭的，国内的", phrase: "", derivatives: "反义词：foreign adj. 外国的。" },
-      { id: "D-35", day: 10, num: "字母D · 35", word: "dominate", phonetic: "[ˈdɒmɪneɪt]", pos: "v.", meaning: "支配，占优势", phrase: "", derivatives: "dominant [ˈdɒmɪnənt] adj. 占优势的，支配的。" },
-      { id: "D-36", day: 10, num: "字母D · 36", word: "dramatic", phonetic: "[drəˈmætɪk]", pos: "adj.", meaning: "戏剧性的，引人注目的，夸张的", phrase: "", derivatives: "drama [ˈdrɑːmə] n. 戏剧。" },
-      { id: "D-37", day: 10, num: "字母D · 37", word: "drown", phonetic: "[draʊn]", pos: "v.", meaning: "溺死，淹死", phrase: "drown oneself in 埋头于", derivatives: "" },
-      { id: "D-38", day: 10, num: "字母D · 38", word: "due", phonetic: "[djuː]", pos: "adj.", meaning: "到期的，预期的", phrase: "due to 由于，因为", derivatives: "due to = owing to, because of, thanks to。" },
+      { id: "D-34", day: 10, num: "字母D · 34", word: "domestic", phonetic: "[dəˈmestɪk]", pos: "adj.", meaning: "家庭的，国内的", phrase: "domestic market 国内市场", derivatives: "反义词：foreign adj. 外国的。" },
+      { id: "D-35", day: 10, num: "字母D · 35", word: "dominate", phonetic: "[ˈdɒmɪneɪt]", pos: "v.", meaning: "支配，占优势", phrase: "dominate the market 占据市场主导地位", derivatives: "dominant [ˈdɒmɪnənt] adj. 占优势的，支配的。" },
+      { id: "D-36", day: 10, num: "字母D · 36", word: "dramatic", phonetic: "[drəˈmætɪk]", pos: "adj.", meaning: "戏剧性的，引人注目的，夸张的", phrase: "a dramatic change 巨大的变化", derivatives: "drama [ˈdrɑːmə] n. 戏剧。" },
+      { id: "D-37", day: 10, num: "字母D · 37", word: "drown", phonetic: "[draʊn]", pos: "v.", meaning: "溺死，淹死", phrase: "drown oneself in 埋头于", derivatives: "drowning adj. 溺水的，垂死的。" },
+      { id: "D-38", day: 10, num: "字母D · 38", word: "due", phonetic: "[djuː]", pos: "adj.", meaning: "到期的，预期的", phrase: "due to 由于，因为（= owing to, because of, thanks to）", derivatives: "be due to do sth. 按计划将做某事；in due course 在适当的时候。" },
 
       // --- Day 11: 字母 E (1~17) ---
       { id: "E-1", day: 11, num: "字母E · 1", word: "ease", phonetic: "[iːz]", pos: "n.", meaning: "安逸，悠闲", phrase: "with ease 容易地", derivatives: "(feel) at ease 感到舒适；uneasy adj. 不安的，不舒服的；disease n. 疾病。" },
@@ -983,7 +992,7 @@
       { id: "I-30", day: 16, num: "字母I · 30", word: "involve", phonetic: "[ɪnˈvɒlv]", pos: "vt.", meaning: "使卷入，牵涉", phrase: "be involved in 卷入，牵涉入", derivatives: "involve sb. in sth. 使卷入，牵涉。" },
       { id: "I-31", day: 16, num: "字母I · 31", word: "isolate", phonetic: "[ˈaɪsəleɪt]", pos: "vt.", meaning: "使隔离，使孤立", phrase: "isolate... from... 使…与…隔离（=separate from）", derivatives: "isolation [ˌaɪsəˈleɪʃn] n. 隔绝，孤立；isolated [ˈaɪsəleɪtɪd] adj. 隔离的，孤立的。" },
 
-      // --- Day 17: 字母 J (1~3), K (1~4) & L (1~11) + lie ---
+      // --- Day 17: 字母 J (1~3), K (1~4) & L (1~11) ---
       { id: "J-1", day: 17, num: "字母J · 1", word: "jealous", phonetic: "[ˈdʒeləs]", pos: "adj.", meaning: "嫉妒的，猜疑的", phrase: "be jealous of 对…嫉妒", derivatives: "jealousy n. 嫉妒。" },
       { id: "J-2", day: 17, num: "字母J · 2", word: "joint", phonetic: "[dʒɔɪnt]", pos: "n./adj.", meaning: "接合处，关节；共同的，联合的", phrase: "joint efforts 共同努力", derivatives: "joint venture 合资企业。" },
       { id: "J-3", day: 17, num: "字母J · 3", word: "justify", phonetic: "[ˈdʒʌstɪfaɪ]", pos: "v.", meaning: "证明...是正当的", phrase: "be justified in doing sth. 有理由做某事", derivatives: "justice [ˈdʒʌstɪs] n. 正义，正当；just [dʒʌst] adj. 正义的，公正的。" },
@@ -997,7 +1006,7 @@
       { id: "L-4", day: 17, num: "字母L · 4", word: "lest", phonetic: "[lest]", pos: "conj.", meaning: "唯恐，以免 (=for fear that)", phrase: "lest he should fail 唯恐他失败", derivatives: "语法必考点：lest引导的状语从句中常使用should型虚拟语气。" },
       { id: "L-5", day: 17, num: "字母L · 5", word: "license", phonetic: "[ˈlaɪsns]", pos: "n.", meaning: "执照，许可证", phrase: "driving license 驾驶执照", derivatives: "英式拼写也可作 licence。" },
       { id: "L-6", day: 17, num: "字母L · 6", word: "liable", phonetic: "[ˈlaɪəbl]", pos: "adj.", meaning: "易于...的，有...倾向的，很有可能的", phrase: "be liable to do sth. 易于...的", derivatives: "也收录 lie [laɪ] vi. 躺（lay, lain）；v. 说谎（lied, lied）；lie in 在于。" },
-      { id: "L-6b", day: 17, num: "字母L · 6b", word: "lie", phonetic: "[laɪ]", pos: "vi./v.", meaning: "躺（lay, lain）；说谎（lied, lied）", phrase: "lie in 在于", derivatives: "" },
+      { id: "L-6b", day: 17, num: "字母L · 6b", word: "lie", phonetic: "[laɪ]", pos: "vi./v.", meaning: "躺；说谎", phrase: "lie in 在于", derivatives: "变化：躺 lay, lain；说谎 lied, lied。PDF 原稿此词与 liable 同编为 6 号，故编号 6b 以作区分。" },
       { id: "L-7", day: 17, num: "字母L · 7", word: "local", phonetic: "[ˈləʊkl]", pos: "adj.", meaning: "地方的，当地的，局部的", phrase: "local government 当地政府", derivatives: "locally adv. 在当地。" },
       { id: "L-8", day: 17, num: "字母L · 8", word: "locate", phonetic: "[ləʊˈkeɪt]", pos: "vt.", meaning: "定位，使...坐落于，位于", phrase: "be located in 坐落于，位于(=be situated in...)", derivatives: "location [ləʊˈkeɪʃn] n. 位置。" },
       { id: "L-9", day: 17, num: "字母L · 9", word: "lonely", phonetic: "[ˈləʊnli]", pos: "adj.", meaning: "(内心）孤独的，寂寞的", phrase: "feel lonely 感到孤独", derivatives: "对比：alone [əˈləʊn] adj. 单独的，独自的。" },
@@ -1143,11 +1152,11 @@
       { id: "S-7", day: 23, num: "字母S · 7", word: "separate", phonetic: "[ˈsepəreɪt]", pos: "v.", meaning: "分开，隔离", phrase: "separate A from B 把A和B分开", derivatives: "separation n. 分离。" },
       { id: "S-8", day: 23, num: "字母S · 8", word: "series", phonetic: "[ˈsɪəriːz]", pos: "n.", meaning: "连续，系列", phrase: "a series of 一系列", derivatives: "单复数同形。" },
       { id: "S-9", day: 23, num: "字母S · 9", word: "serve", phonetic: "[sɜːv]", pos: "vt.", meaning: "为…服务，招待", phrase: "serve the people 为人民服务", derivatives: "service [ˈsɜːvɪs] n. 服务。" },
-      { id: "S-10", day: 23, num: "字母S · 10", word: "severe", phonetic: "[sɪˈvɪə(r)]", pos: "adj.", meaning: "严重的，严厉的，严格的", phrase: "", derivatives: "" },
-      { id: "S-11", day: 23, num: "字母S · 11", word: "shake", phonetic: "[ʃeɪk]", pos: "v.", meaning: "摇动，颤抖，震动", phrase: "shake hands 握手", derivatives: "shake one's head 摇头。" },
+      { id: "S-10", day: 23, num: "字母S · 10", word: "severe", phonetic: "[sɪˈvɪə(r)]", pos: "adj.", meaning: "严重的，严厉的，严格的", phrase: "severe weather 恶劣的天气", derivatives: "severely adv. 严重地，严厉地。" },
+      { id: "S-11", day: 23, num: "字母S · 11", word: "shake", phonetic: "[ʃeɪk]", pos: "v.", meaning: "摇动，颤抖，震动", phrase: "shake hands 握手", derivatives: "shake one's head 摇头；过去式 shook，过去分词 shaken。" },
       { id: "S-12", day: 23, num: "字母S · 12", word: "shame", phonetic: "[ʃeɪm]", pos: "n.", meaning: "羞耻，羞愧", phrase: "put sth./sb. to shame 使…蒙羞", derivatives: "shameful [ˈʃeɪmfl] adj. 不体面的，可耻的。" },
       { id: "S-13", day: 23, num: "字母S · 13", word: "share", phonetic: "[ʃeə(r)]", pos: "vt./n.", meaning: "分享，均分；共享，参与，份额", phrase: "share sth. with sb. 与…分享", derivatives: "market share 市场份额。" },
-      { id: "S-14", day: 23, num: "字母S · 14", word: "shelter", phonetic: "[ˈʃeltə(r)]", pos: "n.", meaning: "掩蔽，保护，庇护所", phrase: "give shelter to 庇护", derivatives: "" },
+      { id: "S-14", day: 23, num: "字母S · 14", word: "shelter", phonetic: "[ˈʃeltə(r)]", pos: "n.", meaning: "掩蔽，保护，庇护所", phrase: "give shelter to 庇护", derivatives: "take shelter 避难，躲避。" },
       { id: "S-15", day: 23, num: "字母S · 15", word: "significance", phonetic: "[sɪɡˈnɪfɪkəns]", pos: "n.", meaning: "意义，重要性", phrase: "of no/little significance 无关紧要，不重要的", derivatives: "significant [sɪɡˈnɪfɪkənt] adj. 有意义的，重大的，重要的。" },
       { id: "S-16", day: 23, num: "字母S · 16", word: "similar", phonetic: "[ˈsɪmələ(r)]", pos: "adj.", meaning: "相似的，类似的", phrase: "be similar to 与…相似", derivatives: "similarity [ˌsɪməˈlærəti] n. 类似，类似处。" },
       { id: "S-17", day: 23, num: "字母S · 17", word: "sincere", phonetic: "[sɪnˈsɪə(r)]", pos: "adj.", meaning: "诚挚的，真诚的", phrase: "give sincere regards to sb. 转达诚挚的问候", derivatives: "Yours sincerely 用于书信结尾。" },
@@ -1155,20 +1164,20 @@
       { id: "S-19", day: 23, num: "字母S · 19", word: "smart", phonetic: "[smɑːt]", pos: "adj.", meaning: "聪明的，机智的", phrase: "smartphone 智能手机", derivatives: "同义：clever / intelligent。" },
       { id: "S-20", day: 23, num: "字母S · 20", word: "smooth", phonetic: "[smuːð]", pos: "adj./vt.", meaning: "平滑的，平坦的；使光滑，消除", phrase: "smooth away difficulties 克服困难", derivatives: "smoothly adv. 顺利地。" },
       { id: "S-21", day: 23, num: "字母S · 21", word: "solve", phonetic: "[sɒlv]", pos: "vt.", meaning: "解决，解答", phrase: "find a solution to sth. 找到解决问题的方法", derivatives: "solution [səˈluːʃn] n. 解答，解决办法（介词用 to）。" },
-      { id: "S-22", day: 24, num: "字母S · 22", word: "spare", phonetic: "[speə(r)]", pos: "adj./v.", meaning: "多余的；节约，节省", phrase: "spare time 空闲时间", derivatives: "spare no effort to do 不遗余力地去做。" },
-      { id: "S-23", day: 24, num: "字母S · 23", word: "specific", phonetic: "[spəˈsɪfɪk]", pos: "adj.", meaning: "特有的，具体的，明确的", phrase: "", derivatives: "" },
-      { id: "S-24", day: 24, num: "字母S · 24", word: "splendid", phonetic: "[ˈsplendɪd]", pos: "adj.", meaning: "壮丽的，辉煌的", phrase: "", derivatives: "" },
-      { id: "S-25", day: 24, num: "字母S · 25", word: "spoil", phonetic: "[spɔɪl]", pos: "vt.", meaning: "损坏，宠坏，溺爱", phrase: "spoiled child 宠坏的孩子", derivatives: "" },
-      { id: "S-26", day: 24, num: "字母S · 26", word: "sponsor", phonetic: "[ˈspɒnsə(r)]", pos: "n./vt.", meaning: "发起人，主办者；发起，主办，赞助", phrase: "", derivatives: "" },
-      { id: "S-27", day: 24, num: "字母S · 27", word: "spot", phonetic: "[spɒt]", pos: "n.", meaning: "地点，场所", phrase: "on the spot 当场，在场", derivatives: "" },
-      { id: "S-28", day: 24, num: "字母S · 28", word: "stable", phonetic: "[ˈsteɪbl]", pos: "adj.", meaning: "稳定的", phrase: "", derivatives: "" },
-      { id: "S-29", day: 24, num: "字母S · 29", word: "staff", phonetic: "[stɑːf]", pos: "n.", meaning: "工作人员，参谋", phrase: "", derivatives: "stuff [stʌf] n. 原料，材料。" },
-      { id: "S-30", day: 24, num: "字母S · 30", word: "standard", phonetic: "[ˈstændəd]", pos: "n./adj.", meaning: "标准，规格；标准的", phrase: "", derivatives: "" },
-      { id: "S-31", day: 24, num: "字母S · 31", word: "starve", phonetic: "[stɑːv]", pos: "vt.", meaning: "使饿死", phrase: "starve to death 饿死", derivatives: "" },
-      { id: "S-32", day: 24, num: "字母S · 32", word: "status", phonetic: "[ˈsteɪtəs]", pos: "n.", meaning: "身份，地位", phrase: "social status 社会地位", derivatives: "" },
-      { id: "S-33", day: 24, num: "字母S · 33", word: "stimulate", phonetic: "[ˈstɪmjuleɪt]", pos: "vt.", meaning: "刺激，激励", phrase: "stimulate sb. to do sth. 激励某人做某事", derivatives: "stimulate one's interest in sth. 引起某人对…的兴趣；stimulation [ˌstɪmjʊˈleɪʃən] n. 刺激；激发。" },
 
       // --- Day 24: 字母 S (22~43), T (1~12), U (1~6), V (1~10) & W-Z (1~13) ---
+      { id: "S-22", day: 24, num: "字母S · 22", word: "spare", phonetic: "[speə(r)]", pos: "adj./v.", meaning: "多余的；节约，节省", phrase: "spare time 空闲时间", derivatives: "spare no effort to do 不遗余力地去做。" },
+      { id: "S-23", day: 24, num: "字母S · 23", word: "specific", phonetic: "[spəˈsɪfɪk]", pos: "adj.", meaning: "特有的，具体的，明确的", phrase: "specific details 具体细节", derivatives: "specifically adv. 具体地，明确地。" },
+      { id: "S-24", day: 24, num: "字母S · 24", word: "splendid", phonetic: "[ˈsplendɪd]", pos: "adj.", meaning: "壮丽的，辉煌的", phrase: "a splendid view 壮丽的景色", derivatives: "splendidly adv. 极好地，辉煌地。" },
+      { id: "S-25", day: 24, num: "字母S · 25", word: "spoil", phonetic: "[spɔɪl]", pos: "vt.", meaning: "损坏，宠坏，溺爱", phrase: "a spoiled child 宠坏的孩子", derivatives: "过去式/过去分词：spoiled 或 spoilt。" },
+      { id: "S-26", day: 24, num: "字母S · 26", word: "sponsor", phonetic: "[ˈspɒnsə(r)]", pos: "n./vt.", meaning: "发起人，主办者；发起，主办，赞助", phrase: "sponsor an event 赞助一项活动", derivatives: "sponsorship n. 赞助，资助。" },
+      { id: "S-27", day: 24, num: "字母S · 27", word: "spot", phonetic: "[spɒt]", pos: "n.", meaning: "地点，场所", phrase: "on the spot 当场，在场", derivatives: "a scenic spot 景点，风景区。" },
+      { id: "S-28", day: 24, num: "字母S · 28", word: "stable", phonetic: "[ˈsteɪbl]", pos: "adj.", meaning: "稳定的", phrase: "stable prices 稳定的物价", derivatives: "stability [stəˈbɪləti] n. 稳定，稳固。" },
+      { id: "S-29", day: 24, num: "字母S · 29", word: "staff", phonetic: "[stɑːf]", pos: "n.", meaning: "工作人员，参谋", phrase: "the teaching staff 全体教职工", derivatives: "易混词：stuff [stʌf] n. 原料，材料。" },
+      { id: "S-30", day: 24, num: "字母S · 30", word: "standard", phonetic: "[ˈstændəd]", pos: "n./adj.", meaning: "标准，规格；标准的", phrase: "living standard 生活水平", derivatives: "up to standard 达到标准。" },
+      { id: "S-31", day: 24, num: "字母S · 31", word: "starve", phonetic: "[stɑːv]", pos: "vt.", meaning: "使饿死", phrase: "starve to death 饿死", derivatives: "starvation [stɑːˈveɪʃn] n. 饥饿，饿死。" },
+      { id: "S-32", day: 24, num: "字母S · 32", word: "status", phonetic: "[ˈsteɪtəs]", pos: "n.", meaning: "身份，地位", phrase: "social status 社会地位", derivatives: "marital status 婚姻状况。" },
+      { id: "S-33", day: 24, num: "字母S · 33", word: "stimulate", phonetic: "[ˈstɪmjuleɪt]", pos: "vt.", meaning: "刺激，激励", phrase: "stimulate sb. to do sth. 激励某人做某事", derivatives: "stimulate one's interest in sth. 引起某人对…的兴趣；stimulation [ˌstɪmjʊˈleɪʃən] n. 刺激，激发。" },
       { id: "S-34", day: 24, num: "字母S · 34", word: "strategy", phonetic: "[ˈstrætədʒi]", pos: "n.", meaning: "策略，战略", phrase: "work out a strategy 制定策略", derivatives: "strategic adj. 战略性的。" },
       { id: "S-35", day: 24, num: "字母S · 35", word: "stress", phonetic: "[stres]", pos: "n.", meaning: "重压，压力", phrase: "under stress 在压力之下（=under pressure）", derivatives: "stressful adj. 有压力的。" },
       { id: "S-36", day: 24, num: "字母S · 36", word: "succeed", phonetic: "[səkˈsiːd]", pos: "vi.", meaning: "成功", phrase: "succeed in doing sth. 成功做某事", derivatives: "反：fail to do sth. 做某事失败；success [səkˈses] n. 成功（achieve success 取得成功）；successful [səkˈsesfl] adj. 成功的。" },
@@ -1196,7 +1205,7 @@
       { id: "U-3", day: 24, num: "字母U · 3", word: "uniform", phonetic: "[ˈjuːnɪfɔːm]", pos: "adj./n.", meaning: "统一的，相同的；制服", phrase: "in uniform 穿着制服", derivatives: "school uniform 校服。" },
       { id: "U-4", day: 24, num: "字母U · 4", word: "unique", phonetic: "[juˈniːk]", pos: "adj.", meaning: "唯一的，独特的", phrase: "unique opportunity 难得的机会", derivatives: "uniquely adv. 独特地。" },
       { id: "U-5", day: 24, num: "字母U · 5", word: "urge", phonetic: "[ɜːdʒ]", pos: "vt.", meaning: "催促，力劝", phrase: "urge sb. to do sth. 催促某人做某事", derivatives: "urgent [ˈɜːdʒənt] adj. 急迫的，紧急的。" },
-      { id: "U-6", day: 24, num: "字母U · 6", word: "urgent", phonetic: "[ˈɜːdʒənt]", pos: "adj.", meaning: "急迫的，紧急的", phrase: "", derivatives: "" },
+      { id: "U-6", day: 24, num: "字母U · 6", word: "urgent", phonetic: "[ˈɜːdʒənt]", pos: "adj.", meaning: "急迫的，紧急的", phrase: "an urgent need 紧迫的需要", derivatives: "urgently adv. 紧急地，急迫地；urgency n. 紧急，急迫。" },
       { id: "V-1", day: 24, num: "字母V · 1", word: "vacation", phonetic: "[vəˈkeɪʃn]", pos: "n.", meaning: "假期，休假", phrase: "on vacation 度假", derivatives: "summer vacation 暑假。" },
       { id: "V-2", day: 24, num: "字母V · 2", word: "vain", phonetic: "[veɪn]", pos: "adj.", meaning: "徒劳的，无益的，自负的", phrase: "in vain 徒劳地", derivatives: "try in vain 徒劳地尝试。" },
       { id: "V-3", day: 24, num: "字母V · 3", word: "valid", phonetic: "[ˈvælɪd]", pos: "adj.", meaning: "（法律上）有效的，正当的", phrase: "a valid passport 有效护照", derivatives: "反义词：invalid [ɪnˈvælɪd] adj. 无效的。" },
@@ -1288,6 +1297,12 @@
     let currentTab = "tab-guide";
     let planFilter = "all";
     let blindMode = false;
+
+    // 闪卡视图模式：仅内存变量，不写入 appState、不参与存档导出/导入，
+    // 存档格式（STORAGE_KEY / ZSB700_ 存档码 / JSON 备份）完全不受影响。
+    let flashViewMode = "grid"; // "grid"（两列/单列默认）| "single"（一次一张卡片）
+    let flashSingleIndex = 0;
+    let flashFilterSig = "";
     let stubbornSort = "wrong";
     let headerCollapsed = false;
 
@@ -2347,8 +2362,8 @@
             </div>
             <div class="text-xs text-amber-800/90 flex items-center justify-between gap-2 pt-1 border-t border-amber-200/60">
               <span class="truncate">🗣️ 实际朗读英文：<code class="font-mono font-semibold">${cleanSpeechPhrase}</code></span>
-              <button onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', true, this)" class="shrink-0 text-amber-900 underline font-bold hover:text-amber-700">
-                慢速精听
+              <button onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', true, this)" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-amber-500 text-amber-800 text-xs font-extrabold shadow-sm hover:bg-amber-100 transition">
+                🐢 慢速精听
               </button>
             </div>
           </div>
@@ -2374,11 +2389,47 @@
       return card;
     }
 
+    // 闪卡视图切换：两列网格 <-> 单张卡片（一次一张，带 上一个/下一个）
+    function toggleFlashViewMode() {
+      flashViewMode = flashViewMode === "grid" ? "single" : "grid";
+      flashSingleIndex = 0;
+      updateFlashViewToggleUI();
+      renderFlashCards();
+    }
+
+    function updateFlashViewToggleUI() {
+      const btn = document.getElementById("btn-flash-view-toggle");
+      if (!btn) return;
+      if (flashViewMode === "single") {
+        btn.textContent = "🗂️ 两列视图";
+        btn.className = "px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-[#1e3a8a] bg-[#1e3a8a] text-white transition shadow-sm";
+      } else {
+        btn.textContent = "📇 单张卡片";
+        btn.className = "px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition";
+      }
+    }
+
+    function flashSinglePrev() {
+      if (flashSingleIndex > 0) {
+        flashSingleIndex--;
+        renderFlashCards();
+      }
+    }
+
+    function flashSingleNext() {
+      const list = getFilteredFlashWords();
+      if (flashSingleIndex < list.length - 1) {
+        flashSingleIndex++;
+        renderFlashCards();
+      }
+    }
+
     function renderFlashCards() {
       const list = getFilteredFlashWords();
       document.getElementById("flash-count").textContent = list.length;
 
       const grid = document.getElementById("flash-cards-grid");
+      const nav = document.getElementById("flash-single-nav");
       grid.innerHTML = "";
 
       if (list.length === 0) {
@@ -2389,9 +2440,51 @@
             <p class="text-sm text-slate-500">请尝试清空搜索关键词，或切换上方筛选项。</p>
           </div>
         `;
+        if (nav) {
+          nav.innerHTML = "";
+          nav.classList.add("hidden");
+        }
         return;
       }
 
+      // 筛选条件变化（按天/仅看生词/搜索）时回到第一张；列表缩短时把序号夹在有效范围内
+      const sig = document.getElementById("flash-day-select").value + "|" + document.getElementById("flash-search-input").value.trim().toLowerCase();
+      if (sig !== flashFilterSig) {
+        flashFilterSig = sig;
+        flashSingleIndex = 0;
+      }
+      if (flashSingleIndex > list.length - 1) flashSingleIndex = list.length - 1;
+      if (flashSingleIndex < 0) flashSingleIndex = 0;
+
+      if (flashViewMode === "single") {
+        grid.className = "grid grid-cols-1 gap-5 max-w-2xl mx-auto";
+        const frag = document.createDocumentFragment();
+        frag.appendChild(buildWordCardElement(list[flashSingleIndex], { disableBlind: false, isStubbornView: false }));
+        grid.appendChild(frag);
+        if (nav) {
+          const prevDisabled = flashSingleIndex === 0;
+          const nextDisabled = flashSingleIndex === list.length - 1;
+          nav.classList.remove("hidden");
+          nav.innerHTML = `
+            <div class="flex items-center justify-between gap-3 bg-white rounded-2xl px-3 py-3 border border-slate-200/90 shadow-sm">
+              <button onclick="flashSinglePrev()" ${prevDisabled ? "disabled" : ""} class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition ${prevDisabled ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-100 hover:bg-slate-200 text-slate-800"}">
+                ⬅️ 上一个
+              </button>
+              <span class="text-xs sm:text-sm font-extrabold text-slate-600">第 ${flashSingleIndex + 1} / ${list.length} 词</span>
+              <button onclick="flashSingleNext()" ${nextDisabled ? "disabled" : ""} class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition shadow-sm ${nextDisabled ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-[#1e3a8a] hover:bg-blue-900 text-white"}">
+                下一个 ➡️
+              </button>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
+      if (nav) {
+        nav.innerHTML = "";
+        nav.classList.add("hidden");
+      }
       const frag = document.createDocumentFragment();
       list.forEach(item => {
         frag.appendChild(buildWordCardElement(item, { disableBlind: false, isStubbornView: false }));
@@ -2549,7 +2642,10 @@
         if (remaining <= 0) {
           clearInterval(quizState.timerId);
           quizState.timerId = null;
-          handleQuizAnswer(null, true);
+          quizState.timeLeft = 0;
+          // 超时只作提示，不判错、不显示答案、不进错题本；题目保持可答，继续选
+          if (textEl) textEl.textContent = "⏰ 时间到，继续作答";
+          if (barEl) barEl.style.width = "0%";
         }
       }, 100);
     }
@@ -2613,7 +2709,7 @@
       startQuestionTimer();
     }
 
-    function handleQuizAnswer(selectedId, isTimeout = false) {
+    function handleQuizAnswer(selectedId) {
       if (quizState.answered) return;
       quizState.answered = true;
 
@@ -2625,7 +2721,7 @@
       const elapsedSec = Math.min(9.9, Math.max(0.2, (Date.now() - quizState.questionStartTs) / 1000));
       const q = quizState.questions[quizState.index];
       const target = q.target;
-      const isCorrect = !isTimeout && selectedId === target.id;
+      const isCorrect = selectedId === target.id;
 
       q.options.forEach(opt => {
         const btn = document.getElementById(`qopt-${opt.id}`);
@@ -2665,7 +2761,7 @@
             ${isCurrentlyStubborn ? `<button onclick="removeWordFromStubborn('${target.id}'); this.textContent='🎉 已移出错题本'; this.disabled=true;" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold shadow-sm">🎉 彻底掌握，移出错题本</button>` : ""}
           </div>`
         : `<div class="p-3.5 rounded-2xl bg-rose-100/80 border border-rose-300 text-rose-950 font-extrabold text-sm sm:text-base">
-            ${isTimeout ? "⏰ 反应超时！" : "❌ 选错啦！"} 已自动收入顽固生词本（累计错 ${appState.wrongCounts[target.id]} 次）
+            ❌ 选错啦！已自动收入顽固生词本（累计错 ${appState.wrongCounts[target.id]} 次）
           </div>`;
 
       fb.innerHTML = `
