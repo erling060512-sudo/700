@@ -31,7 +31,6 @@
       transition: filter 0.25s ease;
       cursor: pointer;
     }
-    .blind-blur:hover,
     .blind-blur.revealed {
       filter: blur(0);
     }
@@ -1606,9 +1605,22 @@
       }).join("");
     }
 
-    // 盲测：只把中文部分模糊（英文单词、短语本身保持清晰），点一下中文就显示
-    function blindChinese(html) {
-      return html.replace(/[\u4e00-\u9fa5，。！？；：“”‘’（）【】、…]+/g, m => `<span class="blind-blur" onclick="event.stopPropagation(); this.classList.toggle('revealed')">${m}</span>`);
+    // 盲测：只把中文部分模糊（英文单词、短语本身保持清晰）；点卡片内任意一处中文，
+    // 整张卡片的中文全部显示（revealBlindCard），再点不重新遮回去（单向显示）。
+    function blindChinese(html, wordId) {
+      const revealed = revealedBlindCardIds.has(wordId);
+      return html.replace(/[\u4e00-\u9fa5，。！？；：“”‘’（）【】、…]+/g, m => `<span class="blind-blur${revealed ? " revealed" : ""}" onclick="event.stopPropagation(); revealBlindCard('${wordId}', this)">${m}</span>`);
+    }
+
+    // 盲测整卡显示：点卡片内任意一处中文，整张卡片的中文全部显示并一直保持；
+    // 卡片重画时靠 revealedBlindCardIds（只在内存里，不进 appState、不进存档）恢复显示状态。
+    function revealBlindCard(wordId, el) {
+      const card = document.getElementById("word-card-" + wordId);
+      if (!card) return;
+      const spans = card.querySelectorAll(".blind-blur");
+      if (spans.length === 0) return; // 顽固生词本等不走盲测的视图：什么都不做
+      revealedBlindCardIds.add(wordId);
+      spans.forEach(s => s.classList.add("revealed"));
     }
 
     let popupWordText = "";
@@ -1656,6 +1668,9 @@
     let currentTab = "tab-guide";
     let planFilter = "all";
     let blindMode = false;
+    // 盲测已点开的卡片（按词条 id）：只存在内存里，不写入 appState、不参与存档导出/导入；
+    // 点开过的卡片重画后仍保持显示；关掉盲测时清空，刷新页面也清空。
+    const revealedBlindCardIds = new Set();
 
     // 闪卡视图模式：仅内存变量，不写入 appState、不参与存档导出/导入，
     // 存档格式（STORAGE_KEY / ZSB700_ 存档码 / JSON 备份）完全不受影响。
@@ -2583,6 +2598,7 @@
 
     function toggleBlindMode() {
       blindMode = !blindMode;
+      if (!blindMode) revealedBlindCardIds.clear(); // 关掉盲测：清空点开记录，再打开全部重新变模糊
       const btn = document.getElementById("btn-blind-toggle");
       btn.textContent = blindMode ? "🙈 关闭“遮中文盲测”" : "👁️ 开启“遮中文盲测”";
       btn.className = blindMode
@@ -2665,41 +2681,41 @@
       const isMastered = appState.masteredIds.includes(item.id);
       const wrongCount = appState.wrongCounts[item.id] || 0;
       const cleanSpeechPhrase = normalizePhraseForSpeech(item.phrase);
-      const phraseInnerHtml = (blindMode && !options.disableBlind) ? blindChinese(escapeHtml(item.phrase)) : escapeHtml(item.phrase);
+      const phraseInnerHtml = (blindMode && !options.disableBlind) ? blindChinese(escapeHtml(item.phrase), item.id) : escapeHtml(item.phrase);
       const phraseHtml = item.phrase ? `
           <!-- 考纲高频短语 + 清洗朗读预览 -->
           <div class="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 space-y-2">
             <div class="flex items-start justify-between gap-2">
-              <div onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', false, this)" title="点一下，读整句短语" class="text-sm sm:text-base font-bold text-amber-950 leading-snug cursor-pointer hover:bg-amber-100/70 rounded-lg px-1 -mx-1 transition">
+              <div onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', false, null)" title="点一下，读整句短语" class="text-sm sm:text-lg font-bold text-amber-950 leading-snug cursor-pointer hover:bg-amber-100/70 rounded-lg px-1 -mx-1 transition">
                 ⭐ ${phraseInnerHtml} <span class="text-[11px] font-extrabold text-amber-600/80 whitespace-nowrap">👆 点我读整句</span>
               </div>
-              <button onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', false, this)" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition shadow-sm">
+              <button onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', false, this)" class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-extrabold transition shadow-sm">
                 🔊 朗读短语
               </button>
             </div>
             <div class="text-xs text-amber-800/90 flex items-center justify-between gap-2 pt-1 border-t border-amber-200/60">
               <span class="truncate">🗣️ 实际朗读英文：<code class="font-mono font-semibold">${cleanSpeechPhrase}</code></span>
-              <button onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', true, this)" class="shrink-0 px-2.5 py-1 rounded-lg bg-white border border-amber-500 text-amber-800 text-xs font-extrabold shadow-sm hover:bg-amber-100 transition">
+              <button onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', true, this)" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-500 text-amber-800 text-xs sm:text-sm font-extrabold shadow-sm hover:bg-amber-100 transition">
                 🐢 慢速精听
               </button>
             </div>
           </div>
         ` : "";
-      const derivativesInnerHtml = (blindMode && !options.disableBlind) ? blindChinese(linkifyWords(item.derivatives)) : linkifyWords(item.derivatives);
+      const derivativesInnerHtml = (blindMode && !options.disableBlind) ? blindChinese(linkifyWords(item.derivatives), item.id) : linkifyWords(item.derivatives);
       const derivativesHtml = item.derivatives ? `
           <!-- 同根词 / 易混词 / 语法提示 -->
-          <div class="text-xs sm:text-sm text-slate-600 bg-slate-50/70 rounded-xl px-3.5 py-2.5 border border-slate-100 leading-relaxed">
+          <div class="text-xs sm:text-base text-slate-600 bg-slate-50/70 rounded-xl px-3.5 py-2.5 border border-slate-100 leading-relaxed">
             💡 <strong class="text-slate-700">拓展与考点：</strong>${derivativesInnerHtml}
           </div>
         ` : "";
 
       let wrongBadgeHtml = "";
       if (wrongCount >= 3) {
-        wrongBadgeHtml = `<span class="bg-rose-600 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">🚨 错${wrongCount}次 · 极易忘</span>`;
+        wrongBadgeHtml = `<span class="bg-rose-600 text-white text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg">🚨 错${wrongCount}次 · 极易忘</span>`;
       } else if (wrongCount === 2) {
-        wrongBadgeHtml = `<span class="bg-orange-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-lg">🔥 错2次 · 重点盯防</span>`;
+        wrongBadgeHtml = `<span class="bg-orange-500 text-white text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg">🔥 错2次 · 重点盯防</span>`;
       } else if (wrongCount === 1) {
-        wrongBadgeHtml = `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold px-2.5 py-0.5 rounded-lg">⚠️ 错1次</span>`;
+        wrongBadgeHtml = `<span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg">⚠️ 错1次</span>`;
       }
 
       // 单张卡片模式的 上一个/下一个：只在发音闪卡背诵的单张模式里出现（调用时传 singleNav），
@@ -2707,11 +2723,11 @@
       const singleNavHtml = options.singleNav
         ? `
           <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100">
-            <button onclick="flashSinglePrev()" ${options.singleNav.index === 0 ? "disabled" : ""} class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ${options.singleNav.index === 0 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-100 hover:bg-slate-200 text-slate-800"}">
+            <button onclick="flashSinglePrev()" ${options.singleNav.index === 0 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition ${options.singleNav.index === 0 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-100 hover:bg-slate-200 text-slate-800"}">
               ⬅️ 上一个
             </button>
-            <span class="text-xs sm:text-sm font-extrabold text-slate-600">第 ${options.singleNav.index + 1} / ${options.singleNav.total} 词</span>
-            <button onclick="flashSingleNext()" ${options.singleNav.index === options.singleNav.total - 1 ? "disabled" : ""} class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition shadow-sm ${options.singleNav.index === options.singleNav.total - 1 ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-[#1e3a8a] hover:bg-blue-900 text-white"}">
+            <span class="text-xs sm:text-base font-extrabold text-slate-600">第 ${options.singleNav.index + 1} / ${options.singleNav.total} 词</span>
+            <button onclick="flashSingleNext()" ${options.singleNav.index === options.singleNav.total - 1 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition shadow-sm ${options.singleNav.index === options.singleNav.total - 1 ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-[#1e3a8a] hover:bg-blue-900 text-white"}">
               下一个 ➡️
             </button>
           </div>
@@ -2720,19 +2736,19 @@
 
       const card = document.createElement("div");
       card.id = `word-card-${item.id}`;
-      card.className = `rounded-3xl p-5 border-2 transition flex flex-col justify-between space-y-4 ${
+      card.className = `rounded-3xl p-4 border-2 transition flex flex-col justify-between space-y-4 ${
         isMastered ? "bg-emerald-50/35 border-emerald-300" : "bg-white border-slate-200/90 shadow-sm"
       }`;
 
       card.innerHTML = `
-        <div class="space-y-3">
+        <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="bg-slate-100 text-slate-700 text-xs font-extrabold px-2.5 py-0.5 rounded-lg">Day ${item.day}</span>
-              <span class="bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs font-extrabold px-2.5 py-0.5 rounded-lg">[${item.num}]</span>
+              <span class="bg-slate-100 text-slate-700 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg">Day ${item.day}</span>
+              <span class="bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg">[${item.num}]</span>
               ${wrongBadgeHtml}
             </div>
-            <button onclick="toggleMastered('${item.id}')" class="px-3 py-1 rounded-xl text-xs font-extrabold border transition ${
+            <button onclick="toggleMastered('${item.id}')" class="px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border transition ${
               isMastered
                 ? "bg-emerald-600 text-white border-emerald-600"
                 : "bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200"
@@ -2744,28 +2760,28 @@
           ${singleNavHtml}
           <div class="flex flex-wrap items-baseline justify-between gap-2">
             <div class="flex flex-wrap items-baseline gap-2.5">
-              <h3 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">${item.word}</h3>
+              <h3 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">${item.word}</h3>
               <span class="text-sm sm:text-base font-mono text-slate-500">${item.phonetic}</span>
             </div>
           </div>
 
           <!-- 发音控制按钮栏 -->
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="speakText('${item.word.replace(/'/g, "\\'")}', false, this)" class="px-3.5 py-2 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+            <button onclick="speakText('${item.word.replace(/'/g, "\\'")}', false, this)" class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-base font-extrabold transition shadow-sm">
               🔊 读单词
             </button>
-            <button onclick="speakText('${item.word.replace(/'/g, "\\'")}', true, this)" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
+            <button onclick="speakText('${item.word.replace(/'/g, "\\'")}', true, this)" class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 text-xs sm:text-base font-extrabold transition">
               🐢 慢速跟读
             </button>
-            <button onclick="speakTriple('${item.word.replace(/'/g, "\\'")}', this)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-extrabold transition">
+            <button onclick="speakTriple('${item.word.replace(/'/g, "\\'")}', this)" class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-base font-extrabold transition">
               🔁 连读3遍
             </button>
           </div>
 
           <!-- 词性与中文释义（盲测模式可模糊） -->
-          <div onclick="this.classList.toggle('revealed')" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 ${blindMode && !options.disableBlind ? "blind-blur" : ""}">
-            <span class="inline-block bg-slate-200 text-slate-800 text-xs font-extrabold px-2 py-0.5 rounded mr-1.5">${item.pos}</span>
-            <span class="text-base sm:text-lg font-extrabold text-slate-900">${item.meaning}</span>
+          <div onclick="revealBlindCard('${item.id}', this)" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 ${blindMode && !options.disableBlind ? "blind-blur" + (revealedBlindCardIds.has(item.id) ? " revealed" : "") : ""}">
+            <span class="inline-block bg-slate-200 text-slate-800 text-xs sm:text-sm font-extrabold px-2 py-0.5 rounded mr-1.5">${item.pos}</span>
+            <span class="text-base sm:text-xl font-extrabold text-slate-900">${item.meaning}</span>
           </div>
 
           ${phraseHtml}
@@ -2776,10 +2792,10 @@
         <!-- 底部操作栏 -->
         <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
           ${options.isStubbornView
-            ? `<button onclick="removeWordFromStubborn('${item.id}')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+            ? `<button onclick="removeWordFromStubborn('${item.id}')" class="w-full py-2.5 px-4 sm:py-3 sm:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-base font-extrabold transition shadow-sm">
                 🎉 已彻底攻克，移出错题本
               </button>`
-            : `<button onclick="addWordToStubborn('${item.id}')" class="w-full py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-extrabold transition">
+            : `<button onclick="addWordToStubborn('${item.id}')" class="w-full py-2.5 px-4 sm:py-3 sm:px-5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-base font-extrabold transition">
                 📕 有点模糊，加入顽固生词本 (+1错次)
               </button>`
           }
