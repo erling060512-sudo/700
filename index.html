@@ -555,7 +555,7 @@
         <span id="word-popup-pos" class="inline-block bg-slate-200 text-slate-800 text-xs font-extrabold px-2 py-0.5 rounded mr-1.5"></span>
         <span id="word-popup-meaning" class="text-base sm:text-lg font-extrabold text-slate-900"></span>
       </div>
-      <button onclick="speakPopupWord()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+      <button id="word-popup-speak-btn" onclick="speakPopupWord()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
         🔊 读这个单词
       </button>
     </div>
@@ -681,7 +681,7 @@
       { id: "A-2c", day: 1, num: "字母A · 2c", word: "board", phonetic: "[bɔːd]", pos: "n.", meaning: "木板", phrase: "on board 在船上", derivatives: "", related_words: [] },
       { id: "A-2d", day: 1, num: "字母A · 2d", word: "broad", phonetic: "[brɔːd]", pos: "adj.", meaning: "宽的，宽阔的", phrase: "in broad daylight 在光天化日之下", derivatives: "", related_words: [] },
       { id: "A-3", day: 1, num: "字母A · 3", word: "absent", phonetic: "[ˈæbsənt]", pos: "adj.", meaning: "不在的，缺席的", phrase: "be absent from 缺席", derivatives: "反义词：present [prɪˈzent] adj. 在场的，出席的", related_words: [{ word: "present", phonetic: "[prɪˈzent]", pos: "adj.", meaning: "在场的，出席的" }] },
-      { id: "A-3b", day: 1, num: "字母A · 3b", word: "present", phonetic: "[prɪˈzent]", pos: "adj.", meaning: "在场的，出席的", phrase: "be present at sth. 出席某事", derivatives: "拓展考点：present 也可作动词，意为“呈现；赠送”，常考搭配 present sb. with sth. 把某物赠予某人", related_words: [] },
+      { id: "A-3b", day: 1, num: "字母A · 3b", word: "present", phonetic: "[prɪˈzent]", pos: "adj.", meaning: "在场的，出席的", phrase: "be present at sth. 出席某事", derivatives: "拓展考点：present 也可作动词，意为“呈现；赠送”，常考搭配 present sb. with sth. 把某物赠予某人", related_words: [{ word: "present sb. with sth.", phonetic: "", pos: "短语", meaning: "把某物赠予某人" }] },
       { id: "A-4", day: 1, num: "字母A · 4", word: "absolute", phonetic: "[ˈæbsəluːt]", pos: "adj.", meaning: "完全的，绝对的", phrase: "absolute truth 绝对真理", derivatives: "absolutely adv. 绝对地，完全地", related_words: [{ word: "absolutely", phonetic: "", pos: "adv", meaning: "绝对地，完全地" }] },
       { id: "A-5", day: 1, num: "字母A · 5", word: "absorb", phonetic: "[əbˈzɔːb]", pos: "vt.", meaning: "吸收，吸引", phrase: "be absorbed in 全神贯注于", derivatives: "完形填空高频固定搭配：be absorbed in doing sth.", related_words: [] },
       { id: "A-6", day: 1, num: "字母A · 6", word: "abundant", phonetic: "[əˈbʌndənt]", pos: "adj.", meaning: "丰富的，大量的（=plentiful）", phrase: "be abundant in 富于…", derivatives: "同义替换常考：abundant = plentiful", related_words: [{ word: "plentiful", phonetic: "[ˈplentɪfl]", pos: "adj.", meaning: "丰富的，大量的" }] },
@@ -726,14 +726,14 @@
       { id: "A-31", day: 2, num: "字母A · 31", word: "anniversary", phonetic: "[ˌænɪˈvɜːsəri]", pos: "n.", meaning: "周年纪念(日)", phrase: "observe an anniversary 庆祝周年纪念日", derivatives: "annual [ˈænjuəl] adj. 每年的，年度的", related_words: [{ word: "annual", phonetic: "[ˈænjuəl]", pos: "adj.", meaning: "每年的，年度的" }] },
       { id: "A-31b", day: 2, num: "字母A · 31b", word: "annual", phonetic: "[ˈænjuəl]", pos: "adj.", meaning: "每年的，年度的", phrase: "annual income 年收入", derivatives: "拓展考点：副词形式为 annually", related_words: [{ word: "annually", phonetic: "[ˈænjuəli]", pos: "adv.", meaning: "每年地" }] },
       { id: "A-32", day: 2, num: "字母A · 32", word: "anxious", phonetic: "[ˈæŋkʃəs]", pos: "adj.", meaning: "焦虑的，担心的", phrase: "be anxious about/for sth. 对…感到忧虑；be anxious to do sth. 渴望做某事(=be eager to do =long to do)", derivatives: "anxiety [æŋˈzaɪəti] n. 忧虑，焦虑", related_words: [{ word: "anxiety", phonetic: "[æŋˈzaɪəti]", pos: "n.", meaning: "忧虑，焦虑" }] },
-      { id: "A-32b", day: 2, num: "字母A · 32b", word: "anxiety", phonetic: "[æŋˈzaɪəti]", pos: "n.", meaning: "忧虑，焦虑", phrase: "anxiety about sth. 对某事的焦虑", derivatives: "拓展考点：形容词为 anxious，be anxious about 对……感到焦虑", related_words: [{ word: "anxious", phonetic: "[ˈæŋkʃəs]", pos: "adj.", meaning: "焦虑的，担心的" }] },
+      { id: "A-32b", day: 2, num: "字母A · 32b", word: "anxiety", phonetic: "[æŋˈzaɪəti]", pos: "n.", meaning: "忧虑，焦虑", phrase: "anxiety about sth. 对某事的焦虑", derivatives: "拓展考点：形容词为 anxious，be anxious about 对……感到焦虑", related_words: [{ word: "anxious", phonetic: "[ˈæŋkʃəs]", pos: "adj.", meaning: "焦虑的，担心的" }, { word: "be anxious about", phonetic: "", pos: "短语", meaning: "对……感到焦虑" }] },
       { id: "A-33", day: 2, num: "字母A · 33", word: "apologize", phonetic: "[əˈpɒlədʒaɪz]", pos: "v.", meaning: "道歉", phrase: "apologize to sb. for sth. 因为...向某人道歉；make an apology to sb. for sth. 向某人道歉", derivatives: "apology [əˈpɒlədʒi] n. 道歉", related_words: [{ word: "apology", phonetic: "[əˈpɒlədʒi]", pos: "n", meaning: "道歉" }] },
       { id: "A-34", day: 2, num: "字母A · 34", word: "appeal", phonetic: "[əˈpiːl]", pos: "v.", meaning: "呼吁，恳求", phrase: "appeal to sb. to do sth. 呼吁，恳求某人做...；appeal to sb. 吸引某人", derivatives: "", related_words: [] },
       { id: "A-35", day: 2, num: "字母A · 35", word: "apply", phonetic: "[əˈplaɪ]", pos: "vt.", meaning: "申请，应用", phrase: "apply (to sb.) for sth. 申请；apply (sth.) to 应用", derivatives: "application [ˌæplɪˈkeɪʃn] n. 申请，申请书；applicant [ˈæplɪkənt] n. 申请人", related_words: [{ word: "application", phonetic: "[ˌæplɪˈkeɪʃn]", pos: "n.", meaning: "申请，申请书" }, { word: "applicant", phonetic: "[ˈæplɪkənt]", pos: "n.", meaning: "申请人" }] },
-      { id: "A-35b", day: 2, num: "字母A · 35b", word: "application", phonetic: "[ˌæplɪˈkeɪʃn]", pos: "n.", meaning: "申请，申请书", phrase: "an application form 申请表", derivatives: "拓展考点：动词为 apply，apply for sth. 申请某物", related_words: [{ word: "apply", phonetic: "[əˈplaɪ]", pos: "vt.", meaning: "申请，应用" }] },
+      { id: "A-35b", day: 2, num: "字母A · 35b", word: "application", phonetic: "[ˌæplɪˈkeɪʃn]", pos: "n.", meaning: "申请，申请书", phrase: "an application form 申请表", derivatives: "拓展考点：动词为 apply，apply for sth. 申请某物", related_words: [{ word: "apply", phonetic: "[əˈplaɪ]", pos: "vt.", meaning: "申请，应用" }, { word: "apply for sth.", phonetic: "", pos: "短语", meaning: "申请某物" }] },
       { id: "A-35c", day: 2, num: "字母A · 35c", word: "applicant", phonetic: "[ˈæplɪkənt]", pos: "n.", meaning: "申请人", phrase: "", derivatives: "拓展考点：applicant 是 apply 的名词形式，指申请人", related_words: [{ word: "apply", phonetic: "[əˈplaɪ]", pos: "vt.", meaning: "申请，应用" }] },
       { id: "A-36", day: 2, num: "字母A · 36", word: "appoint", phonetic: "[əˈpɔɪnt]", pos: "vt.", meaning: "约定，任命", phrase: "make an appointment 预约", derivatives: "appointment [əˈpɔɪntmənt] n. 约会，约定(因工作需要)；比较：date（男女约会）", related_words: [{ word: "appointment", phonetic: "[əˈpɔɪntmənt]", pos: "n.", meaning: "约会，约定(因工作需要)" }] },
-      { id: "A-36b", day: 2, num: "字母A · 36b", word: "appointment", phonetic: "[əˈpɔɪntmənt]", pos: "n.", meaning: "约会，约定(因工作需要)", phrase: "make an appointment with sb. 与某人预约", derivatives: "拓展考点：动词为 appoint，appoint sb. 任命某人", related_words: [{ word: "appoint", phonetic: "[əˈpɔɪnt]", pos: "vt.", meaning: "约定，任命" }] },
+      { id: "A-36b", day: 2, num: "字母A · 36b", word: "appointment", phonetic: "[əˈpɔɪntmənt]", pos: "n.", meaning: "约会，约定(因工作需要)", phrase: "make an appointment with sb. 与某人预约", derivatives: "拓展考点：动词为 appoint，appoint sb. 任命某人", related_words: [{ word: "appoint", phonetic: "[əˈpɔɪnt]", pos: "vt.", meaning: "约定，任命" }, { word: "appoint sb.", phonetic: "", pos: "短语", meaning: "任命某人" }] },
       { id: "A-36c", day: 2, num: "字母A · 36c", word: "date", phonetic: "[deɪt]", pos: "n.", meaning: "约会（男女约会）", phrase: "have a date with sb. 与某人约会", derivatives: "拓展考点：date 还可表示日期，作动词表示注明日期", related_words: [] },
       { id: "A-37", day: 2, num: "字母A · 37", word: "appreciate", phonetic: "[əˈpriːʃieɪt]", pos: "vt.", meaning: "赏识，鉴赏，感激", phrase: "appreciate doing sth. 感激做某事", derivatives: "后接动词 -ing 形式，不接不定式", related_words: [] },
       { id: "A-38", day: 2, num: "字母A · 38", word: "approach", phonetic: "[əˈprəʊtʃ]", pos: "vt./n.", meaning: "接近；接近，方法，步骤", phrase: "an approach to doing sth. 做某事的方法", derivatives: "作名词表“方法”时，后面介词固定用 to；n. 接近，方法，步骤", related_words: [] },
@@ -758,14 +758,14 @@
       { id: "A-49", day: 3, num: "字母A · 49", word: "attempt", phonetic: "[əˈtempt]", pos: "vt./n.", meaning: "尝试，企图", phrase: "attempt to do 企图，努力；in an attempt to do 试图，力图", derivatives: "", related_words: [] },
       { id: "A-50", day: 3, num: "字母A · 50", word: "attention", phonetic: "[əˈtenʃn]", pos: "n.", meaning: "注意，关心", phrase: "pay attention to sth. 注意...", derivatives: "to 为介词，后接名词或 doing", related_words: [] },
       { id: "A-51", day: 3, num: "字母A · 51", word: "attract", phonetic: "[əˈtrækt]", pos: "vt.", meaning: "吸引", phrase: "attract one's attention 吸引某人注意", derivatives: "attractive [əˈtræktɪv] adj. 有吸引力的；attraction [əˈtrækʃn] n. 吸引，吸引力；distract [dɪˈstrækt] v. 分散注意力，使分心", related_words: [{ word: "attractive", phonetic: "[əˈtræktɪv]", pos: "adj.", meaning: "有吸引力的" }, { word: "attraction", phonetic: "[əˈtrækʃn]", pos: "n.", meaning: "吸引，吸引力" }, { word: "distract", phonetic: "[dɪˈstrækt]", pos: "v.", meaning: "分散注意力，使分心" }] },
-      { id: "A-51b", day: 3, num: "字母A · 51b", word: "attractive", phonetic: "[əˈtræktɪv]", pos: "adj.", meaning: "有吸引力的", phrase: "be attractive to sb. 对某人有吸引力", derivatives: "拓展考点：动词为 attract，be attracted to sb. 被某人吸引", related_words: [{ word: "attract", phonetic: "[əˈtrækt]", pos: "vt.", meaning: "吸引" }] },
-      { id: "A-51c", day: 3, num: "字母A · 51c", word: "attraction", phonetic: "[əˈtrækʃn]", pos: "n.", meaning: "吸引，吸引力", phrase: "a tourist attraction 旅游景点", derivatives: "拓展考点：动词为 attract，attract sb. 吸引某人", related_words: [{ word: "attract", phonetic: "[əˈtrækt]", pos: "vt.", meaning: "吸引" }] },
+      { id: "A-51b", day: 3, num: "字母A · 51b", word: "attractive", phonetic: "[əˈtræktɪv]", pos: "adj.", meaning: "有吸引力的", phrase: "be attractive to sb. 对某人有吸引力", derivatives: "拓展考点：动词为 attract，be attracted to sb. 被某人吸引", related_words: [{ word: "attract", phonetic: "[əˈtrækt]", pos: "vt.", meaning: "吸引" }, { word: "be attracted to sb.", phonetic: "", pos: "短语", meaning: "被某人吸引" }] },
+      { id: "A-51c", day: 3, num: "字母A · 51c", word: "attraction", phonetic: "[əˈtrækʃn]", pos: "n.", meaning: "吸引，吸引力", phrase: "a tourist attraction 旅游景点", derivatives: "拓展考点：动词为 attract，attract sb. 吸引某人", related_words: [{ word: "attract", phonetic: "[əˈtrækt]", pos: "vt.", meaning: "吸引" }, { word: "attract sb.", phonetic: "", pos: "短语", meaning: "吸引某人" }] },
       { id: "A-51d", day: 3, num: "字母A · 51d", word: "distract", phonetic: "[dɪˈstrækt]", pos: "v.", meaning: "分散注意力，使分心", phrase: "distract sb. from sth. 使某人分心", derivatives: "拓展考点：名词为 distraction，表示分心", related_words: [{ word: "distraction", phonetic: "[dɪˈstrækʃn]", pos: "n.", meaning: "分心，分散注意力的事物" }] },
       { id: "A-52", day: 3, num: "字母A · 52", word: "authority", phonetic: "[ɔːˈθɒrəti]", pos: "n.", meaning: "权威，威信，权威人士", phrase: "the authorities 当局，官方", derivatives: "author [ˈɔːθə(r)] n. 作者，作家；authoritative [ɔːˈθɒrətətɪv] adj. 权威的，有权威的；authorize [ˈɔːθəraɪz] v. 批准，授权（authorize sb. to do sth. 授权某人做某事）", related_words: [{ word: "author", phonetic: "[ˈɔːθə(r)]", pos: "n.", meaning: "作者，作家" }, { word: "authoritative", phonetic: "[ɔːˈθɒrətətɪv]", pos: "adj.", meaning: "权威的，有权威的" }, { word: "authorize", phonetic: "[ˈɔːθəraɪz]", pos: "v.", meaning: "批准，授权" }] },
       { id: "A-52b", day: 3, num: "字母A · 52b", word: "author", phonetic: "[ˈɔːθə(r)]", pos: "n.", meaning: "作者，作家", phrase: "", derivatives: "", related_words: [] },
       { id: "A-52c", day: 3, num: "字母A · 52c", word: "authoritative", phonetic: "[ɔːˈθɒrətətɪv]", pos: "adj.", meaning: "权威的，有权威的", phrase: "an authoritative source 权威消息来源", derivatives: "拓展考点：名词为 authority，表示权威", related_words: [{ word: "authority", phonetic: "[ɔːˈθɒrəti]", pos: "n.", meaning: "权威，威信，权威人士" }] },
       { id: "A-52d", day: 3, num: "字母A · 52d", word: "authorize", phonetic: "[ˈɔːθəraɪz]", pos: "v.", meaning: "批准，授权", phrase: "authorize sb. to do sth. 授权某人做某事", derivatives: "", related_words: [] },
-      { id: "A-53", day: 3, num: "字母A · 53", word: "automatic", phonetic: "[ˌɔːtəˈmætɪk]", pos: "adj.", meaning: "自动的，无意识的，机械的", phrase: "automatic door 自动门", derivatives: "automobile [ˈɔːtəməbiːl] n. 汽车 (=motor car)", related_words: [{ word: "automobile", phonetic: "[ˈɔːtəməbiːl]", pos: "n.", meaning: "汽车 (=motor car)" }] },
+      { id: "A-53", day: 3, num: "字母A · 53", word: "automatic", phonetic: "[ˌɔːtəˈmætɪk]", pos: "adj.", meaning: "自动的，无意识的，机械的", phrase: "automatic door 自动门", derivatives: "automobile [ˈɔːtəməbiːl] n. 汽车 (=motor car)", related_words: [{ word: "automobile", phonetic: "[ˈɔːtəməbiːl]", pos: "n.", meaning: "汽车 (=motor car)" }, { word: "motor car", phonetic: "", pos: "短语", meaning: "汽车" }] },
       { id: "A-53b", day: 3, num: "字母A · 53b", word: "automobile", phonetic: "[ˈɔːtəməbiːl]", pos: "n.", meaning: "汽车 (=motor car)", phrase: "automobile industry 汽车工业", derivatives: "拓展考点：automobile 即汽车，口语中常用 car，缩写为 auto", related_words: [] },
       { id: "A-54", day: 3, num: "字母A · 54", word: "available", phonetic: "[əˈveɪləbl]", pos: "adj.", meaning: "能得到的，可利用的", phrase: "be available to sb. 对某人可用的", derivatives: "阅读高频核心词", related_words: [] },
       { id: "A-55", day: 3, num: "字母A · 55", word: "average", phonetic: "[ˈævərɪdʒ]", pos: "n.", meaning: "平均", phrase: "on average 平均；above/below average 高于/低于平均水平", derivatives: "", related_words: [] },
@@ -786,13 +786,13 @@
       { id: "B-5", day: 4, num: "字母B · 5", word: "base", phonetic: "[beɪs]", pos: "n./vt.", meaning: "基础，根据地，基地；以...作基础", phrase: "be based on 建立在…基础上", derivatives: "basis [ˈbeɪsɪs] n. 基础，基本，根据（on the basis of 基于...抽象的事物）；basic [ˈbeɪsɪk] adj. 基本的；vt. 以...作基础", related_words: [{ word: "basis", phonetic: "[ˈbeɪsɪs]", pos: "n.", meaning: "基础，基本，根据" }, { word: "basic", phonetic: "[ˈbeɪsɪk]", pos: "adj.", meaning: "基本的" }] },
       { id: "B-5b", day: 4, num: "字母B · 5b", word: "basis", phonetic: "[ˈbeɪsɪs]", pos: "n.", meaning: "基础，基本，根据", phrase: "on the basis of 基于... (抽象的事物)", derivatives: "", related_words: [] },
       { id: "B-5c", day: 4, num: "字母B · 5c", word: "basic", phonetic: "[ˈbeɪsɪk]", pos: "adj.", meaning: "基本的", phrase: "basic knowledge 基础知识", derivatives: "拓展考点：名词为 basis，on the basis of 以……为基础", related_words: [{ word: "basis", phonetic: "[ˈbeɪsɪs]", pos: "n.", meaning: "基础，基本，根据" }] },
-      { id: "B-6", day: 4, num: "字母B · 6", word: "bear", phonetic: "[beə(r)]", pos: "n./v.", meaning: "熊；负担，忍受", phrase: "bear sth. in mind 记住", derivatives: "同义词：endure / stand / tolerate / put up with", related_words: [{ word: "stand", phonetic: "[stænd]", pos: "v.", meaning: "忍受；站立" }] },
+      { id: "B-6", day: 4, num: "字母B · 6", word: "bear", phonetic: "[beə(r)]", pos: "n./v.", meaning: "熊；负担，忍受", phrase: "bear sth. in mind 记住", derivatives: "同义词：endure / stand / tolerate / put up with", related_words: [{ word: "stand", phonetic: "[stænd]", pos: "v.", meaning: "忍受；站立" }, { word: "put up with", phonetic: "", pos: "短语", meaning: "忍受" }] },
       { id: "B-7", day: 4, num: "字母B · 7", word: "beat", phonetic: "[biːt]", pos: "v.", meaning: "打，打败", phrase: "beat the opponent 打败对手", derivatives: "过去式 beat，过去分词 beaten", related_words: [] },
       { id: "B-8", day: 4, num: "字母B · 8", word: "behalf", phonetic: "[bɪˈhɑːf]", pos: "n.", meaning: "代表，利益", phrase: "on behalf of 代表", derivatives: "作文书信高频介词短语：On behalf of...", related_words: [] },
       { id: "B-9", day: 4, num: "字母B · 9", word: "behave", phonetic: "[bɪˈheɪv]", pos: "vi.", meaning: "举动，举止", phrase: "behave oneself 举止得体", derivatives: "behavior [bɪ'heɪvjə(r)] n. 举止，行为", related_words: [{ word: "behavior", phonetic: "[bɪ'heɪvjə(r)]", pos: "n.", meaning: "举止，行为" }] },
       { id: "B-9b", day: 4, num: "字母B · 9b", word: "behavior", phonetic: "[bɪ'heɪvjə(r)]", pos: "n.", meaning: "举止，行为", phrase: "human behavior 人类行为", derivatives: "拓展考点：behavior 是美式拼写，英式拼写为 behaviour", related_words: [] },
       { id: "B-10", day: 4, num: "字母B · 10", word: "believe", phonetic: "[bɪˈliːv]", pos: "v.", meaning: "相信", phrase: "believe in 信任，信仰", derivatives: "belief [bɪˈliːf] n. 信任，信仰", related_words: [{ word: "belief", phonetic: "[bɪˈliːf]", pos: "n.", meaning: "信任，信仰" }] },
-      { id: "B-10b", day: 4, num: "字母B · 10b", word: "belief", phonetic: "[bɪˈliːf]", pos: "n.", meaning: "信任，信仰", phrase: "a strong belief in sth. 对某事的坚定信念", derivatives: "拓展考点：动词为 believe，believe in sb. 相信某人", related_words: [{ word: "believe", phonetic: "[bɪˈliːv]", pos: "v.", meaning: "相信" }] },
+      { id: "B-10b", day: 4, num: "字母B · 10b", word: "belief", phonetic: "[bɪˈliːf]", pos: "n.", meaning: "信任，信仰", phrase: "a strong belief in sth. 对某事的坚定信念", derivatives: "拓展考点：动词为 believe，believe in sb. 相信某人", related_words: [{ word: "believe", phonetic: "[bɪˈliːv]", pos: "v.", meaning: "相信" }, { word: "believe in sb.", phonetic: "", pos: "短语", meaning: "相信某人" }] },
       { id: "B-11", day: 4, num: "字母B · 11", word: "belong", phonetic: "[bɪˈlɒŋ]", pos: "vi.", meaning: "属于", phrase: "belong to 属于（无被动态）", derivatives: "语法必考：belong to 没有被动语态和进行时", related_words: [] },
       { id: "B-12", day: 4, num: "字母B · 12", word: "benefit", phonetic: "[ˈbenɪfɪt]", pos: "n./vt.", meaning: "利益，好处；有益于，有助于", phrase: "benefit from 从…受益", derivatives: "beneficial adj. 有益的", related_words: [{ word: "beneficial", phonetic: "", pos: "adj", meaning: "有益的" }] },
       { id: "B-13", day: 4, num: "字母B · 13", word: "bitter", phonetic: "[ˈbɪtə(r)]", pos: "adj.", meaning: "痛苦的，严酷的，难受的", phrase: "a bitter experience 痛苦的经历", derivatives: "也可表示味道“苦的”", related_words: [] },
@@ -815,22 +815,22 @@
       { id: "C-3", day: 5, num: "字母C · 3", word: "champion", phonetic: "[ˈtʃæmpiən]", pos: "n.", meaning: "冠军", phrase: "world champion 世界冠军", derivatives: "易混词：champagne [ʃæmˈpeɪn] n. 香槟酒", related_words: [{ word: "champagne", phonetic: "[ʃæmˈpeɪn]", pos: "n.", meaning: "香槟酒" }] },
       { id: "C-3b", day: 5, num: "字母C · 3b", word: "champagne", phonetic: "[ʃæmˈpeɪn]", pos: "n.", meaning: "香槟酒", phrase: "", derivatives: "", related_words: [] },
       { id: "C-4", day: 5, num: "字母C · 4", word: "campus", phonetic: "[ˈkæmpəs]", pos: "n.", meaning: "校园", phrase: "on campus 在校内；campus life 校园生活", derivatives: "", related_words: [] },
-      { id: "C-5", day: 5, num: "字母C · 5", word: "cancel", phonetic: "[ˈkænsl]", pos: "vt.", meaning: "取消，删去", phrase: "cancel the meeting 取消会议", derivatives: "同义短语：call off", related_words: [] },
+      { id: "C-5", day: 5, num: "字母C · 5", word: "cancel", phonetic: "[ˈkænsl]", pos: "vt.", meaning: "取消，删去", phrase: "cancel the meeting 取消会议", derivatives: "同义短语：call off", related_words: [{ word: "call off", phonetic: "", pos: "短语", meaning: "取消" }] },
       { id: "C-6", day: 5, num: "字母C · 6", word: "candidate", phonetic: "[ˈkændɪdət]", pos: "n.", meaning: "候选人", phrase: "a candidate for the post 该职位的候选人", derivatives: "阅读高频词", related_words: [] },
       { id: "C-7", day: 5, num: "字母C · 7", word: "capture", phonetic: "[ˈkæptʃə(r)]", pos: "vt.", meaning: "俘获，捕获", phrase: "capture one's attention 吸引某人注意", derivatives: "也可表示“攻占，拍摄”", related_words: [] },
       { id: "C-8", day: 5, num: "字母C · 8", word: "career", phonetic: "[kəˈrɪə(r)]", pos: "n.", meaning: "事业，生涯，指终生从事的事业", phrase: "career development 职业发展", derivatives: "job 暗示可获得报酬的工作；work 覆盖范围最广，不可数名词；profession [prəˈfeʃn] 强调受过高等教育才能担任的职务", related_words: [] },
       { id: "C-8b", day: 5, num: "字母C · 8b", word: "job", phonetic: "[dʒɒb]", pos: "n.", meaning: "工作（暗示可获得报酬的工作）", phrase: "job hunting 找工作", derivatives: "", related_words: [] },
       { id: "C-8c", day: 5, num: "字母C · 8c", word: "work", phonetic: "[wɜːk]", pos: "n.", meaning: "工作（覆盖范围最广，不可数名词）", phrase: "at work 在工作；上班", derivatives: "拓展考点：易混 job 工作，职业；work 是不可数名词，job 是可数名词，指具体的一份工作", related_words: [{ word: "job", phonetic: "[dʒɒb]", pos: "n.", meaning: "工作（暗示可获得报酬的工作）" }] },
       { id: "C-8d", day: 5, num: "字母C · 8d", word: "profession", phonetic: "[prəˈfeʃn]", pos: "n.", meaning: "职业（强调受过高等教育才能担任的职务）", phrase: "", derivatives: "拓展考点：易混 occupation 职业；career 事业，生涯", related_words: [{ word: "occupation", phonetic: "[ˌɒkjuˈpeɪʃn]", pos: "n.", meaning: "占据，职业" }, { word: "career", phonetic: "[kəˈrɪə(r)]", pos: "n.", meaning: "事业，生涯，指终生从事的事业" }] },
-      { id: "C-9", day: 5, num: "字母C · 9", word: "case", phonetic: "[keɪs]", pos: "n.", meaning: "病例，案例，情形，场合", phrase: "in no case 决不（置于句首，采用倒装句式）；in case of 万一，在…情况下", derivatives: "in no case = under no circumstances, by no means", related_words: [] },
+      { id: "C-9", day: 5, num: "字母C · 9", word: "case", phonetic: "[keɪs]", pos: "n.", meaning: "病例，案例，情形，场合", phrase: "in no case 决不（置于句首，采用倒装句式）；in case of 万一，在…情况下", derivatives: "in no case = under no circumstances, by no means", related_words: [{ word: "under no circumstances", phonetic: "", pos: "短语", meaning: "决不" }, { word: "by no means", phonetic: "", pos: "短语", meaning: "决不" }] },
       { id: "C-10", day: 5, num: "字母C · 10", word: "cash", phonetic: "[kæʃ]", pos: "n.", meaning: "现金", phrase: "pay in cash 用现金支付", derivatives: "现金支付用介词 in", related_words: [] },
       { id: "C-11", day: 5, num: "字母C · 11", word: "casual", phonetic: "[ˈkæʒuəl]", pos: "adj.", meaning: "偶然的，随便的，临时的", phrase: "casual clothes 便装", derivatives: "casually adv. 随便地，偶然地", related_words: [{ word: "casually", phonetic: "", pos: "adv", meaning: "随便地，偶然地" }] },
       { id: "C-12", day: 5, num: "字母C · 12", word: "celebrate", phonetic: "[ˈselɪbreɪt]", pos: "v.", meaning: "庆祝，祝贺，表扬", phrase: "celebrate the festival 庆祝节日", derivatives: "celebration [ˌselɪˈbreɪʃn] n. 庆祝；赞扬", related_words: [{ word: "celebration", phonetic: "[ˌselɪˈbreɪʃn]", pos: "n.", meaning: "庆祝；赞扬" }] },
-      { id: "C-12b", day: 5, num: "字母C · 12b", word: "celebration", phonetic: "[ˌselɪˈbreɪʃn]", pos: "n.", meaning: "庆祝；赞扬", phrase: "in celebration of sth. 为了庆祝某事", derivatives: "拓展考点：动词为 celebrate，celebrate sth. 庆祝某事", related_words: [{ word: "celebrate", phonetic: "[ˈselɪbreɪt]", pos: "v.", meaning: "庆祝，祝贺，表扬" }] },
+      { id: "C-12b", day: 5, num: "字母C · 12b", word: "celebration", phonetic: "[ˌselɪˈbreɪʃn]", pos: "n.", meaning: "庆祝；赞扬", phrase: "in celebration of sth. 为了庆祝某事", derivatives: "拓展考点：动词为 celebrate，celebrate sth. 庆祝某事", related_words: [{ word: "celebrate", phonetic: "[ˈselɪbreɪt]", pos: "v.", meaning: "庆祝，祝贺，表扬" }, { word: "celebrate sth.", phonetic: "", pos: "短语", meaning: "庆祝某事" }] },
       { id: "C-13", day: 5, num: "字母C · 13", word: "ceremony", phonetic: "[ˈserəməni]", pos: "n.", meaning: "典礼，仪式", phrase: "graduation ceremony 毕业典礼；opening ceremony 开幕式", derivatives: "", related_words: [] },
       { id: "C-14", day: 5, num: "字母C · 14", word: "certificate", phonetic: "[səˈtɪfɪkeɪt]", pos: "n.", meaning: "证书，证明书", phrase: "a degree certificate 学位证书", derivatives: "certify v. 证明，证实", related_words: [{ word: "certify", phonetic: "", pos: "v", meaning: "证明，证实" }] },
       { id: "C-15", day: 5, num: "字母C · 15", word: "challenge", phonetic: "[ˈtʃælɪndʒ]", pos: "n./vt.", meaning: "挑战；向...挑战", phrase: "meet the challenge 迎接挑战", derivatives: "challenging [ˈtʃælɪndʒɪŋ] adj. 富有挑战性的；vt. 向...挑战", related_words: [{ word: "challenging", phonetic: "[ˈtʃælɪndʒɪŋ]", pos: "adj.", meaning: "富有挑战性的" }] },
-      { id: "C-15b", day: 5, num: "字母C · 15b", word: "challenging", phonetic: "[ˈtʃælɪndʒɪŋ]", pos: "adj.", meaning: "富有挑战性的", phrase: "a challenging task 富有挑战性的任务", derivatives: "拓展考点：动词为 challenge，challenge sb. to do sth. 挑战某人做某事", related_words: [{ word: "challenge", phonetic: "[ˈtʃælɪndʒ]", pos: "n./vt.", meaning: "挑战；向...挑战" }] },
+      { id: "C-15b", day: 5, num: "字母C · 15b", word: "challenging", phonetic: "[ˈtʃælɪndʒɪŋ]", pos: "adj.", meaning: "富有挑战性的", phrase: "a challenging task 富有挑战性的任务", derivatives: "拓展考点：动词为 challenge，challenge sb. to do sth. 挑战某人做某事", related_words: [{ word: "challenge", phonetic: "[ˈtʃælɪndʒ]", pos: "n./vt.", meaning: "挑战；向...挑战" }, { word: "challenge sb. to do sth.", phonetic: "", pos: "短语", meaning: "挑战某人做某事" }] },
       { id: "C-16", day: 5, num: "字母C · 16", word: "charge", phonetic: "[tʃɑːdʒ]", pos: "v.", meaning: "掌管，控诉，收费", phrase: "in charge of 负责，掌管；free of charge 免费；in the charge of 由…负责，掌管；charge sb. with sth. 控告 （=accuse sb. of sth.）", derivatives: "", related_words: [] },
       { id: "C-17", day: 5, num: "字母C · 17", word: "cheat", phonetic: "[tʃiːt]", pos: "v.", meaning: "欺骗，骗取", phrase: "cheat in the exam 考试作弊；cheat sb. into doing sth. 欺骗某人做某事", derivatives: "", related_words: [] },
       { id: "C-18", day: 5, num: "字母C · 18", word: "check", phonetic: "[tʃek]", pos: "v./n.", meaning: "检查，登记；支票", phrase: "check in 登记入住；check out 付账后离开", derivatives: "", related_words: [] },
@@ -838,10 +838,10 @@
       { id: "C-20", day: 5, num: "字母C · 20", word: "choice", phonetic: "[tʃɔɪs]", pos: "n.", meaning: "选择，抉择", phrase: "have no choice but to do sth. 别无选择，只能做某事 (=have no alternative but to do)；make a choice 做出选择", derivatives: "", related_words: [] },
       { id: "C-21", day: 5, num: "字母C · 21", word: "choose", phonetic: "[tʃuːz]", pos: "v.", meaning: "选择，选定", phrase: "choose to do sth. 选择做某事", derivatives: "过去式 chose，过去分词 chosen", related_words: [] },
       { id: "C-22", day: 5, num: "字母C · 22", word: "classify", phonetic: "[ˈklæsɪfaɪ]", pos: "vt.", meaning: "分类，分等", phrase: "classify... into... 把…分类为…", derivatives: "classification [ˌklæsɪfɪˈkeɪʃn] n. 分类，归类", related_words: [{ word: "classification", phonetic: "[ˌklæsɪfɪˈkeɪʃn]", pos: "n.", meaning: "分类，归类" }] },
-      { id: "C-22b", day: 5, num: "字母C · 22b", word: "classification", phonetic: "[ˌklæsɪfɪˈkeɪʃn]", pos: "n.", meaning: "分类，归类", phrase: "", derivatives: "拓展考点：动词为 classify，classify sth. into 把某物归入……类", related_words: [{ word: "classify", phonetic: "[ˈklæsɪfaɪ]", pos: "vt.", meaning: "分类，分等" }] },
+      { id: "C-22b", day: 5, num: "字母C · 22b", word: "classification", phonetic: "[ˌklæsɪfɪˈkeɪʃn]", pos: "n.", meaning: "分类，归类", phrase: "", derivatives: "拓展考点：动词为 classify，classify sth. into 把某物归入……类", related_words: [{ word: "classify", phonetic: "[ˈklæsɪfaɪ]", pos: "vt.", meaning: "分类，分等" }, { word: "classify sth. into", phonetic: "", pos: "短语", meaning: "把某物归入……类" }] },
       // --- Day 6: 字母C（23~38） ---
       { id: "C-23", day: 6, num: "字母C · 23", word: "clarify", phonetic: "[ˈklærəfaɪ]", pos: "v.", meaning: "澄清，阐明", phrase: "clarify the misunderstanding 澄清误解", derivatives: "clear [klɪə(r)] adj. 清楚的，明白的", related_words: [{ word: "clear", phonetic: "[klɪə(r)]", pos: "adj.", meaning: "清楚的，明白的" }] },
-      { id: "C-23b", day: 6, num: "字母C · 23b", word: "clear", phonetic: "[klɪə(r)]", pos: "adj.", meaning: "清楚的，明白的", phrase: "make it clear that 清楚地表明", derivatives: "拓展考点：clear 作动词表示清除，clear up 表示澄清，清理", related_words: [] },
+      { id: "C-23b", day: 6, num: "字母C · 23b", word: "clear", phonetic: "[klɪə(r)]", pos: "adj.", meaning: "清楚的，明白的", phrase: "make it clear that 清楚地表明", derivatives: "拓展考点：clear 作动词表示清除，clear up 表示澄清，清理", related_words: [{ word: "clear up", phonetic: "", pos: "短语", meaning: "澄清，清理" }] },
       { id: "C-24", day: 6, num: "字母C · 24", word: "client", phonetic: "[ˈklaɪənt]", pos: "n.", meaning: "客户，委托人", phrase: "a regular client 老客户", derivatives: "对比：customer 顾客", related_words: [{ word: "customer", phonetic: "", pos: "", meaning: "顾客" }] },
       { id: "C-25", day: 6, num: "字母C · 25", word: "climate", phonetic: "[ˈklaɪmət]", pos: "n.", meaning: "气候(某地区固有的天气状况)", phrase: "mild climate 温和的气候", derivatives: "对比：weather [ˈweðə(r)] n. 天气（某地区短时间内的天气变化）", related_words: [{ word: "weather", phonetic: "[ˈweðə(r)]", pos: "n.", meaning: "天气（某地区短时间内的天气变化）" }] },
       { id: "C-25b", day: 6, num: "字母C · 25b", word: "weather", phonetic: "[ˈweðə(r)]", pos: "n.", meaning: "天气（某地区短时间内的天气变化）", phrase: "under the weather 身体不适", derivatives: "拓展考点：易混 climate 气候；weather 指短时间内的天气变化，climate 指长期的气候", related_words: [{ word: "climate", phonetic: "[ˈklaɪmət]", pos: "n.", meaning: "气候(某地区固有的天气状况)" }] },
@@ -849,10 +849,10 @@
       { id: "C-27", day: 6, num: "字母C · 27", word: "colleague", phonetic: "[ˈkɒliːɡ]", pos: "n.", meaning: "同事，同僚", phrase: "get along with colleagues 与同事相处", derivatives: "比较：college n. (综合大学中的)学院", related_words: [] },
       { id: "C-27b", day: 6, num: "字母C · 27b", word: "college", phonetic: "[ˈkɒlɪdʒ]", pos: "n.", meaning: "(综合大学中的)学院", phrase: "go to college 上大学", derivatives: "拓展考点：college 指学院，university 指综合性大学", related_words: [{ word: "university", phonetic: "[ˌjuːnɪˈvɜːsəti]", pos: "n.", meaning: "大学" }] },
       { id: "C-28", day: 6, num: "字母C · 28", word: "combine", phonetic: "[ˈkɒmbaɪn]", pos: "v.", meaning: "(使)联合，(使)结合", phrase: "combine theory with practice 理论联系实际", derivatives: "combination [ˌkɒmbɪˈneɪʃn] n. 结合", related_words: [{ word: "combination", phonetic: "[ˌkɒmbɪˈneɪʃn]", pos: "n.", meaning: "结合" }] },
-      { id: "C-28b", day: 6, num: "字母C · 28b", word: "combination", phonetic: "[ˌkɒmbɪˈneɪʃn]", pos: "n.", meaning: "结合", phrase: "in combination with 与……相结合", derivatives: "拓展考点：动词为 combine，combine sth. with sth. 把某物与某物结合", related_words: [{ word: "combine", phonetic: "[ˈkɒmbaɪn]", pos: "v.", meaning: "(使)联合，(使)结合" }] },
+      { id: "C-28b", day: 6, num: "字母C · 28b", word: "combination", phonetic: "[ˌkɒmbɪˈneɪʃn]", pos: "n.", meaning: "结合", phrase: "in combination with 与……相结合", derivatives: "拓展考点：动词为 combine，combine sth. with sth. 把某物与某物结合", related_words: [{ word: "combine", phonetic: "[ˈkɒmbaɪn]", pos: "v.", meaning: "(使)联合，(使)结合" }, { word: "combine sth. with sth.", phonetic: "", pos: "短语", meaning: "把某物与某物结合" }] },
       { id: "C-29", day: 6, num: "字母C · 29", word: "comfort", phonetic: "[ˈkʌmfət]", pos: "n./vt.", meaning: "舒适，安慰", phrase: "in comfort 舒适地", derivatives: "discomfort n. 不舒适；comfortable adj. 舒服的；uncomfortable adj. 不舒服的；vt. 舒适，安慰", related_words: [{ word: "discomfort", phonetic: "[dɪsˈkʌmfət]", pos: "n.", meaning: "不舒适" }, { word: "comfortable", phonetic: "[ˈkʌmftəbl]", pos: "adj.", meaning: "舒服的" }, { word: "uncomfortable", phonetic: "[ʌnˈkʌmftəbl]", pos: "adj.", meaning: "不舒服的" }] },
       { id: "C-29b", day: 6, num: "字母C · 29b", word: "discomfort", phonetic: "[dɪsˈkʌmfət]", pos: "n.", meaning: "不舒适", phrase: "", derivatives: "拓展考点：discomfort 是 comfort 的反义词，comfortable 表示舒服的", related_words: [{ word: "comfort", phonetic: "[ˈkʌmfət]", pos: "n./vt.", meaning: "舒适，安慰" }] },
-      { id: "C-29c", day: 6, num: "字母C · 29c", word: "comfortable", phonetic: "[ˈkʌmftəbl]", pos: "adj.", meaning: "舒服的", phrase: "feel comfortable 感到舒服", derivatives: "拓展考点：反义词为 uncomfortable，be comfortable with sth. 对某事感到自在", related_words: [{ word: "uncomfortable", phonetic: "[ʌnˈkʌmftəbl]", pos: "adj.", meaning: "不舒服的" }] },
+      { id: "C-29c", day: 6, num: "字母C · 29c", word: "comfortable", phonetic: "[ˈkʌmftəbl]", pos: "adj.", meaning: "舒服的", phrase: "feel comfortable 感到舒服", derivatives: "拓展考点：反义词为 uncomfortable，be comfortable with sth. 对某事感到自在", related_words: [{ word: "uncomfortable", phonetic: "[ʌnˈkʌmftəbl]", pos: "adj.", meaning: "不舒服的" }, { word: "be comfortable with sth.", phonetic: "", pos: "短语", meaning: "对某事感到自在" }] },
       { id: "C-29d", day: 6, num: "字母C · 29d", word: "uncomfortable", phonetic: "[ʌnˈkʌmftəbl]", pos: "adj.", meaning: "不舒服的", phrase: "feel uncomfortable about sth. 对某事感到不安", derivatives: "拓展考点：反义词 comfortable 舒服的", related_words: [{ word: "comfortable", phonetic: "[ˈkʌmftəbl]", pos: "adj.", meaning: "舒服的" }] },
       { id: "C-30", day: 6, num: "字母C · 30", word: "command", phonetic: "[kəˈmɑːnd]", pos: "n.", meaning: "命令，掌握", phrase: "have a good command of 精通，掌握", derivatives: "同义：have a good knowledge of", related_words: [] },
       { id: "C-31", day: 6, num: "字母C · 31", word: "comment", phonetic: "[ˈkɒment]", pos: "n./vi.", meaning: "评论", phrase: "comment on sth. 对…作评论；make comments on 对…发表评论", derivatives: "", related_words: [] },
@@ -865,7 +865,7 @@
       { id: "C-36b", day: 6, num: "字母C · 36b", word: "contrast", phonetic: "[ˈkɒntrɑːst]", pos: "vt.", meaning: "使与...对比/对照 （侧重不同点）", phrase: "in contrast to 与……形成对比", derivatives: "拓展考点：contrast 侧重比较不同点，compare 侧重比较相同点或异同", related_words: [{ word: "compare", phonetic: "[kəmˈpeə(r)]", pos: "v.", meaning: "比较，相比" }] },
       { id: "C-37", day: 6, num: "字母C · 37", word: "compensate", phonetic: "[ˈkɒmpenseɪt]", pos: "v.", meaning: "偿还，补偿", phrase: "compensate for 弥补，补偿", derivatives: "compensation n. 补偿，赔偿", related_words: [{ word: "compensation", phonetic: "", pos: "n", meaning: "补偿，赔偿" }] },
       { id: "C-38", day: 6, num: "字母C · 38", word: "compete", phonetic: "[kəmˈpiːt]", pos: "vi.", meaning: "比赛，竞争", phrase: "compete with sb. 与某人竞争", derivatives: "competent [ˈkɒmpɪtənt] adj. 有能力的，胜任的", related_words: [{ word: "competent", phonetic: "[ˈkɒmpɪtənt]", pos: "adj.", meaning: "有能力的，胜任的" }] },
-      { id: "C-38b", day: 6, num: "字母C · 38b", word: "competition", phonetic: "[ˌkɒmpəˈtɪʃn]", pos: "n.", meaning: "竞争，竞赛", phrase: "in competition with 与……竞争", derivatives: "拓展考点：动词为 compete，compete with sb. for sth. 与某人竞争某物", related_words: [{ word: "compete", phonetic: "[kəmˈpiːt]", pos: "vi.", meaning: "比赛，竞争" }] },
+      { id: "C-38b", day: 6, num: "字母C · 38b", word: "competition", phonetic: "[ˌkɒmpəˈtɪʃn]", pos: "n.", meaning: "竞争，竞赛", phrase: "in competition with 与……竞争", derivatives: "拓展考点：动词为 compete，compete with sb. for sth. 与某人竞争某物", related_words: [{ word: "compete", phonetic: "[kəmˈpiːt]", pos: "vi.", meaning: "比赛，竞争" }, { word: "compete with sb. for sth.", phonetic: "", pos: "短语", meaning: "与某人竞争某物" }] },
       { id: "C-38c", day: 6, num: "字母C · 38c", word: "competitive", phonetic: "[kəmˈpetətɪv]", pos: "adj.", meaning: "竞争的", phrase: "a competitive price 有竞争力的价格", derivatives: "拓展考点：名词为 competition，competitive 指有竞争力的", related_words: [{ word: "competition", phonetic: "[ˌkɒmpəˈtɪʃn]", pos: "n.", meaning: "竞争，竞赛" }] },
       { id: "C-38d", day: 6, num: "字母C · 38d", word: "competitor", phonetic: "[kəmˈpetɪtə(r)]", pos: "n.", meaning: "竞争者", phrase: "", derivatives: "拓展考点：competitor 指竞争对手，opponent 指比赛或辩论中的对手", related_words: [{ word: "opponent", phonetic: "[əˈpəʊnənt]", pos: "n.", meaning: "对手，反对者" }] },
       { id: "C-38e", day: 6, num: "字母C · 38e", word: "competent", phonetic: "[ˈkɒmpɪtənt]", pos: "adj.", meaning: "有能力的，胜任的", phrase: "be competent to do sth. 有能力做某事", derivatives: "拓展考点：易混词 competent 有能力的，competitive 竞争的", related_words: [{ word: "competitive", phonetic: "[kəmˈpetətɪv]", pos: "adj.", meaning: "竞争的" }] },
@@ -875,7 +875,7 @@
       { id: "C-39c", day: 7, num: "字母C · 39c", word: "explain", phonetic: "[ɪkˈspleɪn]", pos: "v.", meaning: "解释 →", phrase: "explain sth. to sb. 向某人解释某事", derivatives: "", related_words: [] },
       { id: "C-39d", day: 7, num: "字母C · 39d", word: "explanation", phonetic: "[ˌekspləˈneɪʃn]", pos: "n.", meaning: "解释；说明", phrase: "give an explanation for sth. 对某事作出解释", derivatives: "", related_words: [] },
       { id: "C-40", day: 7, num: "字母C · 40", word: "complex", phonetic: "[ˈkɒmpleks]", pos: "adj.", meaning: "复杂的，综合的", phrase: "a complex problem 复杂的问题", derivatives: "complicated [ˈkɒmplɪkeɪtɪd] adj. 复杂的，难解的", related_words: [{ word: "complicated", phonetic: "[ˈkɒmplɪkeɪtɪd]", pos: "adj.", meaning: "复杂的，难解的" }] },
-      { id: "C-40b", day: 7, num: "字母C · 40b", word: "complicated", phonetic: "[ˈkɒmplɪkeɪtɪd]", pos: "adj.", meaning: "复杂的，难解的", phrase: "a complicated problem 复杂的问题", derivatives: "拓展考点：动词为 complicate，complicate sth. 使某事复杂化", related_words: [{ word: "complicate", phonetic: "[ˈkɒmplɪkeɪt]", pos: "v.", meaning: "使复杂" }] },
+      { id: "C-40b", day: 7, num: "字母C · 40b", word: "complicated", phonetic: "[ˈkɒmplɪkeɪtɪd]", pos: "adj.", meaning: "复杂的，难解的", phrase: "a complicated problem 复杂的问题", derivatives: "拓展考点：动词为 complicate，complicate sth. 使某事复杂化", related_words: [{ word: "complicate", phonetic: "[ˈkɒmplɪkeɪt]", pos: "v.", meaning: "使复杂" }, { word: "complicate sth.", phonetic: "", pos: "短语", meaning: "使某事复杂化" }] },
       { id: "C-41", day: 7, num: "字母C · 41", word: "compose", phonetic: "[kəmˈpəʊz]", pos: "v.", meaning: "组成，写作", phrase: "be composed of 由…构成 （=be made up of =consist of）", derivatives: "component [kəmˈpəʊnənt] n. 成分，元件，组件；composition [ˌkɒmpəˈzɪʃn] n. 构成，作文", related_words: [{ word: "component", phonetic: "[kəmˈpəʊnənt]", pos: "n.", meaning: "成分，元件，组件" }, { word: "composition", phonetic: "[ˌkɒmpəˈzɪʃn]", pos: "n.", meaning: "构成，作文" }] },
       { id: "C-41b", day: 7, num: "字母C · 41b", word: "component", phonetic: "[kəmˈpəʊnənt]", pos: "n.", meaning: "成分，元件，组件", phrase: "a key component of sth. 某物的关键组成部分", derivatives: "拓展考点：component 指构成整体的一个部件，近义词 part", related_words: [] },
       { id: "C-41c", day: 7, num: "字母C · 41c", word: "composition", phonetic: "[ˌkɒmpəˈzɪʃn]", pos: "n.", meaning: "构成，作文", phrase: "write a composition 写一篇作文", derivatives: "拓展考点：动词为 compose，be composed of 由……组成", related_words: [{ word: "compose", phonetic: "[kəmˈpəʊz]", pos: "v.", meaning: "组成，写作" }] },
@@ -898,14 +898,14 @@
       { id: "C-52", day: 7, num: "字母C · 52", word: "considerable", phonetic: "[kənˈsɪdərəbl]", pos: "adj.", meaning: "相当大(或多)的，相当可观的", phrase: "a considerable sum of money 相当大一笔钱", derivatives: "易混词：considerate [kənˈsɪdərət] adj. 考虑周到的，体谅的", related_words: [{ word: "considerate", phonetic: "[kənˈsɪdərət]", pos: "adj.", meaning: "考虑周到的，体谅的" }] },
       { id: "C-52b", day: 7, num: "字母C · 52b", word: "considerate", phonetic: "[kənˈsɪdərət]", pos: "adj.", meaning: "考虑周到的，体谅的", phrase: "be considerate of sb. 体贴某人", derivatives: "拓展考点：易混词 considerate 体贴的，considerable 相当大的", related_words: [{ word: "considerable", phonetic: "[kənˈsɪdərəbl]", pos: "adj.", meaning: "相当大(或多)的，相当可观的" }] },
       { id: "C-53", day: 7, num: "字母C · 53", word: "construct", phonetic: "[ˈkɒnstrʌkt]", pos: "vt.", meaning: "建造，构造", phrase: "under construction 在建设中", derivatives: "construction [kənˈstrʌkʃn] n. 建筑，建筑物；destruction [dɪˈstrʌkʃn] n. 破坏，毁灭；destroy [dɪˈstrɔɪ] v. 摧毁", related_words: [{ word: "construction", phonetic: "[kənˈstrʌkʃn]", pos: "n.", meaning: "建筑，建筑物" }, { word: "destruction", phonetic: "[dɪˈstrʌkʃn]", pos: "n.", meaning: "破坏，毁灭" }, { word: "destroy", phonetic: "[dɪˈstrɔɪ]", pos: "v.", meaning: "摧毁" }] },
-      { id: "C-53b", day: 7, num: "字母C · 53b", word: "construction", phonetic: "[kənˈstrʌkʃn]", pos: "n.", meaning: "建筑，建筑物", phrase: "under construction 在建设中", derivatives: "拓展考点：动词为 construct，construct sth. 建造某物", related_words: [{ word: "construct", phonetic: "[ˈkɒnstrʌkt]", pos: "vt.", meaning: "建造，构造" }] },
-      { id: "C-53c", day: 7, num: "字母C · 53c", word: "destruction", phonetic: "[dɪˈstrʌkʃn]", pos: "n.", meaning: "破坏，毁灭", phrase: "", derivatives: "拓展考点：动词为 destroy，destroy sth. 摧毁某物", related_words: [{ word: "destroy", phonetic: "[dɪˈstrɔɪ]", pos: "v.", meaning: "摧毁" }] },
+      { id: "C-53b", day: 7, num: "字母C · 53b", word: "construction", phonetic: "[kənˈstrʌkʃn]", pos: "n.", meaning: "建筑，建筑物", phrase: "under construction 在建设中", derivatives: "拓展考点：动词为 construct，construct sth. 建造某物", related_words: [{ word: "construct", phonetic: "[ˈkɒnstrʌkt]", pos: "vt.", meaning: "建造，构造" }, { word: "construct sth.", phonetic: "", pos: "短语", meaning: "建造某物" }] },
+      { id: "C-53c", day: 7, num: "字母C · 53c", word: "destruction", phonetic: "[dɪˈstrʌkʃn]", pos: "n.", meaning: "破坏，毁灭", phrase: "", derivatives: "拓展考点：动词为 destroy，destroy sth. 摧毁某物", related_words: [{ word: "destroy", phonetic: "[dɪˈstrɔɪ]", pos: "v.", meaning: "摧毁" }, { word: "destroy sth.", phonetic: "", pos: "短语", meaning: "摧毁某物" }] },
       { id: "C-53d", day: 7, num: "字母C · 53d", word: "destroy", phonetic: "[dɪˈstrɔɪ]", pos: "v.", meaning: "摧毁", phrase: "", derivatives: "拓展考点：destroy 指彻底摧毁，无法修复；damage 指损坏，但可以修复", related_words: [{ word: "damage", phonetic: "[ˈdæmɪdʒ]", pos: "v.", meaning: "损坏（指损坏某物，但可以修复）" }] },
       { id: "C-54", day: 7, num: "字母C · 54", word: "consult", phonetic: "[kənˈsʌlt]", pos: "v.", meaning: "咨询，请教，查阅", phrase: "consult a dictionary 查词典", derivatives: "consultant n. 顾问", related_words: [{ word: "consultant", phonetic: "", pos: "n", meaning: "顾问" }] },
       // --- Day 8: 字母C（55~70） & 字母D（1~1） ---
       { id: "C-55", day: 8, num: "字母C · 55", word: "consume", phonetic: "[kənˈsjuːm]", pos: "vt.", meaning: "消耗，消费", phrase: "consume energy 消耗能源", derivatives: "consumer [kənˈsjuːmə(r)] n. 消费者；consumption [kənˈsʌmpʃn] n. 消费，消费量", related_words: [{ word: "consumer", phonetic: "[kənˈsjuːmə(r)]", pos: "n.", meaning: "消费者" }, { word: "consumption", phonetic: "[kənˈsʌmpʃn]", pos: "n.", meaning: "消费，消费量" }] },
       { id: "C-55b", day: 8, num: "字母C · 55b", word: "consumer", phonetic: "[kənˈsjuːmə(r)]", pos: "n.", meaning: "消费者", phrase: "consumer goods 消费品", derivatives: "拓展考点：动词为 consume，名词 consumption 表示消费", related_words: [{ word: "consume", phonetic: "[kənˈsjuːm]", pos: "vt.", meaning: "消耗，消费" }] },
-      { id: "C-55c", day: 8, num: "字母C · 55c", word: "consumption", phonetic: "[kənˈsʌmpʃn]", pos: "n.", meaning: "消费，消费量", phrase: "energy consumption 能源消耗", derivatives: "拓展考点：动词为 consume，consume sth. 消费某物", related_words: [{ word: "consume", phonetic: "[kənˈsjuːm]", pos: "vt.", meaning: "消耗，消费" }] },
+      { id: "C-55c", day: 8, num: "字母C · 55c", word: "consumption", phonetic: "[kənˈsʌmpʃn]", pos: "n.", meaning: "消费，消费量", phrase: "energy consumption 能源消耗", derivatives: "拓展考点：动词为 consume，consume sth. 消费某物", related_words: [{ word: "consume", phonetic: "[kənˈsjuːm]", pos: "vt.", meaning: "消耗，消费" }, { word: "consume sth.", phonetic: "", pos: "短语", meaning: "消费某物" }] },
       { id: "C-56", day: 8, num: "字母C · 56", word: "content", phonetic: "[ˈkɒntent]", pos: "n./adj.", meaning: "内容，目录(pl.)；满足的，满意的", phrase: "be content with 对…满意", derivatives: "作名词意为“内容”时多用复数 contents；adj. 满足的，满意的", related_words: [] },
       { id: "C-57", day: 8, num: "字母C · 57", word: "contrary", phonetic: "[ˈkɒntrəri]", pos: "adj.", meaning: "相反的，逆的", phrase: "on the contrary 恰恰相反；to the contrary 相反的", derivatives: "", related_words: [] },
       { id: "C-58", day: 8, num: "字母C · 58", word: "contact", phonetic: "[ˈkɒntækt]", pos: "vt./n.", meaning: "接触，联系", phrase: "keep in contact with 与…保持联系", derivatives: "contract [ˈkɒntrækt] n. 合同, 契约；contrast [ˈkɒntrɑːst] vi./n. 对比，对照", related_words: [{ word: "contract", phonetic: "[ˈkɒntrækt]", pos: "n.", meaning: "合同, 契约" }, { word: "contrast", phonetic: "[ˈkɒntrɑːst]", pos: "vt.", meaning: "使与...对比/对照 （侧重不同点）" }] },
@@ -915,7 +915,7 @@
       { id: "C-60", day: 8, num: "字母C · 60", word: "control", phonetic: "[kənˈtrəʊl]", pos: "n./vt.", meaning: "控制，支配", phrase: "out of control 失去控制；under control 处于控制之下", derivatives: "", related_words: [] },
       { id: "C-61", day: 8, num: "字母C · 61", word: "convenient", phonetic: "[kənˈviːniənt]", pos: "adj.", meaning: "便利的，方便的", phrase: "at your convenience 在你方便的时候", derivatives: "inconvenient [ˌɪnkənˈviːniənt] adj. 不方便的；convenience [kənˈviːniəns] n. 方便", related_words: [{ word: "inconvenient", phonetic: "[ˌɪnkənˈvi:niənt]", pos: "adj.", meaning: "不方便的" }, { word: "convenience", phonetic: "[kənˈviːniəns]", pos: "n.", meaning: "方便" }] },
       { id: "C-61b", day: 8, num: "字母C · 61b", word: "inconvenient", phonetic: "[ˌɪnkənˈvi:niənt]", pos: "adj.", meaning: "不方便的", phrase: "", derivatives: "拓展考点：inconvenient 的反义词是 convenient，意为“便利的，方便的”", related_words: [{ word: "convenient", phonetic: "[kənˈviːniənt]", pos: "adj.", meaning: "便利的，方便的" }] },
-      { id: "C-61c", day: 8, num: "字母C · 61c", word: "convenience", phonetic: "[kənˈviːniəns]", pos: "n.", meaning: "方便", phrase: "at your convenience 在您方便的时候", derivatives: "拓展考点：形容词为 convenient，It is convenient for sb. to do sth. 某人做某事很方便", related_words: [{ word: "convenient", phonetic: "[kənˈviːniənt]", pos: "adj.", meaning: "便利的，方便的" }] },
+      { id: "C-61c", day: 8, num: "字母C · 61c", word: "convenience", phonetic: "[kənˈviːniəns]", pos: "n.", meaning: "方便", phrase: "at your convenience 在您方便的时候", derivatives: "拓展考点：形容词为 convenient，It is convenient for sb. to do sth. 某人做某事很方便", related_words: [{ word: "convenient", phonetic: "[kənˈviːniənt]", pos: "adj.", meaning: "便利的，方便的" }, { word: "It is convenient for sb. to do sth.", phonetic: "", pos: "短语", meaning: "某人做某事很方便" }] },
       { id: "C-62", day: 8, num: "字母C · 62", word: "convince", phonetic: "[kənˈvɪns]", pos: "v.", meaning: "使确信，使信服", phrase: "convince sb. of sth. 使某人相信某事", derivatives: "convincing adj. 令人信服的", related_words: [{ word: "convincing", phonetic: "", pos: "adj", meaning: "令人信服的" }] },
       { id: "C-63", day: 8, num: "字母C · 63", word: "cooperate", phonetic: "[kəʊˈɒpəreɪt]", pos: "vi.", meaning: "合作，协作", phrase: "cooperate with sb. 与…合作", derivatives: "cooperation [kəʊˌɒpəˈreɪʃn] n. 合作，协作；比较：corporation [ˌkɔːpəˈreɪʃn] n. 公司，企业", related_words: [{ word: "cooperation", phonetic: "[kəʊˌɒpəˈreɪʃn]", pos: "n.", meaning: "合作，协作" }, { word: "corporation", phonetic: "[ˌkɔːpəˈreɪʃn]", pos: "n.", meaning: "公司，企业" }] },
       { id: "C-63b", day: 8, num: "字母C · 63b", word: "cooperation", phonetic: "[kəʊˌɒpəˈreɪʃn]", pos: "n.", meaning: "合作，协作", phrase: "in cooperation with 与……合作", derivatives: "拓展考点：动词为 cooperate，cooperate with sb. 与某人合作", related_words: [{ word: "cooperate", phonetic: "[kəʊˈɒpəreɪt]", pos: "vi.", meaning: "合作，协作" }] },
@@ -926,10 +926,10 @@
       { id: "C-67", day: 8, num: "字母C · 67", word: "courage", phonetic: "[ˈkʌrɪdʒ]", pos: "n.", meaning: "勇气，精神", phrase: "encourage sb. to do sth. 鼓励某人做某事", derivatives: "discourage [dɪsˈkʌrɪdʒ] vt. 使气馁，阻碍；encourage [ɪnˈkʌrɪdʒ] vt. 鼓励；courageous [kəˈreɪdʒəs] adj. 勇敢的，有胆量的", related_words: [{ word: "discourage", phonetic: "[dɪsˈkʌrɪdʒ]", pos: "vt.", meaning: "使气馁，阻碍" }, { word: "encourage", phonetic: "[ɪnˈkʌrɪdʒ]", pos: "vt.", meaning: "鼓励" }, { word: "courageous", phonetic: "[kəˈreɪdʒəs]", pos: "adj.", meaning: "勇敢的，有胆量的" }] },
       { id: "C-67b", day: 8, num: "字母C · 67b", word: "discourage", phonetic: "[dɪsˈkʌrɪdʒ]", pos: "vt.", meaning: "使气馁，阻碍", phrase: "discourage sb. from doing sth. 阻止某人做某事", derivatives: "拓展考点：反义词为 encourage，encourage sb. to do sth. 鼓励某人做某事", related_words: [{ word: "encourage", phonetic: "[ɪnˈkʌrɪdʒ]", pos: "vt.", meaning: "鼓励" }] },
       { id: "C-67c", day: 8, num: "字母C · 67c", word: "encourage", phonetic: "[ɪnˈkʌrɪdʒ]", pos: "vt.", meaning: "鼓励", phrase: "encourage sb. to do sth. 鼓励某人做某事", derivatives: "", related_words: [] },
-      { id: "C-67d", day: 8, num: "字母C · 67d", word: "courageous", phonetic: "[kəˈreɪdʒəs]", pos: "adj.", meaning: "勇敢的，有胆量的", phrase: "", derivatives: "拓展考点：名词为 courage，have the courage to do sth. 有勇气做某事", related_words: [{ word: "courage", phonetic: "[ˈkʌrɪdʒ]", pos: "n.", meaning: "勇气，精神" }] },
+      { id: "C-67d", day: 8, num: "字母C · 67d", word: "courageous", phonetic: "[kəˈreɪdʒəs]", pos: "adj.", meaning: "勇敢的，有胆量的", phrase: "", derivatives: "拓展考点：名词为 courage，have the courage to do sth. 有勇气做某事", related_words: [{ word: "courage", phonetic: "[ˈkʌrɪdʒ]", pos: "n.", meaning: "勇气，精神" }, { word: "have the courage to do sth.", phonetic: "", pos: "短语", meaning: "有勇气做某事" }] },
       { id: "C-68", day: 8, num: "字母C · 68", word: "create", phonetic: "[kriˈeɪt]", pos: "vt.", meaning: "创造，创作", phrase: "create jobs 创造就业机会", derivatives: "creative [kriˈeɪtɪv] adj. 创造性的；creation [kriˈeɪʃn] n. 创造，创作物", related_words: [{ word: "creative", phonetic: "[kriˈeɪtɪv]", pos: "adj.", meaning: "创造性的" }, { word: "creation", phonetic: "[kriˈeɪʃn]", pos: "n.", meaning: "创造，创作物" }] },
       { id: "C-68b", day: 8, num: "字母C · 68b", word: "creative", phonetic: "[kriˈeɪtɪv]", pos: "adj.", meaning: "创造性的", phrase: "creative thinking 创造性思维", derivatives: "拓展考点：名词为 creativity，表示创造力", related_words: [{ word: "creativity", phonetic: "[ˌkriːeɪˈtɪvəti]", pos: "n.", meaning: "创造力" }] },
-      { id: "C-68c", day: 8, num: "字母C · 68c", word: "creation", phonetic: "[kriˈeɪʃn]", pos: "n.", meaning: "创造，创作物", phrase: "", derivatives: "拓展考点：动词为 create，create sth. 创造某物", related_words: [{ word: "create", phonetic: "[kriˈeɪt]", pos: "vt.", meaning: "创造，创作" }] },
+      { id: "C-68c", day: 8, num: "字母C · 68c", word: "creation", phonetic: "[kriˈeɪʃn]", pos: "n.", meaning: "创造，创作物", phrase: "", derivatives: "拓展考点：动词为 create，create sth. 创造某物", related_words: [{ word: "create", phonetic: "[kriˈeɪt]", pos: "vt.", meaning: "创造，创作" }, { word: "create sth.", phonetic: "", pos: "短语", meaning: "创造某物" }] },
       { id: "C-69", day: 8, num: "字母C · 69", word: "critical", phonetic: "[ˈkrɪtɪkl]", pos: "adj.", meaning: "批评的，危急的", phrase: "critical moment 关键时刻", derivatives: "比较：crucial adj. 至关紧要的，决定性的", related_words: [] },
       { id: "C-69b", day: 8, num: "字母C · 69b", word: "crucial", phonetic: "[ˈkruːʃl]", pos: "adj.", meaning: "至关紧要的，决定性的", phrase: "play a decisive/crucial role in sth. 在…中起到重要作用", derivatives: "", related_words: [] },
       { id: "C-70", day: 8, num: "字母C · 70", word: "current", phonetic: "[ˈkʌrənt]", pos: "adj./n.", meaning: "当前的，流行的；电流，水流", phrase: "current affairs 时事", derivatives: "currently adv. 当前，目前；n. 电流，水流", related_words: [{ word: "currently", phonetic: "", pos: "adv", meaning: "当前，目前" }] },
@@ -942,7 +942,7 @@
       { id: "D-4", day: 9, num: "字母D · 4", word: "deadline", phonetic: "[ˈdedlaɪn]", pos: "n.", meaning: "最终期限", phrase: "meet the deadline 赶上截止期限", derivatives: "阅读职场与校园高频词", related_words: [] },
       { id: "D-5", day: 9, num: "字母D · 5", word: "deaf", phonetic: "[def]", pos: "adj.", meaning: "聋的", phrase: "turn a deaf ear to sb. 对…充耳不闻", derivatives: "deafen vt. 使聋", related_words: [{ word: "deafen", phonetic: "", pos: "vt", meaning: "使聋" }] },
       { id: "D-6", day: 9, num: "字母D · 6", word: "deceive", phonetic: "[dɪˈsiːv]", pos: "v.", meaning: "欺骗，行骗", phrase: "deceive sb. into doing sth. 欺骗某人做某事（=cheat sb. into doing sth.）", derivatives: "deception n. 欺骗", related_words: [{ word: "deception", phonetic: "", pos: "n", meaning: "欺骗" }] },
-      { id: "D-7", day: 9, num: "字母D · 7", word: "decide", phonetic: "[dɪˈsaɪd]", pos: "v.", meaning: "决定", phrase: "decide to do sth. 决定做某事", derivatives: "decision [dɪˈsɪʒn] n. 决定，决心（make a decision to do sth.）；decisive [dɪˈsaɪsɪv] adj. 决定性的(=crucial)（play a decisive/crucial role in sth. 在…中起到重要作用）", related_words: [{ word: "decision", phonetic: "[dɪˈsɪʒn]", pos: "n.", meaning: "决定，决心" }, { word: "decisive", phonetic: "[dɪˈsaɪsɪv]", pos: "adj.", meaning: "决定性的 (=crucial)" }] },
+      { id: "D-7", day: 9, num: "字母D · 7", word: "decide", phonetic: "[dɪˈsaɪd]", pos: "v.", meaning: "决定", phrase: "decide to do sth. 决定做某事", derivatives: "decision [dɪˈsɪʒn] n. 决定，决心（make a decision to do sth.）；decisive [dɪˈsaɪsɪv] adj. 决定性的(=crucial)（play a decisive/crucial role in sth. 在…中起到重要作用）", related_words: [{ word: "decision", phonetic: "[dɪˈsɪʒn]", pos: "n.", meaning: "决定，决心" }, { word: "decisive", phonetic: "[dɪˈsaɪsɪv]", pos: "adj.", meaning: "决定性的 (=crucial)" }, { word: "play a decisive role in sth.", phonetic: "", pos: "短语", meaning: "在…中起到重要作用" }, { word: "play a crucial role in sth.", phonetic: "", pos: "短语", meaning: "在…中起到重要作用" }] },
       { id: "D-7b", day: 9, num: "字母D · 7b", word: "decision", phonetic: "[dɪˈsɪʒn]", pos: "n.", meaning: "决定，决心", phrase: "make a decision to do sth. 决定做某事", derivatives: "", related_words: [] },
       { id: "D-7c", day: 9, num: "字母D · 7c", word: "decisive", phonetic: "[dɪˈsaɪsɪv]", pos: "adj.", meaning: "决定性的 (=crucial)", phrase: "play a decisive/crucial role in sth. 在…中起到重要作用", derivatives: "", related_words: [] },
       { id: "D-8", day: 9, num: "字母D · 8", word: "decrease", phonetic: "[dɪˈkriːs]", pos: "v.", meaning: "减少", phrase: "decrease by 5% 减少了5%", derivatives: "反义词：increase [ɪnˈkriːs] vt. 增加，加大", related_words: [{ word: "increase", phonetic: "[ɪnˈkriːs ]", pos: "vt.", meaning: "增加，加大" }] },
@@ -965,7 +965,7 @@
       { id: "D-19", day: 9, num: "字母D · 19", word: "destination", phonetic: "[ˌdestɪˈneɪʃn]", pos: "n.", meaning: "目的地", phrase: "reach the destination 到达目的地；travel destination 旅游目的地", derivatives: "", related_words: [] },
       { id: "D-20", day: 9, num: "字母D · 20", word: "detail", phonetic: "[ˈdiːteɪl]", pos: "n.", meaning: "细节，详情", phrase: "in detail 详细地", derivatives: "detailed adj. 详细的", related_words: [{ word: "detailed", phonetic: "", pos: "adj", meaning: "详细的" }] },
       { id: "D-21", day: 9, num: "字母D · 21", word: "detect", phonetic: "[dɪˈtekt]", pos: "vt.", meaning: "察觉，发觉，侦查", phrase: "detect a problem 察觉问题", derivatives: "detection [dɪˈtekʃn] n. 察觉，发觉；detective [dɪˈtektɪv] n. 侦探", related_words: [{ word: "detection", phonetic: "[dɪˈtekʃn]", pos: "n.", meaning: "察觉，发觉" }, { word: "detective", phonetic: "[dɪˈtektɪv]", pos: "n.", meaning: "侦探" }] },
-      { id: "D-21b", day: 9, num: "字母D · 21b", word: "detection", phonetic: "[dɪˈtekʃn]", pos: "n.", meaning: "察觉，发觉", phrase: "early detection 早期发现", derivatives: "拓展考点：动词为 detect，detect sth. 察觉某物", related_words: [{ word: "detect", phonetic: "[dɪˈtekt]", pos: "vt.", meaning: "察觉，发觉，侦查" }] },
+      { id: "D-21b", day: 9, num: "字母D · 21b", word: "detection", phonetic: "[dɪˈtekʃn]", pos: "n.", meaning: "察觉，发觉", phrase: "early detection 早期发现", derivatives: "拓展考点：动词为 detect，detect sth. 察觉某物", related_words: [{ word: "detect", phonetic: "[dɪˈtekt]", pos: "vt.", meaning: "察觉，发觉，侦查" }, { word: "detect sth.", phonetic: "", pos: "短语", meaning: "察觉某物" }] },
       { id: "D-21c", day: 9, num: "字母D · 21c", word: "detective", phonetic: "[dɪˈtektɪv]", pos: "n.", meaning: "侦探", phrase: "a private detective 私家侦探", derivatives: "拓展考点：动词为 detect，detective 由 detect 派生而来", related_words: [{ word: "detect", phonetic: "[dɪˈtekt]", pos: "vt.", meaning: "察觉，发觉，侦查" }] },
       // --- Day 10: 字母D（22~38） & 字母E（1~3） ---
       { id: "D-22", day: 10, num: "字母D · 22", word: "determine", phonetic: "[dɪˈtɜːmɪn]", pos: "v.", meaning: "决定，确定 (=decide)", phrase: "determine to do sth. 决心做某事 (=be determined to do sth.)；be determined to do sth. 决心做某事", derivatives: "determination [dɪˌtɜːmɪˈneɪʃn] n. 决定，决心", related_words: [{ word: "determination", phonetic: "[dɪˌtɜːmɪˈneɪʃn]", pos: "n.", meaning: "决定，决心" }] },
@@ -979,14 +979,14 @@
       { id: "D-27", day: 10, num: "字母D · 27", word: "disaster", phonetic: "[dɪˈzɑːstə(r)]", pos: "n.", meaning: "灾难，天灾，灾祸", phrase: "natural disaster 自然灾害", derivatives: "disastrous adj. 灾难性的", related_words: [{ word: "disastrous", phonetic: "", pos: "adj", meaning: "灾难性的" }] },
       { id: "D-28", day: 10, num: "字母D · 28", word: "discipline", phonetic: "[ˈdɪsəplɪn]", pos: "n.", meaning: "纪律", phrase: "keep discipline 遵守纪律", derivatives: "也可作名词表示“学科”", related_words: [] },
       { id: "D-29", day: 10, num: "字母D · 29", word: "disgust", phonetic: "[dɪsˈɡʌst]", pos: "n./vi.", meaning: "厌恶，反感", phrase: "be disgusted with 对…感到厌恶", derivatives: "disgusting adj. 令人厌恶的", related_words: [{ word: "disgusting", phonetic: "", pos: "adj", meaning: "令人厌恶的" }] },
-      { id: "D-30", day: 10, num: "字母D · 30", word: "disorder", phonetic: "[dɪsˈɔːdə(r)]", pos: "n.", meaning: "杂乱，混乱", phrase: "in disorder 混乱", derivatives: "反义：in order 井然有序", related_words: [] },
-      { id: "D-31", day: 10, num: "字母D · 31", word: "display", phonetic: "[dɪˈspleɪ]", pos: "vt.", meaning: "陈列，展览", phrase: "on display 在展览中", derivatives: "同义：on show / on exhibition", related_words: [{ word: "exhibition", phonetic: "[ˌeksɪˈbɪʃn]", pos: "n.", meaning: "展览" }] },
+      { id: "D-30", day: 10, num: "字母D · 30", word: "disorder", phonetic: "[dɪsˈɔːdə(r)]", pos: "n.", meaning: "杂乱，混乱", phrase: "in disorder 混乱", derivatives: "反义：in order 井然有序", related_words: [{ word: "in order", phonetic: "", pos: "短语", meaning: "井然有序" }] },
+      { id: "D-31", day: 10, num: "字母D · 31", word: "display", phonetic: "[dɪˈspleɪ]", pos: "vt.", meaning: "陈列，展览", phrase: "on display 在展览中", derivatives: "同义：on show / on exhibition", related_words: [{ word: "exhibition", phonetic: "[ˌeksɪˈbɪʃn]", pos: "n.", meaning: "展览" }, { word: "on show", phonetic: "", pos: "短语", meaning: "在展览中" }, { word: "on exhibition", phonetic: "", pos: "短语", meaning: "在展览中" }] },
       { id: "D-32", day: 10, num: "字母D · 32", word: "distinguish", phonetic: "[dɪˈstɪŋɡwɪʃ]", pos: "v.", meaning: "区别，辨别", phrase: "distinguish A from B 区分A与B", derivatives: "distinct adj. 明显的，截然不同的", related_words: [{ word: "distinct", phonetic: "[dɪˈstɪŋkt]", pos: "adj.", meaning: "清楚的，明显的，截然不同的，独特的" }] },
       { id: "D-33", day: 10, num: "字母D · 33", word: "distinct", phonetic: "[dɪˈstɪŋkt]", pos: "adj.", meaning: "清楚的，明显的，截然不同的，独特的", phrase: "be distinct from 与…截然不同", derivatives: "distinction [dɪˈstɪŋkʃn] n. 差别，区别", related_words: [{ word: "distinction", phonetic: "[dɪˈstɪŋkʃn]", pos: "n.", meaning: "差别，区别" }] },
       { id: "D-33b", day: 10, num: "字母D · 33b", word: "distinction", phonetic: "[dɪˈstɪŋkʃn]", pos: "n.", meaning: "差别，区别", phrase: "make a distinction between 区分，辨别", derivatives: "拓展考点：动词为 distinguish，distinguish A from B 把甲与乙区分开", related_words: [{ word: "distinguish", phonetic: "[dɪˈstɪŋɡwɪʃ]", pos: "v.", meaning: "区别，辨别" }] },
       { id: "D-34", day: 10, num: "字母D · 34", word: "domestic", phonetic: "[dəˈmestɪk]", pos: "adj.", meaning: "家庭的，国内的", phrase: "domestic market 国内市场", derivatives: "反义词：foreign adj. 外国的", related_words: [{ word: "foreign", phonetic: "[ˈfɒrən]", pos: "adj.", meaning: "外国的" }] },
       { id: "D-35", day: 10, num: "字母D · 35", word: "dominate", phonetic: "[ˈdɒmɪneɪt]", pos: "v.", meaning: "支配，占优势", phrase: "dominate the market 占据市场主导地位", derivatives: "dominant [ˈdɒmɪnənt] adj. 占优势的，支配的", related_words: [{ word: "dominant", phonetic: "[ˈdɒmɪnənt]", pos: "adj.", meaning: "占优势的，支配的" }] },
-      { id: "D-35b", day: 10, num: "字母D · 35b", word: "dominant", phonetic: "[ˈdɒmɪnənt]", pos: "adj.", meaning: "占优势的，支配的", phrase: "play a dominant role in 起主导作用", derivatives: "拓展考点：动词为 dominate，dominate sth. 支配某物", related_words: [{ word: "dominate", phonetic: "[ˈdɒmɪneɪt]", pos: "v.", meaning: "支配，占优势" }] },
+      { id: "D-35b", day: 10, num: "字母D · 35b", word: "dominant", phonetic: "[ˈdɒmɪnənt]", pos: "adj.", meaning: "占优势的，支配的", phrase: "play a dominant role in 起主导作用", derivatives: "拓展考点：动词为 dominate，dominate sth. 支配某物", related_words: [{ word: "dominate", phonetic: "[ˈdɒmɪneɪt]", pos: "v.", meaning: "支配，占优势" }, { word: "dominate sth.", phonetic: "", pos: "短语", meaning: "支配某物" }] },
       { id: "D-36", day: 10, num: "字母D · 36", word: "dramatic", phonetic: "[drəˈmætɪk]", pos: "adj.", meaning: "戏剧性的，引人注目的，夸张的", phrase: "a dramatic change 巨大的变化", derivatives: "drama [ˈdrɑːmə] n. 戏剧", related_words: [{ word: "drama", phonetic: "[ˈdrɑːmə]", pos: "n.", meaning: "戏剧" }] },
       { id: "D-36b", day: 10, num: "字母D · 36b", word: "drama", phonetic: "[ˈdrɑːmə]", pos: "n.", meaning: "戏剧", phrase: "a TV drama 电视剧", derivatives: "拓展考点：形容词为 dramatic，表示戏剧性的，也可表示巨大的", related_words: [{ word: "dramatic", phonetic: "[drəˈmætɪk]", pos: "adj.", meaning: "戏剧性的，引人注目的，夸张的" }] },
       { id: "D-37", day: 10, num: "字母D · 37", word: "drown", phonetic: "[draʊn]", pos: "v.", meaning: "溺死，淹死", phrase: "drown oneself in 埋头于", derivatives: "drowning adj. 溺水的，垂死的", related_words: [{ word: "drowning", phonetic: "", pos: "adj", meaning: "溺水的，垂死的" }] },
@@ -1017,13 +1017,13 @@
       { id: "E-10", day: 11, num: "字母E · 10", word: "emotion", phonetic: "[ɪˈməʊʃn]", pos: "n.", meaning: "情绪，情感", phrase: "express emotion 表达情感", derivatives: "emotional [ɪˈməʊʃənl] adj. 情绪的，情感的，情绪化的", related_words: [{ word: "emotional", phonetic: "[ɪˈməʊʃənl]", pos: "adj.", meaning: "情绪的，情感的，情绪化的" }] },
       { id: "E-10b", day: 11, num: "字母E · 10b", word: "emotional", phonetic: "[ɪˈməʊʃənl]", pos: "adj.", meaning: "情绪的，情感的，情绪化的", phrase: "emotional support 情感支持", derivatives: "", related_words: [] },
       { id: "E-11", day: 11, num: "字母E · 11", word: "emphasis", phonetic: "[ˈemfəsɪs]", pos: "n.", meaning: "强调，重点", phrase: "put great emphasis on 看重，着重；put/lay/place great/much emphasis on 看重，着重", derivatives: "emphasize [ˈemfəsaɪz] v. 强调，重视", related_words: [{ word: "emphasize", phonetic: "[ˈemfəsaɪz]", pos: "v.", meaning: "强调；重视" }] },
-      { id: "E-11b", day: 11, num: "字母E · 11b", word: "emphasize", phonetic: "[ˈemfəsaɪz]", pos: "v.", meaning: "强调；重视", phrase: "emphasize the importance of sth. 强调某事的重要性", derivatives: "拓展考点：emphasize 的名词是 emphasis，固定搭配 lay emphasis on sth. 强调某事", related_words: [{ word: "emphasis", phonetic: "[ˈemfəsɪs]", pos: "n.", meaning: "强调，重点" }] },
+      { id: "E-11b", day: 11, num: "字母E · 11b", word: "emphasize", phonetic: "[ˈemfəsaɪz]", pos: "v.", meaning: "强调；重视", phrase: "emphasize the importance of sth. 强调某事的重要性", derivatives: "拓展考点：emphasize 的名词是 emphasis，固定搭配 lay emphasis on sth. 强调某事", related_words: [{ word: "emphasis", phonetic: "[ˈemfəsɪs]", pos: "n.", meaning: "强调，重点" }, { word: "lay emphasis on sth.", phonetic: "", pos: "短语", meaning: "强调某事" }] },
       { id: "E-12", day: 11, num: "字母E · 12", word: "employ", phonetic: "[ɪmˈplɔɪ]", pos: "vt.", meaning: "雇用", phrase: "employ workers 雇佣工人", derivatives: "同根词：employer [ɪmˈplɔɪə(r)] n. 雇主；employee [ɪmˈplɔɪiː] n. 雇员；employment [ɪmˈplɔɪmənt] n. 就业；unemployment [ˌʌnɪmˈplɔɪmənt] n. 失业", related_words: [{ word: "employer", phonetic: "[ɪmˈplɔɪə(r)]", pos: "n.", meaning: "雇主" }, { word: "employee", phonetic: "[ɪmˈplɔɪiː]", pos: "n.", meaning: "雇员" }, { word: "employment", phonetic: "[ɪmˈplɔɪmənt]", pos: "n.", meaning: "就业" }, { word: "unemployment", phonetic: "[ˌʌnɪmˈplɔɪmənt]", pos: "n.", meaning: "失业" }] },
       { id: "E-12b", day: 11, num: "字母E · 12b", word: "employer", phonetic: "[ɪmˈplɔɪə(r)]", pos: "n.", meaning: "雇主", phrase: "", derivatives: "拓展考点：employer 是雇主，employee 是雇员，两词不要混淆", related_words: [{ word: "employee", phonetic: "[ɪmˈplɔɪiː]", pos: "n.", meaning: "雇员" }] },
       { id: "E-12c", day: 11, num: "字母E · 12c", word: "employee", phonetic: "[ɪmˈplɔɪiː]", pos: "n.", meaning: "雇员", phrase: "", derivatives: "拓展考点：employee 是雇员，employer 是雇主，两词不要混淆", related_words: [{ word: "employer", phonetic: "[ɪmˈplɔɪə(r)]", pos: "n.", meaning: "雇主" }] },
       { id: "E-12d", day: 11, num: "字母E · 12d", word: "employment", phonetic: "[ɪmˈplɔɪmənt]", pos: "n.", meaning: "就业", phrase: "full employment 充分就业", derivatives: "拓展考点：employment 的反义词是 unemployment，意为“失业”", related_words: [{ word: "unemployment", phonetic: "[ˌʌnɪmˈplɔɪmənt]", pos: "n.", meaning: "失业" }] },
       { id: "E-12e", day: 11, num: "字母E · 12e", word: "unemployment", phonetic: "[ˌʌnɪmˈplɔɪmənt]", pos: "n.", meaning: "失业", phrase: "unemployment rate 失业率", derivatives: "拓展考点：词族 employ 雇佣；employer 雇主；employee 雇员", related_words: [{ word: "employ", phonetic: "[ɪmˈplɔɪ]", pos: "vt.", meaning: "雇用" }, { word: "employer", phonetic: "[ɪmˈplɔɪə(r)]", pos: "n.", meaning: "雇主" }, { word: "employee", phonetic: "[ɪmˈplɔɪiː]", pos: "n.", meaning: "雇员" }] },
-      { id: "E-13", day: 11, num: "字母E · 13", word: "encounter", phonetic: "[ɪnˈkaʊntə(r)]", pos: "v.", meaning: "遭遇，遇到", phrase: "encounter difficulties 遇到困难", derivatives: "同义：come across / run into", related_words: [] },
+      { id: "E-13", day: 11, num: "字母E · 13", word: "encounter", phonetic: "[ɪnˈkaʊntə(r)]", pos: "v.", meaning: "遭遇，遇到", phrase: "encounter difficulties 遇到困难", derivatives: "同义：come across / run into", related_words: [{ word: "come across", phonetic: "", pos: "短语", meaning: "遭遇，遇到" }, { word: "run into", phonetic: "", pos: "短语", meaning: "遭遇，遇到" }] },
       { id: "E-14", day: 11, num: "字母E · 14", word: "endure", phonetic: "[ɪnˈdjʊə(r)]", pos: "v.", meaning: "耐久，忍耐（=bear, stand, tolerate, put up with）", phrase: "endure pain 忍受痛苦", derivatives: "endurance [ɪnˈdjʊərəns] n. 忍耐", related_words: [{ word: "endurance", phonetic: "[ɪnˈdjʊərəns]", pos: "n.", meaning: "忍耐" }] },
       { id: "E-14b", day: 11, num: "字母E · 14b", word: "endurance", phonetic: "[ɪnˈdjʊərəns]", pos: "n.", meaning: "忍耐", phrase: "beyond endurance 无法忍受", derivatives: "拓展考点：endurance 的动词是 endure，意为“耐久，忍耐”", related_words: [{ word: "endure", phonetic: "[ɪnˈdjʊə(r)]", pos: "v.", meaning: "耐久，忍耐（=bear, stand, tolerate, put up with）" }] },
       { id: "E-15", day: 11, num: "字母E · 15", word: "engage", phonetic: "[ɪnˈɡeɪdʒ]", pos: "vt.", meaning: "使从事于，使参加", phrase: "be engaged in 从事于，忙于 (=be absorbed in)", derivatives: "engagement n. 订婚，约定", related_words: [{ word: "engagement", phonetic: "", pos: "n", meaning: "订婚，约定" }] },
@@ -1116,7 +1116,7 @@
       { id: "H-2", day: 14, num: "字母H · 2", word: "halt", phonetic: "[hɔːlt]", pos: "n./vt.", meaning: "停止，暂停，中断", phrase: "come to a halt 停下来；bring... to a halt 使…停止", derivatives: "", related_words: [] },
       { id: "H-3", day: 14, num: "字母H · 3", word: "handle", phonetic: "[ˈhændl]", pos: "n./vt.", meaning: "把手；处理(=deal with)，操作", phrase: "handle the matter 处理事务", derivatives: "同义：cope with / tackle；vt. 处理(=deal with)，操作", related_words: [] },
       { id: "H-4", day: 14, num: "字母H · 4", word: "hardly", phonetic: "[ˈhɑːdli]", pos: "adv.", meaning: "简直不，几乎不", phrase: "hardly... when... 一…就… (=no sooner... than...)；Hardly/Scarcely...when... 一…就… (=no sooner... than...)", derivatives: "为否定副词，置于句首时，句子需要进行部分倒装；类似；类似的还有：barely, scarcely, seldom, rarely", related_words: [{ word: "barely", phonetic: "[ˈbeəli]", pos: "adv.", meaning: "几乎不；仅仅" }, { word: "scarcely", phonetic: "[ˈskeəsli]", pos: "adv.", meaning: "几乎不；简直没有" }, { word: "seldom", phonetic: "[ˈseldəm]", pos: "adv.", meaning: "很少；难得" }, { word: "rarely", phonetic: "[ˈreəli]", pos: "adv.", meaning: "很少；难得" }] },
-      { id: "H-5", day: 14, num: "字母H · 5", word: "haste", phonetic: "[heɪst]", pos: "n.", meaning: "匆忙，急忙", phrase: "in haste 急速地，草率地", derivatives: "欲速则不达：More haste, less speed. 或 Haste makes waste.", related_words: [] },
+      { id: "H-5", day: 14, num: "字母H · 5", word: "haste", phonetic: "[heɪst]", pos: "n.", meaning: "匆忙，急忙", phrase: "in haste 急速地，草率地", derivatives: "欲速则不达：More haste, less speed. 或 Haste makes waste.", related_words: [{ word: "More haste, less speed", phonetic: "", pos: "短语", meaning: "欲速则不达" }, { word: "Haste makes waste", phonetic: "", pos: "短语", meaning: "欲速则不达" }] },
       { id: "H-6", day: 14, num: "字母H · 6", word: "hatred", phonetic: "[ˈheɪtrɪd]", pos: "n.", meaning: "憎恨，仇恨", phrase: "deep hatred 深仇大恨", derivatives: "hate [heɪt] v. 讨厌", related_words: [{ word: "hate", phonetic: "[heɪt]", pos: "v.", meaning: "讨厌" }] },
       { id: "H-6b", day: 14, num: "字母H · 6b", word: "hate", phonetic: "[heɪt]", pos: "v.", meaning: "讨厌", phrase: "hate doing sth. 讨厌做某事", derivatives: "拓展考点：hate 的名词是 hatred，意为“憎恨，仇恨”", related_words: [{ word: "hatred", phonetic: "[ˈheɪtrɪd]", pos: "n.", meaning: "憎恨，仇恨" }] },
       { id: "H-7", day: 14, num: "字母H · 7", word: "health", phonetic: "[helθ]", pos: "n.", meaning: "健康", phrase: "in good health 身体健康", derivatives: "healthy [ˈhelθi] adj. 健康的；类似：wealth [welθ] n. 财富，wealthy [ˈwelθi] adj. 富有的", related_words: [{ word: "healthy", phonetic: "[ˈhelθi]", pos: "adj.", meaning: "健康的" }, { word: "wealth", phonetic: "[welθ]", pos: "n.", meaning: "财富" }] },
@@ -1150,7 +1150,7 @@
       { id: "I-7", day: 15, num: "字母I · 7", word: "imply", phonetic: "[ɪmˈplaɪ]", pos: "vt.", meaning: "暗示，意味", phrase: "imply that... 暗示…", derivatives: "implication [ˌɪmplɪˈkeɪʃn] n. 含意，暗示（阅读推理题题干高频词）", related_words: [{ word: "implication", phonetic: "[ˌɪmplɪˈkeɪʃn]", pos: "n.", meaning: "含意，暗示" }] },
       { id: "I-7b", day: 15, num: "字母I · 7b", word: "implication", phonetic: "[ˌɪmplɪˈkeɪʃn]", pos: "n.", meaning: "含意，暗示", phrase: "by implication 含蓄地；言外之意", derivatives: "拓展考点：implication 的动词是 imply，意为“暗示，意味”", related_words: [{ word: "imply", phonetic: "[ɪmˈplaɪ]", pos: "vt.", meaning: "暗示，意味" }] },
       { id: "I-8", day: 15, num: "字母I · 8", word: "impose", phonetic: "[ɪmˈpəʊz]", pos: "vt.", meaning: "强加，征税", phrase: "impose sth. on sb. 将…强加于…", derivatives: "搭配介词用 on", related_words: [] },
-      { id: "I-9", day: 15, num: "字母I · 9", word: "impress", phonetic: "[ɪmˈpres]", pos: "vt.", meaning: "盖印，留下印象", phrase: "leave a good impression on sb. 给某人留下好印象", derivatives: "impression [ɪmˈpreʃn] n. 印象；leave a (good/bad) impression on sb.", related_words: [{ word: "impression", phonetic: "[ɪmˈpreʃn]", pos: "n.", meaning: "印象" }] },
+      { id: "I-9", day: 15, num: "字母I · 9", word: "impress", phonetic: "[ɪmˈpres]", pos: "vt.", meaning: "盖印，留下印象", phrase: "leave a good impression on sb. 给某人留下好印象", derivatives: "impression [ɪmˈpreʃn] n. 印象；leave a (good/bad) impression on sb.", related_words: [{ word: "impression", phonetic: "[ɪmˈpreʃn]", pos: "n.", meaning: "印象" }, { word: "leave a (good/bad) impression on sb.", phonetic: "", pos: "短语", meaning: "给某人留下（好/坏）印象" }] },
       { id: "I-9b", day: 15, num: "字母I · 9b", word: "impression", phonetic: "[ɪmˈpreʃn]", pos: "n.", meaning: "印象", phrase: "impression on sb. 给某人留下（好/坏）印象", derivatives: "", related_words: [] },
       { id: "I-10", day: 15, num: "字母I · 10", word: "incline", phonetic: "[ɪnˈklaɪn]", pos: "n./vt.", meaning: "斜坡；使倾向于", phrase: "be inclined to sth. 倾向于（观点）", derivatives: "inclination n. 倾向，爱好；vt. 使倾向于", related_words: [{ word: "inclination", phonetic: "[ˌɪnklɪˈneɪʃn]", pos: "n.", meaning: "倾向，爱好" }] },
       { id: "I-10b", day: 15, num: "字母I · 10b", word: "inclination", phonetic: "[ˌɪnklɪˈneɪʃn]", pos: "n.", meaning: "倾向，爱好", phrase: "have an inclination to do sth. 有做某事的倾向", derivatives: "拓展考点：inclination 的动词是 incline，意为“使倾向于”", related_words: [{ word: "incline", phonetic: "[ɪnˈklaɪn]", pos: "n./vt.", meaning: "斜坡；使倾向于" }] },
@@ -1158,8 +1158,8 @@
       { id: "I-12", day: 15, num: "字母I · 12", word: "infect", phonetic: "[ɪnˈfekt]", pos: "vt.", meaning: "传染，感染", phrase: "infectious diseases 传染病", derivatives: "infection [ɪnˈfekʃn] n. 传染，感染；infectious [ɪnˈfekʃəs] adj. 有传染性的，易传染的", related_words: [{ word: "infection", phonetic: "[ɪnˈfekʃn]", pos: "n.", meaning: "传染，感染" }, { word: "infectious", phonetic: "[ɪnˈfekʃəs]", pos: "adj.", meaning: "有传染性的，易传染的" }] },
       { id: "I-12b", day: 15, num: "字母I · 12b", word: "infection", phonetic: "[ɪnˈfekʃn]", pos: "n.", meaning: "传染，感染", phrase: "", derivatives: "拓展考点：infection 的动词是 infect，意为“传染，感染”", related_words: [{ word: "infect", phonetic: "[ɪnˈfekt]", pos: "vt.", meaning: "传染，感染" }] },
       { id: "I-12c", day: 15, num: "字母I · 12c", word: "infectious", phonetic: "[ɪnˈfekʃəs]", pos: "adj.", meaning: "有传染性的，易传染的", phrase: "infectious diseases 传染病", derivatives: "", related_words: [] },
-      { id: "I-13", day: 15, num: "字母I · 13", word: "inferior", phonetic: "[ɪnˈfɪəriə(r)]", pos: "adj.", meaning: "下等的，下级的（表示比较时，介词用to，而不用than）", phrase: "be inferior to 次于，不如", derivatives: "反义词：superior [suːˈpɪəriə(r)] adj. 较高的，上级的（be superior to）", related_words: [{ word: "superior", phonetic: "[suːˈpɪəriə(r)]", pos: "adj.", meaning: "较高的，上级的" }] },
-      { id: "I-13b", day: 15, num: "字母I · 13b", word: "superior", phonetic: "[suːˈpɪəriə(r)]", pos: "adj.", meaning: "较高的，上级的", phrase: "be superior to sb. 优于某人", derivatives: "拓展考点：反义词 inferior 较差的，低等的；常考搭配 be inferior to sb. 劣于某人", related_words: [{ word: "inferior", phonetic: "[ɪnˈfɪəriə(r)]", pos: "adj.", meaning: "下等的，下级的（表示比较时，介词用to，而不用than）" }] },
+      { id: "I-13", day: 15, num: "字母I · 13", word: "inferior", phonetic: "[ɪnˈfɪəriə(r)]", pos: "adj.", meaning: "下等的，下级的（表示比较时，介词用to，而不用than）", phrase: "be inferior to 次于，不如", derivatives: "反义词：superior [suːˈpɪəriə(r)] adj. 较高的，上级的（be superior to）", related_words: [{ word: "superior", phonetic: "[suːˈpɪəriə(r)]", pos: "adj.", meaning: "较高的，上级的" }, { word: "be superior to", phonetic: "", pos: "短语", meaning: "优于，胜过" }] },
+      { id: "I-13b", day: 15, num: "字母I · 13b", word: "superior", phonetic: "[suːˈpɪəriə(r)]", pos: "adj.", meaning: "较高的，上级的", phrase: "be superior to sb. 优于某人", derivatives: "拓展考点：反义词 inferior 较差的，低等的；常考搭配 be inferior to sb. 劣于某人", related_words: [{ word: "inferior", phonetic: "[ɪnˈfɪəriə(r)]", pos: "adj.", meaning: "下等的，下级的（表示比较时，介词用to，而不用than）" }, { word: "be inferior to sb.", phonetic: "", pos: "短语", meaning: "劣于某人" }] },
       { id: "I-14", day: 15, num: "字母I · 14", word: "inform", phonetic: "[ɪnˈfɔːm]", pos: "v.", meaning: "通知，告诉", phrase: "inform sb. of sth. 通知某人某事；keep sb. well informed of sth. 让某人随时了解某事", derivatives: "", related_words: [] },
       { id: "I-15", day: 15, num: "字母I · 15", word: "initial", phonetic: "[ɪˈnɪʃl]", pos: "adj.", meaning: "最初的，词首的", phrase: "initial stage 初始阶段", derivatives: "initially adv. 最初，起初", related_words: [{ word: "initially", phonetic: "", pos: "adv", meaning: "最初，起初" }] },
       // --- Day 16: 字母I（16~31） & 字母J（1~3） & 字母K（1~3） ---
@@ -1174,7 +1174,7 @@
       { id: "I-21", day: 16, num: "字母I · 21", word: "instinct", phonetic: "[ˈɪnstɪŋkt]", pos: "n.", meaning: "本能，直觉", phrase: "by instinct 凭本能，凭直觉", derivatives: "", related_words: [] },
       { id: "I-22", day: 16, num: "字母I · 22", word: "insult", phonetic: "[ɪnˈsʌlt]", pos: "vt.", meaning: "侮辱，凌辱", phrase: "an insult to sb. 对某人的侮辱", derivatives: "insulting adj. 侮辱性的", related_words: [{ word: "insulting", phonetic: "", pos: "adj", meaning: "侮辱性的" }] },
       { id: "I-23", day: 16, num: "字母I · 23", word: "intellectual", phonetic: "[ˌɪntəˈlektʃuəl]", pos: "adj./n.", meaning: "智力的；知识分子", phrase: "artificial intelligence 人工智能；IQ = intelligence quotient 智商；EQ = emotional quotient 情商", derivatives: "intelligence [ɪnˈtelɪdʒəns] n. 智力，智能；n. 知识分子", related_words: [{ word: "intelligence", phonetic: "[ɪnˈtelɪdʒəns]", pos: "n.", meaning: "智力，智能" }] },
-      { id: "I-23b", day: 16, num: "字母I · 23b", word: "intelligence", phonetic: "[ɪnˈtelɪdʒəns]", pos: "n.", meaning: "智力，智能", phrase: "intelligence quotient 智商         EQ =；emotional quotient 情商", derivatives: "", related_words: [] },
+      { id: "I-23b", day: 16, num: "字母I · 23b", word: "intelligence", phonetic: "[ɪnˈtelɪdʒəns]", pos: "n.", meaning: "智力，智能", phrase: "intelligence quotient 智商；emotional quotient 情商", derivatives: "", related_words: [] },
       { id: "I-24", day: 16, num: "字母I · 24", word: "interfere", phonetic: "[ˌɪntəˈfɪə(r)]", pos: "vi.", meaning: "干涉，干预", phrase: "interfere with 干涉", derivatives: "interference n. 干涉，干扰", related_words: [{ word: "interference", phonetic: "", pos: "n", meaning: "干涉，干扰" }] },
       { id: "I-25", day: 16, num: "字母I · 25", word: "interval", phonetic: "[ˈɪntəvl]", pos: "n.", meaning: "间隔，距离", phrase: "at intervals 每隔一段时间（距离）", derivatives: "时间或空间上的间隔", related_words: [] },
       { id: "I-26", day: 16, num: "字母I · 26", word: "interview", phonetic: "[ˈɪntəvjuː]", pos: "vt.", meaning: "采访，面试", phrase: "job interview 求职面试", derivatives: "interviewer [ˈɪntəvjuːə(r)] n. 采访者，记者，面试官；interviewee [ˌɪntəvjuːˈiː] n. 接受采访者，参加面试者", related_words: [{ word: "interviewer", phonetic: "[ˈɪntəvjuːə(r)]", pos: "n.", meaning: "采访者，记者；面试官" }, { word: "interviewee", phonetic: "[ˌɪntəvjuːˈiː]", pos: "n.", meaning: "接受采访者；参加面试者" }] },
@@ -1215,7 +1215,7 @@
       { id: "L-9b", day: 17, num: "字母L · 9b", word: "alone", phonetic: "[əˈləʊn]", pos: "adj.", meaning: "单独的，独自的", phrase: "live alone 独自生活", derivatives: "拓展考点：alone 表示独自一人，lonely 表示感到孤独", related_words: [{ word: "lonely", phonetic: "[ˈləʊnli]", pos: "adj.", meaning: "(内心）孤独的，寂寞的" }] },
       { id: "L-10", day: 17, num: "字母L · 10", word: "loyal", phonetic: "[ˈlɔɪəl]", pos: "adj.", meaning: "忠诚的，忠心的", phrase: "be loyal to 对…忠诚", derivatives: "比较：royal [ˈrɔɪəl] adj. 皇室的；loyalty [ˈlɔɪəlti] n. 忠诚", related_words: [{ word: "royal", phonetic: "[ˈrɔɪəl]", pos: "adj.", meaning: "皇室的" }, { word: "loyalty", phonetic: "[ˈlɔɪəlti]", pos: "n.", meaning: "忠诚" }] },
       { id: "L-10b", day: 17, num: "字母L · 10b", word: "royal", phonetic: "[ˈrɔɪəl]", pos: "adj.", meaning: "皇室的", phrase: "the royal family 王室", derivatives: "", related_words: [] },
-      { id: "L-10c", day: 17, num: "字母L · 10c", word: "loyalty", phonetic: "[ˈlɔɪəlti]", pos: "n.", meaning: "忠诚", phrase: "", derivatives: "拓展考点：loyalty 的形容词是 loyal，意为“忠诚的，忠心的”，常说 be loyal to sb. 忠于某人", related_words: [{ word: "loyal", phonetic: "[ˈlɔɪəl]", pos: "adj.", meaning: "忠诚的，忠心的" }] },
+      { id: "L-10c", day: 17, num: "字母L · 10c", word: "loyalty", phonetic: "[ˈlɔɪəlti]", pos: "n.", meaning: "忠诚", phrase: "", derivatives: "拓展考点：loyalty 的形容词是 loyal，意为“忠诚的，忠心的”，常说 be loyal to sb. 忠于某人", related_words: [{ word: "loyal", phonetic: "[ˈlɔɪəl]", pos: "adj.", meaning: "忠诚的，忠心的" }, { word: "be loyal to sb.", phonetic: "", pos: "短语", meaning: "忠于某人" }] },
       { id: "L-11", day: 17, num: "字母L · 11", word: "lucky", phonetic: "[ˈlʌki]", pos: "adj.", meaning: "幸运的，吉祥的", phrase: "lucky dog 幸运儿", derivatives: "luck [lʌk] n. 幸运，运气", related_words: [{ word: "luck", phonetic: "[lʌk]", pos: "n.", meaning: "幸运，运气" }] },
       { id: "L-11b", day: 17, num: "字母L · 11b", word: "luck", phonetic: "[lʌk]", pos: "n.", meaning: "幸运，运气", phrase: "good luck 祝好运", derivatives: "拓展考点：luck 的形容词是 lucky，意为“幸运的，吉祥的”", related_words: [{ word: "lucky", phonetic: "[ˈlʌki]", pos: "adj.", meaning: "幸运的，吉祥的" }] },
       { id: "M-1", day: 17, num: "字母M · 1", word: "maintain", phonetic: "[meɪnˈteɪn]", pos: "vt.", meaning: "维持，维修，主张", phrase: "maintain order 维持秩序", derivatives: "maintenance [ˈmeɪntənəns] n. 维持，保持，维护", related_words: [{ word: "maintenance", phonetic: "[ˈmeɪntənəns]", pos: "n.", meaning: "维持，保持，维护" }] },
@@ -1237,7 +1237,7 @@
       { id: "M-8b", day: 18, num: "字母M · 8b", word: "memorial", phonetic: "[məˈmɔːriəl]", pos: "adj.", meaning: "记念的，记忆的", phrase: "", derivatives: "拓展考点：memorial 也可作名词，意为“纪念碑，纪念物”", related_words: [] },
       { id: "M-9", day: 18, num: "字母M · 9", word: "mental", phonetic: "[ˈmentl]", pos: "adj.", meaning: "精神的，智力的", phrase: "mental health 心理健康", derivatives: "对比：physical [ˈfɪzɪkl] adj. 身体的，物理的", related_words: [{ word: "physical", phonetic: "[ˈfɪzɪkl]", pos: "adj.", meaning: "身体的，物理的" }] },
       { id: "M-9b", day: 18, num: "字母M · 9b", word: "physical", phonetic: "[ˈfɪzɪkl]", pos: "adj.", meaning: "身体的，物理的", phrase: "physical education 体育", derivatives: "", related_words: [] },
-      { id: "M-10", day: 18, num: "字母M · 10", word: "mention", phonetic: "[ˈmenʃn]", pos: "vt.", meaning: "提及，说起", phrase: "not to mention 更不用说，更不用提", derivatives: "口语：Don't mention it. 不客气", related_words: [] },
+      { id: "M-10", day: 18, num: "字母M · 10", word: "mention", phonetic: "[ˈmenʃn]", pos: "vt.", meaning: "提及，说起", phrase: "not to mention 更不用说，更不用提", derivatives: "口语：Don't mention it. 不客气", related_words: [{ word: "Don't mention it", phonetic: "", pos: "短语", meaning: "不客气" }] },
       { id: "M-11", day: 18, num: "字母M · 11", word: "mercy", phonetic: "[ˈmɜːsi]", pos: "n.", meaning: "仁慈，宽恕，怜悯", phrase: "show mercy to sb. 对…表示怜悯；at the mercy of 任…处理，任…摆布", derivatives: "mercy n. 仁慈，宽恕，怜悯", related_words: [] },
       { id: "M-12", day: 18, num: "字母M · 12", word: "miracle", phonetic: "[ˈmɪrəkl]", pos: "n.", meaning: "奇迹", phrase: "create a miracle 创造奇迹", derivatives: "miraculous adj. 奇迹般的", related_words: [{ word: "miraculous", phonetic: "", pos: "adj", meaning: "奇迹般的" }] },
       { id: "M-13", day: 18, num: "字母M · 13", word: "miserable", phonetic: "[ˈmɪzrəbl]", pos: "adj.", meaning: "痛苦的，悲惨的", phrase: "lead a miserable life 过着悲惨的生活", derivatives: "misery [ˈmɪzəri] n. 痛苦，悲惨", related_words: [{ word: "misery", phonetic: "[ˈmɪzəri]", pos: "n.", meaning: "痛苦，悲惨" }] },
@@ -1312,7 +1312,7 @@
       { id: "P-20", day: 20, num: "字母P · 20", word: "predict", phonetic: "[prɪˈdɪkt]", pos: "v.", meaning: "预知，预言", phrase: "predict the future 预测未来", derivatives: "prediction [prɪˈdɪkʃn] n. 预言，预报", related_words: [{ word: "prediction", phonetic: "[prɪˈdɪkʃn]", pos: "n.", meaning: "预言，预报" }] },
       { id: "P-20b", day: 20, num: "字母P · 20b", word: "prediction", phonetic: "[prɪˈdɪkʃn]", pos: "n.", meaning: "预言，预报", phrase: "make a prediction 做出预测", derivatives: "拓展考点：动词 predict 预言，预测", related_words: [{ word: "predict", phonetic: "[prɪˈdɪkt]", pos: "v.", meaning: "预知，预言" }] },
       { id: "P-21", day: 20, num: "字母P · 21", word: "preference", phonetic: "[ˈprefrəns]", pos: "n.", meaning: "偏爱，优先选择", phrase: "have a preference for sth. 偏爱；in preference to 优先于", derivatives: "", related_words: [] },
-      { id: "P-22", day: 20, num: "字母P · 22", word: "prevent", phonetic: "[prɪˈvent]", pos: "v.", meaning: "防止，预防", phrase: "prevent sb. from doing sth. 阻止某人做某事", derivatives: "prevent sb. from doing sth. (=keep... from..., stop...from..., prohibit...from...)；prevention [prɪˈvenʃn] n. 预防，防止", related_words: [{ word: "prevention", phonetic: "[prɪˈvenʃn]", pos: "n.", meaning: "预防，防止" }, { word: "prohibit", phonetic: "[prəˈhɪbɪt]", pos: "vt.", meaning: "禁止，阻止" }] },
+      { id: "P-22", day: 20, num: "字母P · 22", word: "prevent", phonetic: "[prɪˈvent]", pos: "v.", meaning: "防止，预防", phrase: "prevent sb. from doing sth. 阻止某人做某事", derivatives: "prevent sb. from doing sth. (=keep... from..., stop...from..., prohibit...from...)；prevention [prɪˈvenʃn] n. 预防，防止", related_words: [{ word: "prevention", phonetic: "[prɪˈvenʃn]", pos: "n.", meaning: "预防，防止" }, { word: "prohibit", phonetic: "[prəˈhɪbɪt]", pos: "vt.", meaning: "禁止，阻止" }, { word: "keep... from...", phonetic: "", pos: "短语", meaning: "阻止某人做某事" }, { word: "stop...from...", phonetic: "", pos: "短语", meaning: "阻止某人做某事" }, { word: "prohibit...from...", phonetic: "", pos: "短语", meaning: "阻止某人做某事" }] },
       { id: "P-22b", day: 20, num: "字母P · 22b", word: "prevention", phonetic: "[prɪˈvenʃn]", pos: "n.", meaning: "预防，防止", phrase: "", derivatives: "拓展考点：动词 prevent 预防，防止；常考搭配 prevent sb. from doing sth. 阻止某人做某事", related_words: [{ word: "prevent", phonetic: "[prɪˈvent]", pos: "v.", meaning: "防止，预防" }] },
       { id: "P-22c", day: 20, num: "字母P · 22c", word: "previous", phonetic: "[ˈpriːviəs]", pos: "adj.", meaning: "在前的，早先的", phrase: "previous to sth. 在…之前", derivatives: "", related_words: [] },
       { id: "P-23", day: 20, num: "字母P · 23", word: "principle", phonetic: "[ˈprɪnsəpl]", pos: "n.", meaning: "原则，原理", phrase: "in principle 原则上", derivatives: "比较：principal [ˈprɪnsəpl] n. 负责人，校长", related_words: [{ word: "principal", phonetic: "[ˈprɪnsəpl]", pos: "n.", meaning: "负责人，校长" }] },
@@ -1324,7 +1324,7 @@
       { id: "P-28", day: 20, num: "字母P · 28", word: "promote", phonetic: "[prəˈməʊt]", pos: "vt.", meaning: "促进，发扬，晋升", phrase: "promote economic development 促进经济发展", derivatives: "promotion [prəˈməʊʃn] n. 提升，提拔，晋升", related_words: [{ word: "promotion", phonetic: "[prəˈməʊʃn]", pos: "n.", meaning: "提升；提拔；晋升" }] },
       { id: "P-28b", day: 20, num: "字母P · 28b", word: "promotion", phonetic: "[prəˈməʊʃn]", pos: "n.", meaning: "提升；提拔；晋升", phrase: "get a promotion 获得晋升", derivatives: "拓展考点：动词 promote 提升，提拔；促进", related_words: [{ word: "promote", phonetic: "[prəˈməʊt]", pos: "vt.", meaning: "促进，发扬，晋升" }] },
       { id: "P-29", day: 20, num: "字母P · 29", word: "prompt", phonetic: "[prɒmt]", pos: "vt./adj.", meaning: "敦促，促使；迅速的，即时的", phrase: "prompt reply 及时回复", derivatives: "promptly adv. 迅速地，及时地；adj. 迅速的，即时的", related_words: [{ word: "promptly", phonetic: "", pos: "adv", meaning: "迅速地，及时地" }] },
-      { id: "P-30", day: 20, num: "字母P · 30", word: "protect", phonetic: "[prəˈtekt]", pos: "vt.", meaning: "保护", phrase: "protect sb. from sth. 使…免遭…", derivatives: "protect sb. from/against sth.；protection [prəˈtekʃn] n. 保护", related_words: [{ word: "protection", phonetic: "[prəˈtekʃn]", pos: "n.", meaning: "保护" }] },
+      { id: "P-30", day: 20, num: "字母P · 30", word: "protect", phonetic: "[prəˈtekt]", pos: "vt.", meaning: "保护", phrase: "protect sb. from sth. 使…免遭…", derivatives: "protect sb. from/against sth.；protection [prəˈtekʃn] n. 保护", related_words: [{ word: "protection", phonetic: "[prəˈtekʃn]", pos: "n.", meaning: "保护" }, { word: "protect sb. from/against sth.", phonetic: "", pos: "短语", meaning: "使…免遭…" }] },
       { id: "P-30b", day: 20, num: "字母P · 30b", word: "protection", phonetic: "[prəˈtekʃn]", pos: "n.", meaning: "保护", phrase: "environmental protection 环境保护", derivatives: "拓展考点：动词 protect 保护", related_words: [{ word: "protect", phonetic: "[prəˈtekt]", pos: "vt.", meaning: "保护" }] },
       // --- Day 21: 字母P（31~34） & 字母Q（1~3） & 字母R（1~13） ---
       { id: "P-31", day: 21, num: "字母P · 31", word: "protest", phonetic: "[prəˈtest]", pos: "n./v.", meaning: "抗议", phrase: "protest against sth. 抗议，反对", derivatives: "", related_words: [] },
@@ -1336,7 +1336,7 @@
       { id: "Q-1b", day: 21, num: "字母Q · 1b", word: "qualification", phonetic: "[ˌkwɒlɪfɪˈkeɪʃn]", pos: "n.", meaning: "资格，条件", phrase: "", derivatives: "拓展考点：动词 qualify 取得资格；使合格；形容词 qualified 有资格的，合格的", related_words: [{ word: "qualify", phonetic: "[ˈkwɒlɪfaɪ]", pos: "v.", meaning: "(使)具有资格" }, { word: "qualified", phonetic: "[ˈkwɒlɪfaɪd]", pos: "adj.", meaning: "有资格的，合格的" }] },
       { id: "Q-1c", day: 21, num: "字母Q · 1c", word: "qualified", phonetic: "[ˈkwɒlɪfaɪd]", pos: "adj.", meaning: "有资格的，合格的", phrase: "be qualified for sth. 有资格做某事", derivatives: "拓展考点：名词 qualification 资格，条件；动词 qualify 取得资格；使合格", related_words: [{ word: "qualification", phonetic: "[ˌkwɒlɪfɪˈkeɪʃn]", pos: "n.", meaning: "资格，条件" }, { word: "qualify", phonetic: "[ˈkwɒlɪfaɪ]", pos: "v.", meaning: "(使)具有资格" }] },
       { id: "Q-2", day: 21, num: "字母Q · 2", word: "quality", phonetic: "[ˈkwɒləti]", pos: "n.", meaning: "质量，品质，性质", phrase: "high quality 高质量；a quantity of=quantities of 大量", derivatives: "对比：quantity [ˈkwɒntəti] n. 量，数量（in quantity 大量的，很多）", related_words: [{ word: "quantity", phonetic: "[ˈkwɒntəti]", pos: "n.", meaning: "量，数量" }] },
-      { id: "Q-2b", day: 21, num: "字母Q · 2b", word: "quantity", phonetic: "[ˈkwɒntəti]", pos: "n.", meaning: "量，数量", phrase: "in quantity 大量的，很多               a quantity of=；quantities of 大量", derivatives: "", related_words: [] },
+      { id: "Q-2b", day: 21, num: "字母Q · 2b", word: "quantity", phonetic: "[ˈkwɒntəti]", pos: "n.", meaning: "量，数量", phrase: "in quantity 大量的，很多；quantities of 大量", derivatives: "", related_words: [] },
       { id: "Q-3", day: 21, num: "字母Q · 3", word: "quit", phonetic: "[kwɪt]", pos: "v.", meaning: "离开，辞职，停止", phrase: "quit a job 辞职", derivatives: "后接动名词 doing", related_words: [] },
       { id: "R-1", day: 21, num: "字母R · 1", word: "random", phonetic: "[ˈrændəm]", pos: "adj.", meaning: "随机的，随便的", phrase: "at random 随机的，随便地", derivatives: "randomly adv. 随机地", related_words: [{ word: "randomly", phonetic: "", pos: "adv", meaning: "随机地" }] },
       { id: "R-2", day: 21, num: "字母R · 2", word: "range", phonetic: "[reɪndʒ]", pos: "v.", meaning: "在…范围内变动", phrase: "range from... to... 在…到…的范围内变动；a wide range of 各种各样的", derivatives: "", related_words: [] },
@@ -1381,7 +1381,7 @@
       { id: "R-27b", day: 22, num: "字母R · 27b", word: "representative", phonetic: "[ˌreprɪˈzentətɪv]", pos: "n.", meaning: "代表", phrase: "", derivatives: "拓展考点：动词 represent 代表；表示；representative 也可作形容词，意为“有代表性的”", related_words: [{ word: "represent", phonetic: "[ˌreprɪˈzent]", pos: "v.", meaning: "代表，象征" }] },
       { id: "R-28", day: 22, num: "字母R · 28", word: "rescue", phonetic: "[ˈreskjuː]", pos: "vt./n.", meaning: "援救，营救", phrase: "rescue sb. from... 把某人从…中救出来；rescue team 救援队", derivatives: "", related_words: [] },
       { id: "R-29", day: 22, num: "字母R · 29", word: "resemble", phonetic: "[rɪˈzembl]", pos: "vt.", meaning: "象，类似 (= be similar to)", phrase: "resemble his father 长得像他父亲", derivatives: "及物动词，直接加宾语，不加 with/to", related_words: [] },
-      { id: "R-30", day: 22, num: "字母R · 30", word: "resist", phonetic: "[rɪˈzɪst]", pos: "vt.", meaning: "抵抗，反抗", phrase: "resist the temptation of sth. 挡住…的诱惑；resist doing sth. 忍住…", derivatives: "resist the temptation of (doing) sth.", related_words: [{ word: "temptation", phonetic: "[tempˈteɪʃn]", pos: "n.", meaning: "诱惑，引诱" }] },
+      { id: "R-30", day: 22, num: "字母R · 30", word: "resist", phonetic: "[rɪˈzɪst]", pos: "vt.", meaning: "抵抗，反抗", phrase: "resist the temptation of sth. 挡住…的诱惑；resist doing sth. 忍住…", derivatives: "resist the temptation of (doing) sth.", related_words: [{ word: "temptation", phonetic: "[tempˈteɪʃn]", pos: "n.", meaning: "诱惑，引诱" }, { word: "resist the temptation of", phonetic: "", pos: "短语", meaning: "挡住…的诱惑" }] },
       { id: "R-31", day: 22, num: "字母R · 31", word: "resort", phonetic: "[rɪˈzɔːt]", pos: "vi.", meaning: "求助，诉诸", phrase: "resort to sth. 借助于，诉诸于", derivatives: "to 为介词，后接名词或 doing", related_words: [] },
       { id: "R-32", day: 22, num: "字母R · 32", word: "responsible", phonetic: "[rɪˈspɒnsəbl]", pos: "adj.", meaning: "有责任的，负责的", phrase: "be responsible for sth. 对某事负责；be reponsible for sth. 对某事负责", derivatives: "responsibility [rɪˌspɒnsəˈbɪləti] n. 责任，职责", related_words: [{ word: "responsibility", phonetic: "[rɪˌspɒnsəˈbɪləti]", pos: "n.", meaning: "责任，职责" }] },
       { id: "R-32b", day: 22, num: "字母R · 32b", word: "responsibility", phonetic: "[rɪˌspɒnsəˈbɪləti]", pos: "n.", meaning: "责任，职责", phrase: "take responsibility for sth. 对某事负责", derivatives: "拓展考点：形容词 responsible 负责的；常考搭配 be responsible for sth. 对某事负责", related_words: [{ word: "responsible", phonetic: "[rɪˈspɒnsəbl]", pos: "adj.", meaning: "有责任的，负责的" }] },
@@ -1394,7 +1394,7 @@
       { id: "R-37b", day: 22, num: "字母R · 37b", word: "revision", phonetic: "[rɪˈvɪʒn]", pos: "n.", meaning: "修订，修改", phrase: "", derivatives: "拓展考点：动词 revise 修订，修改；复习", related_words: [{ word: "revise", phonetic: "[rɪˈvaɪz]", pos: "vt.", meaning: "修订，修改" }] },
       // --- Day 23: 字母R（38~41） & 字母S（1~16） ---
       { id: "R-38", day: 23, num: "字母R · 38", word: "ridiculous", phonetic: "[rɪˈdɪkjələs]", pos: "adj.", meaning: "荒谬的，可笑的", phrase: "a ridiculous idea 荒谬的想法", derivatives: "同义：absurd", related_words: [{ word: "absurd", phonetic: "[əbˈsɜːd]", pos: "adj.", meaning: "荒谬的，可笑的" }] },
-      { id: "R-39", day: 23, num: "字母R · 39", word: "risk", phonetic: "[rɪsk]", pos: "vt./n.", meaning: "冒...的危险；冒险，风险", phrase: "at the risk of doing sth. 冒着…的危险；at risk 处于危险之中（= in danger） at the risk of (doing)", derivatives: "at the risk of (doing) sth.；n. 冒险，风险", related_words: [] },
+      { id: "R-39", day: 23, num: "字母R · 39", word: "risk", phonetic: "[rɪsk]", pos: "vt./n.", meaning: "冒...的危险；冒险，风险", phrase: "at the risk of doing sth. 冒着…的危险；at risk 处于危险之中（= in danger）", derivatives: "at the risk of (doing) sth.；n. 冒险，风险", related_words: [] },
       { id: "R-40", day: 23, num: "字母R · 40", word: "routine", phonetic: "[ruːˈtiːn]", pos: "n./adj.", meaning: "例行公事，常规；常规的，日常的", phrase: "daily routine 日常惯例", derivatives: "阅读常见生活词汇；adj. 常规的，日常的", related_words: [] },
       { id: "R-41", day: 23, num: "字母R · 41", word: "rural", phonetic: "[ˈrʊərəl]", pos: "adj.", meaning: "乡下的，农村的", phrase: "rural areas 农村地区", derivatives: "countryside [ˈkʌntrisaɪd] n. 乡村；suburban [səˈbɜːbən] adj. 市郊，郊区；suburb [ˈsʌbɜːb] n. 郊区；urban [ˈɜːbən] adj. 城市的，市内的；city [ˈsɪti] n. 城市", related_words: [{ word: "countryside", phonetic: "[ˈkʌntrisaɪd]", pos: "n.", meaning: "乡村" }, { word: "suburban", phonetic: "[səˈbɜːbən]", pos: "adj.", meaning: "市郊，郊区" }, { word: "suburb", phonetic: "[ˈsʌbɜːb]", pos: "n.", meaning: "郊区" }, { word: "urban", phonetic: "[ˈɜːbən]", pos: "adj.", meaning: "城市的，市内的" }, { word: "city", phonetic: "[ˈsɪti]", pos: "n.", meaning: "城市" }] },
       { id: "R-41b", day: 23, num: "字母R · 41b", word: "countryside", phonetic: "[ˈkʌntrisaɪd]", pos: "n.", meaning: "乡村", phrase: "in the countryside 在乡下", derivatives: "拓展考点：countryside 只能表示乡村地区，country 既可表示国家，也可表示乡村", related_words: [{ word: "country", phonetic: "[ˈkʌntri]", pos: "n.", meaning: "国家；乡村" }] },
@@ -1418,13 +1418,13 @@
       { id: "S-10", day: 23, num: "字母S · 10", word: "severe", phonetic: "[sɪˈvɪə(r)]", pos: "adj.", meaning: "严重的，严厉的，严格的", phrase: "severe weather 恶劣的天气", derivatives: "severely adv. 严重地，严厉地", related_words: [{ word: "severely", phonetic: "", pos: "adv", meaning: "严重地，严厉地" }] },
       { id: "S-11", day: 23, num: "字母S · 11", word: "shake", phonetic: "[ʃeɪk]", pos: "v.", meaning: "摇动，颤抖，震动", phrase: "shake hands 握手；shake one’s head 摇头；shake one's head 摇头", derivatives: "过去式 shook，过去分词 shaken", related_words: [] },
       { id: "S-12", day: 23, num: "字母S · 12", word: "shame", phonetic: "[ʃeɪm]", pos: "n.", meaning: "羞耻，羞愧", phrase: "put sth./sb. to shame 使…蒙羞", derivatives: "shameful [ˈʃeɪmfl] adj. 不体面的，可耻的", related_words: [{ word: "shameful", phonetic: "[ˈʃeɪmfl]", pos: "adj.", meaning: "不体面的，可耻的" }] },
-      { id: "S-12b", day: 23, num: "字母S · 12b", word: "shameful", phonetic: "[ˈʃeɪmfl]", pos: "adj.", meaning: "不体面的，可耻的", phrase: "", derivatives: "拓展考点：名词 shame 羞耻；遗憾；常考感叹句 What a shame! 多遗憾啊", related_words: [{ word: "shame", phonetic: "[ʃeɪm]", pos: "n.", meaning: "羞耻，羞愧" }] },
+      { id: "S-12b", day: 23, num: "字母S · 12b", word: "shameful", phonetic: "[ˈʃeɪmfl]", pos: "adj.", meaning: "不体面的，可耻的", phrase: "", derivatives: "拓展考点：名词 shame 羞耻；遗憾；常考感叹句 What a shame! 多遗憾啊", related_words: [{ word: "shame", phonetic: "[ʃeɪm]", pos: "n.", meaning: "羞耻，羞愧" }, { word: "What a shame", phonetic: "", pos: "短语", meaning: "多遗憾啊" }] },
       { id: "S-13", day: 23, num: "字母S · 13", word: "share", phonetic: "[ʃeə(r)]", pos: "vt./n.", meaning: "分享，均分；共享，参与，份额", phrase: "share sth. with sb. 与…分享；market share 市场份额", derivatives: "n. 共享，参与，份额", related_words: [] },
       { id: "S-14", day: 23, num: "字母S · 14", word: "shelter", phonetic: "[ˈʃeltə(r)]", pos: "n.", meaning: "掩蔽，保护，庇护所", phrase: "give shelter to 庇护；take shelter 避难，躲避", derivatives: "", related_words: [] },
       { id: "S-15", day: 23, num: "字母S · 15", word: "significance", phonetic: "[sɪɡˈnɪfɪkəns]", pos: "n.", meaning: "意义，重要性", phrase: "of no/little significance 无关紧要，不重要的", derivatives: "significant [sɪɡˈnɪfɪkənt] adj. 有意义的，重大的，重要的", related_words: [{ word: "significant", phonetic: "[sɪɡˈnɪfɪkənt]", pos: "adj.", meaning: "有意义的，重大的，重要的" }] },
       { id: "S-15b", day: 23, num: "字母S · 15b", word: "significant", phonetic: "[sɪɡˈnɪfɪkənt]", pos: "adj.", meaning: "有意义的，重大的，重要的", phrase: "play a significant role in sth. 在某事中发挥重要作用", derivatives: "拓展考点：名词 significance 意义，重要性；动词 signify 表示，意味着", related_words: [{ word: "significance", phonetic: "[sɪɡˈnɪfɪkəns]", pos: "n.", meaning: "意义，重要性" }, { word: "signify", phonetic: "[ˈsɪɡnɪfaɪ]", pos: "vt.", meaning: "表示，意味着" }] },
       { id: "S-16", day: 23, num: "字母S · 16", word: "similar", phonetic: "[ˈsɪmələ(r)]", pos: "adj.", meaning: "相似的，类似的", phrase: "be similar to 与…相似", derivatives: "similarity [ˌsɪməˈlærəti] n. 类似，类似处", related_words: [{ word: "similarity", phonetic: "[ˌsɪməˈlærəti]", pos: "n.", meaning: "类似，类似处" }] },
-      { id: "S-16b", day: 23, num: "字母S · 16b", word: "similarity", phonetic: "[ˌsɪməˈlærəti]", pos: "n.", meaning: "类似，类似处", phrase: "", derivatives: "拓展考点：形容词 similar 类似的，相似的；常考搭配 be similar to sb. 与某人相似", related_words: [{ word: "similar", phonetic: "[ˈsɪmələ(r)]", pos: "adj.", meaning: "相似的，类似的" }] },
+      { id: "S-16b", day: 23, num: "字母S · 16b", word: "similarity", phonetic: "[ˌsɪməˈlærəti]", pos: "n.", meaning: "类似，类似处", phrase: "", derivatives: "拓展考点：形容词 similar 类似的，相似的；常考搭配 be similar to sb. 与某人相似", related_words: [{ word: "similar", phonetic: "[ˈsɪmələ(r)]", pos: "adj.", meaning: "相似的，类似的" }, { word: "be similar to sb.", phonetic: "", pos: "短语", meaning: "与某人相似" }] },
       // --- Day 24: 字母S（17~41） ---
       { id: "S-17", day: 24, num: "字母S · 17", word: "sincere", phonetic: "[sɪnˈsɪə(r)]", pos: "adj.", meaning: "诚挚的，真诚的", phrase: "give sincere regards to sb. 转达诚挚的问候；Yours sincerely 用于书信结尾。", derivatives: "", related_words: [] },
       { id: "S-18", day: 24, num: "字母S · 18", word: "situation", phonetic: "[ˌsɪtʃuˈeɪʃn]", pos: "n.", meaning: "情形，境遇", phrase: "get into a difficult situation 陷入困境；get out of a difficult situation 摆脱困境；in... situation 在…的情况下", derivatives: "", related_words: [] },
@@ -1448,7 +1448,7 @@
       { id: "S-33", day: 24, num: "字母S · 33", word: "stimulate", phonetic: "[ˈstɪmjuleɪt]", pos: "vt.", meaning: "刺激，激励", phrase: "stimulate sb. to do sth. 激励某人做某事；stimulate one’s interest in sth. 引起某人对…的兴趣；stimulate one's interest in sth. 引起某人对…的兴趣", derivatives: "stimulation [ˌstɪmjʊˈleɪʃən] n. 刺激，激发", related_words: [{ word: "stimulation", phonetic: "[ˌstɪmjʊˈleɪʃən]", pos: "n.", meaning: "刺激；激发" }] },
       { id: "S-33b", day: 24, num: "字母S · 33b", word: "stimulation", phonetic: "[ˌstɪmjʊˈleɪʃən]", pos: "n.", meaning: "刺激；激发", phrase: "", derivatives: "拓展考点：动词 stimulate 刺激；激发", related_words: [{ word: "stimulate", phonetic: "[ˈstɪmjuleɪt]", pos: "vt.", meaning: "刺激，激励" }] },
       { id: "S-34", day: 24, num: "字母S · 34", word: "strategy", phonetic: "[ˈstrætədʒi]", pos: "n.", meaning: "策略，战略", phrase: "work out a strategy 制定策略", derivatives: "strategic adj. 战略性的", related_words: [{ word: "strategic", phonetic: "", pos: "adj", meaning: "战略性的" }] },
-      { id: "S-35", day: 24, num: "字母S · 35", word: "stress", phonetic: "[stres]", pos: "n.", meaning: "重压，压力", phrase: "under stress 在压力之下（=under pressure）；unnder stress 在压力之下（=under pressure）", derivatives: "stressful adj. 有压力的", related_words: [{ word: "stressful", phonetic: "", pos: "adj", meaning: "有压力的" }] },
+      { id: "S-35", day: 24, num: "字母S · 35", word: "stress", phonetic: "[stres]", pos: "n.", meaning: "重压，压力", phrase: "under stress 在压力之下（=under pressure）", derivatives: "stressful adj. 有压力的", related_words: [{ word: "stressful", phonetic: "", pos: "adj", meaning: "有压力的" }] },
       { id: "S-36", day: 24, num: "字母S · 36", word: "succeed", phonetic: "[səkˈsiːd]", pos: "vi.", meaning: "成功", phrase: "succeed in doing sth. 成功做某事；fail to do sth. 做某事失败", derivatives: "反：fail to do sth. 做某事失败；success [səkˈses] n. 成功（achieve success 取得成功）；successful [səkˈsesfl] adj. 成功的", related_words: [{ word: "success", phonetic: "[səkˈses]", pos: "n.", meaning: "成功" }, { word: "successful", phonetic: "[səkˈsesfl]", pos: "adj.", meaning: "成功的" }] },
       { id: "S-36b", day: 24, num: "字母S · 36b", word: "success", phonetic: "[səkˈses]", pos: "n.", meaning: "成功", phrase: "achieve success 取得成功", derivatives: "", related_words: [] },
       { id: "S-36c", day: 24, num: "字母S · 36c", word: "successful", phonetic: "[səkˈsesfl]", pos: "adj.", meaning: "成功的", phrase: "be successful in doing sth. 成功地做某事", derivatives: "拓展考点：名词 success 成功；动词 succeed 成功", related_words: [{ word: "success", phonetic: "[səkˈses]", pos: "n.", meaning: "成功" }, { word: "succeed", phonetic: "[səkˈsiːd]", pos: "vi.", meaning: "成功" }] },
@@ -1507,9 +1507,9 @@
       { id: "W-7", day: 26, num: "字母W-Z · 7", word: "withstand", phonetic: "[wɪðˈstænd]", pos: "vt.", meaning: "抵挡，经受住", phrase: "withstand the test 经受住考验", derivatives: "过去式 withstood，过去分词 withstood", related_words: [] },
       { id: "W-8", day: 26, num: "字母W-Z · 8", word: "witness", phonetic: "[ˈwɪtnəs]", pos: "vt./n.", meaning: "目击，为...作证，证明；证人，目击者", phrase: "witness great changes 见证巨大变化", derivatives: "eyewitness 目击证人；n. 证人，目击者", related_words: [{ word: "eyewitness", phonetic: "[ˈaɪwɪtnəs]", pos: "n.", meaning: "目击证人" }] },
       { id: "W-9", day: 26, num: "字母W-Z · 9", word: "worship", phonetic: "[ˈwɜːʃɪp]", pos: "vt.", meaning: "崇拜，尊敬", phrase: "hero worship 英雄崇拜", derivatives: "阅读文化类常见词", related_words: [] },
-      { id: "W-10", day: 26, num: "字母W-Z · 10", word: "worth", phonetic: "[wɜːθ]", pos: "adj./n.", meaning: "值得的；价值", phrase: "be worth doing 值得去做", derivatives: "worthy [ˈwɜːði] adj. 有价值的，值得的（be worthy of being done 值得去做）；worthwhile [ˌwɜːθˈwaɪl] adj. 值得做的（做表语），It is worthwhile doing sth./to do sth.；n. 价值", related_words: [{ word: "worthy", phonetic: "[ˈwɜːði]", pos: "adj.", meaning: "有价值的，值得的" }, { word: "worthwhile", phonetic: "[ˌwɜːθˈwaɪl]", pos: "adj.", meaning: "值得做的（做表语）" }] },
+      { id: "W-10", day: 26, num: "字母W-Z · 10", word: "worth", phonetic: "[wɜːθ]", pos: "adj./n.", meaning: "值得的；价值", phrase: "be worth doing 值得去做", derivatives: "worthy [ˈwɜːði] adj. 有价值的，值得的（be worthy of being done 值得去做）；worthwhile [ˌwɜːθˈwaɪl] adj. 值得做的（做表语），It is worthwhile doing sth./to do sth.；n. 价值", related_words: [{ word: "worthy", phonetic: "[ˈwɜːði]", pos: "adj.", meaning: "有价值的，值得的" }, { word: "worthwhile", phonetic: "[ˌwɜːθˈwaɪl]", pos: "adj.", meaning: "值得做的（做表语）" }, { word: "It is worthwhile doing sth.", phonetic: "", pos: "短语", meaning: "值得做的" }, { word: "It is worthwhile to do sth.", phonetic: "", pos: "短语", meaning: "值得做的" }] },
       { id: "W-10b", day: 26, num: "字母W-Z · 10b", word: "worthy", phonetic: "[ˈwɜːði]", pos: "adj.", meaning: "有价值的，值得的", phrase: "be worthy of being done 值得去做", derivatives: "", related_words: [] },
-      { id: "W-10c", day: 26, num: "字母W-Z · 10c", word: "worthwhile", phonetic: "[ˌwɜːθˈwaɪl]", pos: "adj.", meaning: "值得做的（做表语）", phrase: "be worthwhile doing sth. 值得做某事", derivatives: "拓展考点：易混 worth 值得的；worth 后接名词或动名词，如 be worth doing sth.，worthwhile 后接 to do sth. 或 doing sth.", related_words: [{ word: "worth", phonetic: "[wɜːθ]", pos: "adj./n.", meaning: "值得的；价值" }] },
+      { id: "W-10c", day: 26, num: "字母W-Z · 10c", word: "worthwhile", phonetic: "[ˌwɜːθˈwaɪl]", pos: "adj.", meaning: "值得做的（做表语）", phrase: "be worthwhile doing sth. 值得做某事", derivatives: "拓展考点：易混 worth 值得的；worth 后接名词或动名词，如 be worth doing sth.，worthwhile 后接 to do sth. 或 doing sth.", related_words: [{ word: "worth", phonetic: "[wɜːθ]", pos: "adj./n.", meaning: "值得的；价值" }, { word: "be worth doing sth.", phonetic: "", pos: "短语", meaning: "值得去做" }] },
       { id: "W-11", day: 26, num: "字母W-Z · 11", word: "yield", phonetic: "[jiːld]", pos: "v./n.", meaning: "出产，屈服；产量，收益", phrase: "yield to 屈服于", derivatives: "to 为介词；n. 产量，收益", related_words: [] },
       { id: "W-12", day: 26, num: "字母W-Z · 12", word: "youth", phonetic: "[juːθ]", pos: "n.", meaning: "青春，青年时期", phrase: "in one's youth 在某人年轻时", derivatives: "youthful adj. 年轻的", related_words: [{ word: "youthful", phonetic: "", pos: "adj", meaning: "年轻的" }] },
       { id: "W-13", day: 26, num: "字母W-Z · 13", word: "zone", phonetic: "[zəʊn]", pos: "n.", meaning: "地域，地带，地区", phrase: "economic zone 经济区；time zone 时区", derivatives: "", related_words: [] },
@@ -1586,22 +1586,264 @@
       return null;
     }
 
+    // =========================================================================
+    // 3c. 短语栏分段解析器（v1.10）：把 phrase 栏按“；”拆成可点、可读的短语段
+    //     规则：括号里的 =xxx 替换说法单独成段；“=”链、“/”并列、逗号并列拆成多条
+    //     共用同一释义；“裸中文”续段挂到上一段当第二释义；中文在括号里时当释义；
+    //     “...”占位当一个短语；纯中文备注段跳过；重复短语去重。
+    // =========================================================================
+    function normPhraseKey(s) {
+      let t = String(s || "").toLowerCase().replace(/…/g, "...").replace(/\s*\.\.\.\s*/g, "...").replace(/\s+/g, " ").trim();
+      if (!t.endsWith("...")) t = t.replace(/\.$/, "");
+      return t;
+    }
+
+    const PHRASE_PREPS = new Set(["to", "in", "on", "for", "with", "about", "of", "at", "from", "by", "into", "over", "under", "through", "between", "among", "after", "before", "without", "within", "upon", "toward", "towards", "against", "out", "up", "off", "away", "back", "down", "as", "via", "per", "than"]);
+    const PHRASE_REFLEX = /^(oneself|itself|himself|herself|themselves|myself|yourself|ourselves)$/i;
+
+    function countPhraseWords(c) {
+      return c.replace(/\.\.\.|…/g, " ").trim().split(/\s+/).filter(Boolean).length;
+    }
+    function isValidPhraseCandidate(c) {
+      if (!c) return false;
+      if (countPhraseWords(c) < 2) return false;
+      if (/(\b\w+)\s+\1\b/i.test(c)) return false;
+      if (/^(much|many|some|a|an|the|no|little|few|all|any|each|every|this|that|one|two|three)\b/i.test(c)) return false;
+      const toks = c.split(/\s+/);
+      for (let i = 0; i < toks.length - 1; i++) {
+        if (PHRASE_REFLEX.test(toks[i].replace(/[^A-Za-z']/g, "")) && !PHRASE_PREPS.has(toks[i + 1].toLowerCase().replace(/[^a-z]/g, ""))) return false;
+      }
+      return true;
+    }
+
+    // 槽位展开：PREFIX + ALT1/ALT2(/ALT3) + SUFFIX；ALT 是裸冠词或出现反身代词+名词时移动后缀边界
+    function slotExpand(eng) {
+      const firstSlash = eng.indexOf("/");
+      if (firstSlash === -1) return null;
+      const lastSlash = eng.lastIndexOf("/");
+      const preEnd = eng.lastIndexOf(" ", firstSlash);
+      const prefix = preEnd === -1 ? "" : eng.slice(0, preEnd + 1);
+      let searchFrom = lastSlash + 1;
+      for (let guard = 0; guard < 10; guard++) {
+        const sufStart = eng.indexOf(" ", searchFrom);
+        const suffix = sufStart === -1 ? "" : eng.slice(sufStart);
+        const middle = eng.slice(prefix.length, sufStart === -1 ? eng.length : sufStart);
+        const alts = middle.split("/").map(s => s.trim()).filter(Boolean);
+        if (alts.length < 2) return null;
+        if (alts.some(a => /^(a|an|the)$/i.test(a))) {
+          if (sufStart === -1) return null;
+          searchFrom = sufStart + 1;
+          continue;
+        }
+        const candidates = alts.map(a => (prefix + a + suffix).replace(/\s+/g, " ").trim());
+        const badPronoun = candidates.some(c => {
+          const toks = c.split(/\s+/);
+          for (let i = 0; i < toks.length - 1; i++) {
+            if (PHRASE_REFLEX.test(toks[i].replace(/[^A-Za-z']/g, "")) && !PHRASE_PREPS.has(toks[i + 1].toLowerCase().replace(/[^a-z]/g, ""))) return true;
+          }
+          return false;
+        });
+        if (badPronoun) {
+          if (sufStart === -1) return null;
+          searchFrom = sufStart + 1;
+          continue;
+        }
+        if (candidates.every(isValidPhraseCandidate)) return candidates;
+        return null;
+      }
+      return null;
+    }
+
+    function tokenizeDots(s) {
+      const out = [];
+      for (const tok of s.split(/\s+/).filter(Boolean)) {
+        const parts = tok.split(/(\.\.\.|…)/).filter(x => x !== "");
+        out.push(...parts);
+      }
+      return out;
+    }
+    function joinTokens(toks) {
+      let r = "";
+      for (const t of toks) {
+        if (r === "") { r = t; continue; }
+        if (t === "..." || t === "…" || r.endsWith("...") || r.endsWith("…")) r += t;
+        else r += " " + t;
+      }
+      return r;
+    }
+    function tokenCartesian(eng) {
+      const toks = tokenizeDots(eng);
+      const slots = toks.map(t => t.includes("/") ? t.split("/").map(x => x.trim()).filter(Boolean) : null);
+      if (!slots.some(s => s)) return null;
+      if (slots.some(s => s && s.length < 2)) return null;
+      let combos = [[]];
+      for (let i = 0; i < toks.length; i++) {
+        const opts = slots[i] || [toks[i]];
+        const next = [];
+        for (const c of combos) for (const o of opts) next.push([...c, o]);
+        combos = next;
+      }
+      const out = combos.map(joinTokens).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+      return out.length > 1 ? out : null;
+    }
+
+    function expandSlash(eng) {
+      if (!eng.includes("/")) return [eng];
+      const slot = slotExpand(eng);
+      if (slot) return slot;
+      const tok = tokenCartesian(eng);
+      if (tok && tok.every(isValidPhraseCandidate)) return tok;
+      const parts = eng.split("/").map(s => s.trim()).filter(Boolean);
+      if (parts.length >= 2 && parts.every(p => p.split(/\s+/).length >= 2)) return parts;
+      return [eng];
+    }
+
+    function expandComma(eng) {
+      if (!eng.includes(",")) return [eng];
+      // 只拆括号深度为 0 处的逗号（括号里的逗号是并列清单，如 invest（time, money）in）
+      const parts = [];
+      let depth = 0, cur = "";
+      for (const ch of eng) {
+        if (ch === "(" || ch === "（") depth++;
+        else if (ch === ")" || ch === "）") depth = Math.max(0, depth - 1);
+        if (ch === "," && depth === 0) { parts.push(cur); cur = ""; }
+        else cur += ch;
+      }
+      parts.push(cur);
+      const trimmed = parts.map(s => s.trim()).filter(Boolean);
+      if (trimmed.length < 2) return [eng];
+      if (!trimmed.slice(1).every(p => !p.includes(" "))) return [eng];
+      const first = trimmed[0];
+      const lastSpace = first.lastIndexOf(" ");
+      const prefix = lastSpace === -1 ? "" : first.slice(0, lastSpace + 1);
+      return [first, ...trimmed.slice(1).map(p => (prefix + p).trim())];
+    }
+
+    function stripParensForKey(en) {
+      return en.replace(/\([^)]*\)/g, " ").replace(/（[^）]*）/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    function expandEnglishAlternatives(en) {
+      let out = [en];
+      out = out.flatMap(s => s.split(/\s*=\s*/).map(t => t.trim()).filter(Boolean));
+      out = out.flatMap(s => expandSlash(s));
+      out = out.flatMap(s => expandComma(s));
+      return out.filter(Boolean);
+    }
+
+    function parsePhraseSegments(phrase) {
+      if (!phrase) return [];
+      const items = [];
+      for (let rawSeg of String(phrase).split("；")) {
+        rawSeg = rawSeg.trim();
+        if (!rawSeg) continue;
+        const eqAlts = [];
+        let parenZh = "";
+        const handleParen = (inner) => {
+          const t = inner.trim();
+          if (!t) return " ";
+          if (t.startsWith("=")) {
+            t.slice(1).split(/[,，]/).map(s => s.trim()).filter(Boolean).forEach(x => eqAlts.push(x));
+            return " ";
+          }
+          if (/[\u4e00-\u9fa5]/.test(t) && !/[A-Za-z]/.test(t)) {
+            if (!parenZh) parenZh = t;
+            return " ";
+          }
+          return null; // 英文括号（无“=”，如 (to sb.)、(doing)、（extent））保留原位
+        };
+        let rest = rawSeg.replace(/（([^）]*)）/g, (m, inner) => handleParen(inner) === null ? m : " ");
+        rest = rest.replace(/\(([^)]*)\)/g, (m, inner) => handleParen(inner) === null ? m : " ");
+        rest = rest.replace(/\s+/g, " ").trim();
+        const ci = rest.search(/[\u4e00-\u9fa5]/);
+        let enPart = "", zhPart = "";
+        if (ci === -1) { enPart = rest; zhPart = ""; }
+        else { enPart = rest.slice(0, ci).trim(); zhPart = rest.slice(ci).trim(); }
+        if (!zhPart && parenZh) zhPart = parenZh;
+        if (!enPart) {
+          if (zhPart && !/[A-Za-z]/.test(zhPart) && items.length > 0) {
+            const prev = items[items.length - 1];
+            if (!prev.zh.includes(zhPart)) prev.zh = prev.zh ? prev.zh + "；" + zhPart : zhPart;
+          }
+          continue; // 纯中文备注段（如“将A比作B”）跳过
+        }
+        expandEnglishAlternatives(enPart).forEach(en => { if (en) items.push({ en, zh: zhPart }); });
+        eqAlts.forEach(a => { expandEnglishAlternatives(a).forEach(en => { if (en) items.push({ en, zh: zhPart }); }); });
+      }
+      const seen = new Set();
+      return items.filter(it => {
+        const k = normPhraseKey(stripParensForKey(it.en));
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    }
+
+    // 短语索引（v1.10）：全部词条短语栏分段后的短语（含括号里的）+ related_words 里 pos 为“短语”的条目；
+    // 单词段（如 CEO、despite）只在词条索引里没有时才收，避免抢走单词弹窗。
+    const PHRASE_BY_TEXT = new Map();
+    (function buildPhraseIndex() {
+      for (const item of VOCAB_DATA) {
+        for (const it of parsePhraseSegments(item.phrase)) {
+          const key = normPhraseKey(stripParensForKey(it.en));
+          if (!key) continue;
+          if (countPhraseWords(key) < 2 && POPUP_BY_WORD.has(key)) continue;
+          if (!PHRASE_BY_TEXT.has(key)) PHRASE_BY_TEXT.set(key, { word: it.en, phonetic: "", pos: "短语", meaning: it.zh, key });
+        }
+      }
+      for (const item of VOCAB_DATA) {
+        for (const r of (item.related_words || [])) {
+          if (r.pos !== "短语") continue;
+          const key = normPhraseKey(stripParensForKey(r.word));
+          if (!key) continue;
+          if (countPhraseWords(key) < 2 && POPUP_BY_WORD.has(key)) continue;
+          if (!PHRASE_BY_TEXT.has(key)) PHRASE_BY_TEXT.set(key, { word: r.word, phonetic: r.phonetic || "", pos: "短语", meaning: r.meaning, key });
+        }
+      }
+    })();
+    function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+    // 最长优先：短语匹配按 key 长度从长到短排，长的先试；“...”可匹配“...”或“…”（前后可带空格）
+    const PHRASE_KEYS = [...PHRASE_BY_TEXT.keys()].sort((a, b) => b.length - a.length);
+    const PHRASE_RE = new RegExp("(^|[^A-Za-z])(" + PHRASE_KEYS.map(k => {
+      let p = escapeRegExp(k);
+      p = p.replace(/\\\.\s*\\\.\s*\\\./g, "(?:\\s*(?:\\.\\.\\.|…)\\s*)");
+      return p + "\\.?";
+    }).join("|") + ")(?![A-Za-z])", "gi");
+    function lookupPhrase(text) {
+      if (!text) return null;
+      return PHRASE_BY_TEXT.get(normPhraseKey(stripParensForKey(text))) || null;
+    }
+
     function escapeHtml(s) {
       return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     // 把一段中英文混合文本里的英文单词变成可点按钮（查不到的不点）；[...] 音标段原样保留不处理
+    // v1.10：先按最长匹配找短语（拓展与考点里的短语点开弹短语卡片），再找单个单词；
+    // 短语先换成无字母占位符，单词链接时不会误伤按钮里的文字，最后再把短语按钮还原。
+    function escapeJsString(s) {
+      return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
     function linkifyWords(text) {
       const safe = escapeHtml(text);
       const parts = safe.split(/(\[[^\]]*\])/g);
       return parts.map(seg => {
         if (seg.startsWith("[") && seg.endsWith("]")) return seg;
-        return seg.replace(/\b([A-Za-z]+(?:'[A-Za-z]+)?)\b/g, (m, w) => {
+        const phraseButtons = [];
+        const withPlaceholders = seg.replace(PHRASE_RE, (m, prefix, phraseText) => {
+          const hit = lookupPhrase(phraseText);
+          if (!hit) return m;
+          const idx = phraseButtons.length;
+          phraseButtons.push(`<button onclick="event.stopPropagation(); openPhrasePopup('${escapeJsString(hit.key)}')" class="font-bold text-[#1e3a8a] underline decoration-dotted underline-offset-2 hover:bg-blue-50 rounded px-0.5 transition">${phraseText}</button>`);
+          return prefix + "\u0000" + idx + "\u0000";
+        });
+        const wordLinked = withPlaceholders.replace(/\b([A-Za-z]+(?:'[A-Za-z]+)?)\b/g, (m, w) => {
           const hit = lookupPopupWord(w);
           if (!hit) return m;
           const key = hit.word.toLowerCase().replace(/'/g, "\\'");
           return `<button onclick="event.stopPropagation(); openWordPopup('${key}')" class="font-bold text-[#1e3a8a] underline decoration-dotted underline-offset-2 hover:bg-blue-50 rounded px-0.5 transition">${m}</button>`;
         });
+        return wordLinked.replace(/\u0000(\d+)\u0000/g, (m, n) => phraseButtons[+n]);
       }).join("");
     }
 
@@ -1624,18 +1866,33 @@
     }
 
     let popupWordText = "";
+    // 弹卡统一渲染：单词和短语共用；短语没有音标时把音标那行藏起来，发音按钮改成“读这个短语”
+    function showPopup(hit) {
+      popupWordText = hit.word;
+      document.getElementById("word-popup-word").textContent = hit.word;
+      const phEl = document.getElementById("word-popup-phonetic");
+      phEl.textContent = hit.phonetic || "";
+      phEl.parentElement.style.display = hit.phonetic ? "" : "none";
+      document.getElementById("word-popup-pos").textContent = hit.pos || "";
+      document.getElementById("word-popup-meaning").textContent = hit.meaning || "";
+      document.getElementById("word-popup-speak-btn").textContent = hit.pos === "短语" ? "🔊 读这个短语" : "🔊 读这个单词";
+      document.getElementById("word-popup-modal").classList.remove("hidden");
+    }
     function openWordPopup(wordKey) {
       const hit = lookupPopupWord(wordKey);
       if (!hit) return;
-      popupWordText = hit.word;
-      document.getElementById("word-popup-word").textContent = hit.word;
-      document.getElementById("word-popup-phonetic").textContent = hit.phonetic || "";
-      document.getElementById("word-popup-pos").textContent = hit.pos || "";
-      document.getElementById("word-popup-meaning").textContent = hit.meaning || "";
-      document.getElementById("word-popup-modal").classList.remove("hidden");
+      showPopup(hit);
+    }
+    function openPhrasePopup(phraseKey) {
+      const hit = lookupPhrase(phraseKey);
+      if (!hit) return;
+      showPopup(hit);
     }
     function speakPopupWord() {
-      if (popupWordText) speakText(popupWordText, false);
+      if (!popupWordText) return;
+      // 走现有短语清洗：sb./sth. 展开再读，音标绝不会被当成英文读
+      const clean = normalizePhraseForSpeech(popupWordText);
+      if (clean) speakText(clean, false);
     }
     function closeWordPopup() {
       document.getElementById("word-popup-modal").classList.add("hidden");
@@ -2205,6 +2462,43 @@
       }
     }
 
+    // v1.10：短语顺序朗读——“朗读短语”/“慢速精听”按段顺序读完，段间停约 700ms；
+    // 新序列或单条点读会立刻打断当前序列（token 竞速：stopAllAudio 停掉的音频
+    // 不一定会 resolve 原来的 speakText Promise，所以用 100ms 轮询 + 15 秒兜底）。
+    let phraseSeqToken = 0;
+    function speakWithAbort(promise, token) {
+      return new Promise(resolve => {
+        let done = false;
+        const finish = () => { if (!done) { done = true; resolve(); } };
+        promise.then(finish, finish);
+        const iv = setInterval(() => {
+          if (done || token !== phraseSeqToken) { clearInterval(iv); finish(); }
+        }, 100);
+        setTimeout(() => { clearInterval(iv); finish(); }, 15000);
+      });
+    }
+    async function speakPhraseSequence(texts, isSlow, btnEl) {
+      const token = ++phraseSeqToken;
+      for (const t of texts) {
+        if (token !== phraseSeqToken) return;
+        const clean = normalizePhraseForSpeech(t);
+        if (!clean) continue;
+        await speakWithAbort(speakText(clean, isSlow, btnEl), token);
+        if (token !== phraseSeqToken) return;
+        await speakWithAbort(sleep(700), token);
+      }
+    }
+    function speakPhraseItem(text) {
+      phraseSeqToken++; // 打断正在读的序列，只读这一条
+      const clean = normalizePhraseForSpeech(text);
+      if (clean) speakText(clean, false);
+    }
+    function speakPhraseSequenceFor(wordId, isSlow, btnEl) {
+      const item = CANONICAL_BY_ID.get(wordId) || VOCAB_DATA.find(w => w.id === wordId);
+      if (!item || !item.phrase) return Promise.resolve();
+      return speakPhraseSequence(parsePhraseSegments(item.phrase).map(it => it.en), isSlow, btnEl);
+    }
+
     function sleep(ms) {
       return new Promise(r => setTimeout(r, ms));
     }
@@ -2677,25 +2971,37 @@
       if (currentTab === "tab-flash") renderFlashCards();
     }
 
+    // v1.10：短语栏按段渲染——每段英文是单独可点的按钮（只读这一段），中文按盲测规则遮住
+    function renderPhraseBoxItems(item, useBlind) {
+      const items = parsePhraseSegments(item.phrase);
+      return items.map(it => {
+        const clean = normalizePhraseForSpeech(it.en);
+        const enBtn = `<button onclick="event.stopPropagation(); speakPhraseItem('${escapeJsString(clean)}')" title="点一下，只读这条短语" class="font-bold text-[#1e3a8a] underline decoration-dotted underline-offset-2 hover:bg-amber-100 rounded px-0.5 transition">${escapeHtml(it.en)}</button>`;
+        const zhHtml = it.zh ? (useBlind ? blindChinese(escapeHtml(it.zh), item.id) : escapeHtml(it.zh)) : "";
+        return enBtn + (zhHtml ? " " + zhHtml : "");
+      }).join("；");
+    }
+
     function buildWordCardElement(item, options = {}) {
       const isMastered = appState.masteredIds.includes(item.id);
       const wrongCount = appState.wrongCounts[item.id] || 0;
-      const cleanSpeechPhrase = normalizePhraseForSpeech(item.phrase);
-      const phraseInnerHtml = (blindMode && !options.disableBlind) ? blindChinese(escapeHtml(item.phrase), item.id) : escapeHtml(item.phrase);
+      const phraseItems = parsePhraseSegments(item.phrase);
+      const phraseInnerHtml = renderPhraseBoxItems(item, blindMode && !options.disableBlind);
+      const phraseSpeechPreview = phraseItems.map(it => normalizePhraseForSpeech(it.en)).filter(Boolean).join("；");
       const phraseHtml = item.phrase ? `
-          <!-- 考纲高频短语 + 清洗朗读预览 -->
+          <!-- 考纲高频短语 + 清洗朗读预览（v1.10：按段点读，朗读短语/慢速精听顺序读完） -->
           <div class="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 space-y-2">
             <div class="flex items-start justify-between gap-2">
-              <div onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', false, null)" title="点一下，读整句短语" class="text-sm sm:text-lg font-bold text-amber-950 leading-snug cursor-pointer hover:bg-amber-100/70 rounded-lg px-1 -mx-1 transition">
-                ⭐ ${phraseInnerHtml} <span class="text-[11px] font-extrabold text-amber-600/80 whitespace-nowrap">👆 点我读整句</span>
+              <div class="text-sm sm:text-lg font-bold text-amber-950 leading-snug px-1 -mx-1">
+                ⭐ ${phraseInnerHtml} <span class="text-[11px] font-extrabold text-amber-600/80 whitespace-nowrap">👆 点一条，读一条</span>
               </div>
-              <button onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', false, this)" class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-extrabold transition shadow-sm">
+              <button onclick="speakPhraseSequenceFor('${item.id}', false, this)" class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-extrabold transition shadow-sm">
                 🔊 朗读短语
               </button>
             </div>
             <div class="text-xs text-amber-800/90 flex items-center justify-between gap-2 pt-1 border-t border-amber-200/60">
-              <span class="truncate">🗣️ 实际朗读英文：<code class="font-mono font-semibold">${cleanSpeechPhrase}</code></span>
-              <button onclick="speakText('${cleanSpeechPhrase.replace(/'/g, "\\'")}', true, this)" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-500 text-amber-800 text-xs sm:text-sm font-extrabold shadow-sm hover:bg-amber-100 transition">
+              <span class="truncate">🗣️ 实际朗读英文：<code class="font-mono font-semibold">${escapeHtml(phraseSpeechPreview)}</code></span>
+              <button onclick="speakPhraseSequenceFor('${item.id}', true, this)" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-500 text-amber-800 text-xs sm:text-sm font-extrabold shadow-sm hover:bg-amber-100 transition">
                 🐢 慢速精听
               </button>
             </div>
