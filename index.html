@@ -352,7 +352,10 @@
               <option value="ALL">📚 全部 PDF 核心词库（Day 1 ~ Day 26）</option>
               <option value="UNMASTERED">⏳ 仅看尚未掌握的生词</option>
               <option value="MASTERED">✅ 仅看已掌握的单词</option>
-              <optgroup label="按 26 天打卡计划筛选">
+              <optgroup id="flash-wrong-day-optgroup" label="📕 每日错题 (Day 1 ~ Day 26)">
+                <!-- JS 动态填充：只列错题本里有词的天 -->
+              </optgroup>
+              <optgroup id="flash-day-optgroup" label="按 26 天打卡计划筛选">
                 <!-- JS 动态填充 -->
               </optgroup>
             </select>
@@ -451,7 +454,7 @@
               <optgroup id="quiz-wrong-day-optgroup" label="📕 每日错题 (Day 1 ~ Day 26)">
                 <!-- JS 动态填充：只列错题本里有词的天 -->
               </optgroup>
-              <optgroup label="📅 指定每日任务 (Day 1 ~ Day 26)">
+              <optgroup label="📅 指定每日任务 (Day 1 ~ Day 26)" id="quiz-day-optgroup">
                 <!-- JS 动态填充 -->
               </optgroup>
             </select>
@@ -2941,6 +2944,7 @@
       }
 
       if (tabId === "tab-plan") renderPlanGrid();
+      if (tabId === "tab-flash") populateDailyWrongFlashOptions();
       if (tabId === "tab-flash") renderFlashCards();
       if (tabId === "tab-quiz") populateDailyWrongQuizOptions();
       if (tabId === "tab-quiz" && quizState.questions.length === 0) startNewQuiz();
@@ -3089,10 +3093,10 @@
     // 12. 模块 3：发音闪卡背诵渲染与交互
     // =========================================================================
     function populateDaySelectors() {
-      const flashSelect = document.getElementById("flash-day-select");
-      const flashOptGroup = flashSelect.querySelector("optgroup");
-      const quizSelect = document.getElementById("quiz-scope-select");
-      const quizOptGroup = quizSelect.querySelector("optgroup");
+      // v1.19：按 id 找分组，不再按“第一个分组”找——v1.17 挪顺序后第一个分组变成每日错题，
+      // 原先的找法会把每天任务填错地方（测验下拉的 bug 就是这么来的）。
+      const flashOptGroup = document.getElementById("flash-day-optgroup");
+      const quizOptGroup = document.getElementById("quiz-day-optgroup");
 
       PLAN_DAYS.forEach(p => {
         const count = VOCAB_DATA.filter(w => w.day === p.day).length;
@@ -3137,6 +3141,38 @@
       }
     }
 
+    // 闪卡下拉里的“每日错题”列表（v1.19）：只列错题本（主栏 stubbornIds，不含已攻克栏）里有词的天，
+    // 选项上标出词数；没有错题的天不显示，等有了错题再出现。错题本一变就刷新，某天清零就从列表里消失。
+    function populateDailyWrongFlashOptions() {
+      const select = document.getElementById("flash-day-select");
+      const group = document.getElementById("flash-wrong-day-optgroup");
+      if (!select || !group) return;
+      const prevValue = select.value;
+      group.innerHTML = "";
+      const counts = {};
+      VOCAB_DATA.forEach(w => {
+        if (appState.stubbornIds.includes(w.id)) {
+          counts[w.day] = (counts[w.day] || 0) + 1;
+        }
+      });
+      PLAN_DAYS.forEach(p => {
+        const c = counts[p.day] || 0;
+        if (c === 0) return;
+        const opt = document.createElement("option");
+        opt.value = `DAYWRONG_${p.day}`;
+        opt.textContent = `Day ${p.day} · 错 ${c} 词`;
+        group.appendChild(opt);
+      });
+      // 之前选的那天还有错题就保持选中；那天清零了就退回“全部”并刷新卡片
+      if (prevValue.startsWith("DAYWRONG_")) {
+        const stillExists = Array.from(group.options).some(o => o.value === prevValue);
+        if (!stillExists) {
+          select.value = "ALL";
+          renderFlashCards();
+        }
+      }
+    }
+
     function onFlashFilterChange() {
       const val = document.getElementById("flash-day-select").value;
       const toQuizBtn = document.getElementById("btn-flash-to-quiz");
@@ -3174,6 +3210,10 @@
       return VOCAB_DATA.filter(item => {
         if (filterVal === "UNMASTERED" && appState.masteredIds.includes(item.id)) return false;
         if (filterVal === "MASTERED" && !appState.masteredIds.includes(item.id)) return false;
+        if (filterVal.startsWith("DAYWRONG_")) {
+          const targetDay = Number(filterVal.replace("DAYWRONG_", ""));
+          if (item.day !== targetDay || !appState.stubbornIds.includes(item.id)) return false;
+        }
         if (filterVal.startsWith("DAY_")) {
           const targetDay = Number(filterVal.replace("DAY_", ""));
           if (item.day !== targetDay) return false;
@@ -3221,6 +3261,7 @@
         showToast(`已加入顽固生词本（累计错 ${appState.wrongCounts[wordId]} 次）`, "📕", 2000);
       }
       populateDailyWrongQuizOptions();
+      populateDailyWrongFlashOptions();
       if (currentTab === "tab-flash") renderFlashCards();
       if (currentTab === "tab-stubborn") renderStubbornCards();
     }
@@ -3236,6 +3277,7 @@
       saveState();
       showToast("恭喜彻底攻克！已从错题本移除并标为「已掌握」", "🎉", 2400);
       populateDailyWrongQuizOptions();
+      populateDailyWrongFlashOptions();
       if (currentTab === "tab-stubborn") renderStubbornCards();
       if (currentTab === "tab-flash") renderFlashCards();
     }
@@ -4356,6 +4398,7 @@
       renderFlashCards();
       renderStubbornCards();
       populateDailyWrongQuizOptions();
+      populateDailyWrongFlashOptions();
 
       const s = parsed.summary;
       closeBackupModal();
@@ -4403,6 +4446,7 @@
       loadState();
       populateDaySelectors();
       populateDailyWrongQuizOptions();
+      populateDailyWrongFlashOptions();
       updateAccentUI();
       updateQuizSecondsUI();
       updateBatchReadModeUI();
