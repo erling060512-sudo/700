@@ -534,6 +534,17 @@
             </button>
           </div>
         </div>
+        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+          <div class="bg-white p-1 rounded-xl flex items-center border border-slate-200">
+            <button onclick="setStubbornSubTab('main')" id="sb-subtab-main" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
+              📕 错题本 (<span id="sb-subtab-main-count">0</span>)
+            </button>
+            <button onclick="setStubbornSubTab('mastered')" id="sb-subtab-mastered" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+              ✅ 已掌握 (<span id="sb-subtab-mastered-count">0</span>)
+            </button>
+          </div>
+          <span class="text-xs text-slate-500">错过、后来标为已掌握的词收在“已掌握”里；再答错会自动回到错题本。</span>
+        </div>
       </div>
 
       <div id="stubborn-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -1942,6 +1953,7 @@
     let stubbornSort = "wrong";
     let stubbornViewMode = "grid"; // 错题本视图：仅内存变量；"grid"（两列默认）| "single"（一次一张卡片）
     let stubbornSingleIndex = 0;
+    let stubbornSubTab = "main"; // 错题本子栏（v1.12）：仅内存；"main"（还在错题本里的词）| "mastered"（错过、已标记掌握的词）
     let headerCollapsed = false;
 
     // 连读控制器
@@ -2012,6 +2024,8 @@
 
       const parsedMastered = new Set();
       const parsedStubborn = new Set();
+      // v1.12 补丁：备份里明确在错题本里的词（下面 B 段数组/对象、wordMap 里 stubborn=true）
+      const explicitStubborn = new Set();
       const parsedWrongCounts = {};
       const parsedCheckedTasks = {};
 
@@ -2038,6 +2052,7 @@
           const cid = resolveCanonicalWordId(rawId);
           if (cid) {
             parsedStubborn.add(cid);
+            explicitStubborn.add(cid);
             parsedWrongCounts[cid] = Math.max(parsedWrongCounts[cid] || 0, 1);
           }
         });
@@ -2048,6 +2063,7 @@
             const cid = resolveCanonicalWordId(k);
             if (cid) {
               parsedStubborn.add(cid);
+              explicitStubborn.add(cid);
               const cnt = typeof val === "number" ? val : 1;
               parsedWrongCounts[cid] = Math.max(parsedWrongCounts[cid] || 0, cnt);
             }
@@ -2078,6 +2094,7 @@
           if (cid && entry && typeof entry === "object") {
             if (entry.mastered) parsedMastered.add(cid);
             const wc = Number(entry.wrongCount) || 0;
+            if (entry.stubborn) explicitStubborn.add(cid);
             if (entry.stubborn || wc > 0) {
               parsedStubborn.add(cid);
               parsedWrongCounts[cid] = Math.max(parsedWrongCounts[cid] || 0, wc || 1);
@@ -2189,6 +2206,15 @@
       Object.keys(parsedCheckedTasks).forEach(tk => {
         if (parsedCheckedTasks[tk]) {
           activeDaySet.add(Number(tk.split("-")[0]));
+        }
+      });
+
+      // v1.12 补丁：已掌握的词不再因错次记录被弹回错题本。
+      // 进错题本只有两种情况——备份里明确在错题本里，或错次>0 且未掌握；
+      // 同时在已掌握和明确错题本里的词仍算错题本（主栏规则）。
+      parsedStubborn.forEach(cid => {
+        if (!explicitStubborn.has(cid) && parsedMastered.has(cid)) {
+          parsedStubborn.delete(cid);
         }
       });
 
@@ -2966,7 +2992,8 @@
     function removeWordFromStubborn(wordId) {
       const idx = appState.stubbornIds.indexOf(wordId);
       if (idx !== -1) appState.stubbornIds.splice(idx, 1);
-      delete appState.wrongCounts[wordId];
+      // v1.12：累计错次保留，不再删 wrongCounts——错 3 次后标掌握、再错一次，显示累计错 4 次。
+      // 词留在 masteredIds 里，错次还在，错题本“已掌握”栏按 masteredIds + wrongCounts > 0 推出。
       if (!appState.masteredIds.includes(wordId)) {
         appState.masteredIds.push(wordId);
       }
@@ -3648,11 +3675,51 @@
       return list;
     }
 
+    // 错题本“已掌握”栏（v1.12）：错过、现在已标记掌握的词。
+    // 归属按 stubbornIds 划分：主栏 = stubbornIds 里的词；已掌握栏 = 在 masteredIds 里、wrongCounts > 0、且不在 stubbornIds 里的词。
+    // 闪卡的 toggleMastered 只改 masteredIds、不动 stubbornIds，所以一个词可能同时在两个数组里——按规则它算主栏，不算已掌握栏。
+    function getSortedMasteredWrongWords() {
+      const list = VOCAB_DATA.filter(w => appState.masteredIds.includes(w.id) && (appState.wrongCounts[w.id] || 0) > 0 && !appState.stubbornIds.includes(w.id));
+      if (stubbornSort === "wrong") {
+        list.sort((a, b) => (appState.wrongCounts[b.id] || 1) - (appState.wrongCounts[a.id] || 1));
+      } else {
+        list.sort((a, b) => a.word.localeCompare(b.word));
+      }
+      return list;
+    }
+
+    // 当前子栏里显示的词（单张翻页、连读都按这个来）
+    function getCurrentStubbornList() {
+      return stubbornSubTab === "mastered" ? getSortedMasteredWrongWords() : getSortedStubbornWords();
+    }
+
+    function setStubbornSubTab(tab) {
+      stubbornSubTab = tab;
+      stubbornSingleIndex = 0; // 换栏回到第一张
+      updateStubbornSubTabUI();
+      renderStubbornCards();
+    }
+
+    function updateStubbornSubTabUI() {
+      const mainBtn = document.getElementById("sb-subtab-main");
+      const masteredBtn = document.getElementById("sb-subtab-mastered");
+      if (!mainBtn || !masteredBtn) return;
+      const activeCls = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition";
+      const inactiveCls = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      if (stubbornSubTab === "mastered") {
+        masteredBtn.className = activeCls;
+        mainBtn.className = inactiveCls;
+      } else {
+        mainBtn.className = activeCls;
+        masteredBtn.className = inactiveCls;
+      }
+    }
+
     function toggleStubbornBatchPlay() {
       if (batchController.active && batchController.source === "stubborn") {
         stopBatchSequence();
       } else {
-        runBatchSequence(getSortedStubbornWords(), "stubborn");
+        runBatchSequence(getCurrentStubbornList(), "stubborn");
       }
     }
 
@@ -3685,7 +3752,7 @@
     }
 
     function stubbornSingleNext() {
-      const list = getSortedStubbornWords();
+      const list = getCurrentStubbornList(); // 单张模式在当前子栏内翻页
       if (stubbornSingleIndex < list.length - 1) {
         stubbornSingleIndex++;
         renderStubbornCards();
@@ -3693,7 +3760,15 @@
     }
 
     function renderStubbornCards() {
-      const list = getSortedStubbornWords();
+      const mainList = getSortedStubbornWords();
+      const masteredList = getSortedMasteredWrongWords();
+      const list = stubbornSubTab === "mastered" ? masteredList : mainList;
+
+      // 子栏按钮上的词数
+      document.getElementById("sb-subtab-main-count").textContent = mainList.length;
+      document.getElementById("sb-subtab-mastered-count").textContent = masteredList.length;
+
+      // 顶部三块统计数字按栏区分：显示当前子栏自己的词数和累计错次
       let totalWrongs = 0;
       let highRisk = 0;
       list.forEach(w => {
@@ -3711,24 +3786,38 @@
 
       if (list.length === 0) {
         grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
-        grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200 space-y-3">
-            <div class="text-5xl">🎉</div>
-            <div class="text-xl font-extrabold text-slate-900">太棒了！顽固生词本目前干干净净！</div>
-            <p class="text-sm sm:text-base text-slate-600">在闪卡背诵中标记“有点模糊”，或在反应测验中答错的词会自动归集到这里进行集中歼灭。</p>
-          </div>
-        `;
+        if (stubbornSubTab === "mastered") {
+          grid.innerHTML = `
+            <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200 space-y-3">
+              <div class="text-5xl">✅</div>
+              <div class="text-xl font-extrabold text-slate-900">这里还是空的</div>
+              <p class="text-sm sm:text-base text-slate-600">错过、后来又标为「已掌握」的词会收在这里；如果之后又答错，它会自动回到错题本主栏。</p>
+            </div>
+          `;
+        } else {
+          grid.innerHTML = `
+            <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200 space-y-3">
+              <div class="text-5xl">🎉</div>
+              <div class="text-xl font-extrabold text-slate-900">太棒了！顽固生词本目前干干净净！</div>
+              <p class="text-sm sm:text-base text-slate-600">在闪卡背诵中标记“有点模糊”，或在反应测验中答错的词会自动归集到这里进行集中歼灭。</p>
+            </div>
+          `;
+        }
         return;
       }
 
-      // 单张模式：序号夹在有效范围内（移出单词后不错乱）
+      // 单张模式：序号夹在有效范围内（移出单词后不错乱），在当前子栏内翻页
       if (stubbornSingleIndex > list.length - 1) stubbornSingleIndex = list.length - 1;
       if (stubbornSingleIndex < 0) stubbornSingleIndex = 0;
+
+      // 已掌握栏的卡片不用错题本样式：底部按钮是“有点模糊，加入顽固生词本”，点它错次加 1、回到主栏；
+      // 主栏的卡片保持错题本样式，底部按钮是“已彻底攻克，移出错题本”。
+      const cardOpts = stubbornSubTab === "mastered" ? { disableBlind: true } : { disableBlind: true, isStubbornView: true };
 
       if (stubbornViewMode === "single") {
         grid.className = "grid grid-cols-1 gap-5 max-w-2xl mx-auto";
         const frag = document.createDocumentFragment();
-        frag.appendChild(buildWordCardElement(list[stubbornSingleIndex], { disableBlind: true, isStubbornView: true, singleNav: { index: stubbornSingleIndex, total: list.length, prevFn: "stubbornSinglePrev", nextFn: "stubbornSingleNext" } }));
+        frag.appendChild(buildWordCardElement(list[stubbornSingleIndex], { ...cardOpts, singleNav: { index: stubbornSingleIndex, total: list.length, prevFn: "stubbornSinglePrev", nextFn: "stubbornSingleNext" } }));
         grid.appendChild(frag);
         return;
       }
@@ -3736,7 +3825,7 @@
       grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
       const frag = document.createDocumentFragment();
       list.forEach(item => {
-        frag.appendChild(buildWordCardElement(item, { disableBlind: true, isStubbornView: true }));
+        frag.appendChild(buildWordCardElement(item, cardOpts));
       });
       grid.appendChild(frag);
     }
