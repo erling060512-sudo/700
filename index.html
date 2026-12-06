@@ -3221,7 +3221,7 @@
       });
       // 之前选的那天还有错题就保持选中；那天清零了就退回顽固生词本
       if (prevValue.startsWith("DAYWRONG_")) {
-        const stillExists = Array.from(group.options).some(o => o.value === prevValue);
+        const stillExists = Array.from(select.options).some(o => o.value === prevValue);
         select.value = stillExists ? prevValue : "STUBBORN";
       }
     }
@@ -3250,8 +3250,10 @@
       });
       // 之前选的那天还有错题就保持选中；那天清零了就退回“全部”并刷新卡片
       if (prevValue.startsWith("DAYWRONG_")) {
-        const stillExists = Array.from(group.options).some(o => o.value === prevValue);
-        if (!stillExists) {
+        const stillExists = Array.from(select.options).some(o => o.value === prevValue);
+        if (stillExists) {
+          select.value = prevValue;
+        } else {
           select.value = "ALL";
           renderFlashCards();
         }
