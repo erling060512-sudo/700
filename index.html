@@ -3072,16 +3072,23 @@
 
     // v1.20：日卡上“测验本日错题”竖按钮——只测那天错题本里的词，走已有的 DAYWRONG_N 开题逻辑；
     // 那天没有错题时给个提示，不开空测验
+    // v1.23：先重建“每日错题”分组再赋值——这个分组是动态重建的，赋值那一刻 DAYWRONG_N
+    // 可能还不存在，下拉框会把赋值静默吞掉（值保持原来的，比如 ALL），于是开了全词库
+    // 随机 10 题；重建后选项一定在，再赋值就不会丢。switchTab 切到测验页时还会再重建
+    // 一次分组并（没题目时）自动开一轮，所以这里只在已有旧题目的情况下才再开一轮，
+    // 避免重复开题。
     function quizDayWrongWords(day) {
       const wrongWords = VOCAB_DATA.filter(w => w.day === day && appState.stubbornIds.includes(w.id));
       if (wrongWords.length === 0) {
         showToast("本日暂无错题", "📕", 2000);
         return;
       }
+      populateDailyWrongQuizOptions();
       const scopeSelect = document.getElementById("quiz-scope-select");
       scopeSelect.value = `DAYWRONG_${day}`;
+      const hadQuestions = quizState.questions.length > 0;
       switchTab("tab-quiz");
-      startNewQuiz();
+      if (hadQuestions) startNewQuiz();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
