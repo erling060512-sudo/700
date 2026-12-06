@@ -1922,6 +1922,10 @@
       document.getElementById("word-popup-meaning").textContent = hit.meaning || "";
       document.getElementById("word-popup-speak-btn").textContent = hit.pos === "短语" ? "🔊 读这个短语" : "🔊 读这个单词";
       document.getElementById("word-popup-modal").classList.remove("hidden");
+      // v1.25：卡片一弹出来就提前预加载卡片上那个词/短语的语音，点了卡片里的 🔊
+      // 马上就有声；预加载的文本跟 speakPopupWord 读的是同一份（先按短语清洗）
+      const popupClean = normalizePhraseForSpeech(hit.word);
+      if (popupClean) preloadAudioChain(popupClean);
     }
     function openWordPopup(wordKey) {
       const hit = lookupPopupWord(wordKey);
@@ -3872,6 +3876,15 @@
         return { target, options };
       });
 
+      // v1.25：建好一轮就提前预加载本轮题目的单词语音——先第一题、再按顺序
+      // 往后取，点了开始就能直接放预加载好的，不用再等网络；只预加载题目
+      // 单词本身（反馈里的短语分段和考点解析 v1.21 已预加载，不重复）；
+      // 顺序仍是打乱后的题目顺序；走已有的 preloadAudioChain
+      // （有道所选口音 → 有道另一口音 → 百度），只取音频、不自动播
+      questions.forEach(q => {
+        if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim());
+      });
+
       quizState = {
         questions,
         index: 0,
@@ -4322,6 +4335,9 @@
         const frag = document.createDocumentFragment();
         frag.appendChild(buildWordCardElement(list[stubbornSingleIndex], { ...cardOpts, singleNav: { index: stubbornSingleIndex, total: list.length, prevFn: "stubbornSinglePrev", nextFn: "stubbornSingleNext" } }));
         grid.appendChild(frag);
+        // v1.25：预加载当前卡 + 下一张卡的单词和短语段音频（跟闪卡单张模式同一套做法）
+        preloadCardAudio(list[stubbornSingleIndex]);
+        preloadCardAudio(list[stubbornSingleIndex + 1]);
         return;
       }
 
@@ -4331,6 +4347,11 @@
         frag.appendChild(buildWordCardElement(item, cardOpts));
       });
       grid.appendChild(frag);
+      // v1.25：两列模式只预加载当前看得见的卡（滚动进来再取；跟闪卡两列模式同一套
+      // 做法，共用同一个 observer 和预加载列表，每次渲染都会重新绑定，只观察当前
+      // 显示的那个页签的卡）
+      flashPreloadList = list;
+      observeFlashCardsForPreload(grid);
     }
 
     // =========================================================================
