@@ -636,7 +636,7 @@
             📋 生成并复制存档码
           </button>
         </div>
-        <textarea id="sync-code-textarea" oninput="previewSyncCodeInput()" rows="3" placeholder="点击上方「生成并复制存档码」，或在此处粘贴任意版本的 ZSB700_ 存档码 / JSON 文本..." class="w-full bg-white border border-amber-300 rounded-xl p-3 text-xs font-mono text-slate-800 focus:outline-none focus:border-amber-600"></textarea>
+        <textarea id="sync-code-textarea" oninput="previewSyncCodeInput()" rows="3" placeholder="在此处粘贴任意版本的 ZSB700_ 存档码 / JSON 文本..." class="w-full bg-white border border-amber-300 rounded-xl p-3 text-xs font-mono text-slate-800 focus:outline-none focus:border-amber-600"></textarea>
 
         <!-- 导入前实时预览摘要框 -->
         <div id="import-preview-box" class="hidden rounded-xl bg-emerald-50 border border-emerald-300 p-3 text-xs sm:text-sm text-emerald-950 space-y-1">
@@ -4410,20 +4410,27 @@
       showToast("学习进度 JSON 文件已导出（含双键冗余还原字段）！", "📥");
     }
 
+    // v1.22：优先用剪贴板 API 直接复制，不往导入文本框里贴；只有剪贴板写入失败时才走原来的兜底（放进文本框、选中）
     function generateAndCopySyncCode() {
       const payload = buildExportPayload();
       const jsonStr = JSON.stringify(payload);
       const encoded = "ZSB700_" + btoa(unescape(encodeURIComponent(jsonStr)));
-      const ta = document.getElementById("sync-code-textarea");
-      ta.value = encoded;
-      ta.select();
-      try {
-        document.execCommand("copy");
-        showToast("一键存档码已生成并复制到剪贴板！", "📋");
-      } catch (e) {
+      const copyFallback = () => {
+        const ta = document.getElementById("sync-code-textarea");
+        ta.value = encoded;
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
         showToast("存档码已生成在下方文本框，请全选复制", "📋");
+        previewSyncCodeInput();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(encoded).then(
+          () => showToast("一键存档码已生成并复制到剪贴板！", "📋"),
+          () => copyFallback()
+        );
+      } else {
+        copyFallback();
       }
-      previewSyncCodeInput();
     }
 
     function previewSyncCodeInput() {
