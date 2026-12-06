@@ -383,8 +383,8 @@
               ▶️ 顺序连读本组
             </button>
 
-            <button onclick="toggleFlashViewMode()" id="btn-flash-view-toggle" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-              📇 单张卡片
+            <button onclick="toggleFlashViewMode()" id="btn-flash-view-toggle" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-[#1e3a8a] bg-[#1e3a8a] text-white transition shadow-sm">
+              🗂️ 两列视图
             </button>
 
             <button onclick="toggleFlashShuffle()" id="btn-flash-shuffle" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
@@ -1945,7 +1945,7 @@
 
     // 闪卡视图模式：仅内存变量，不写入 appState、不参与存档导出/导入，
     // 存档格式（STORAGE_KEY / ZSB700_ 存档码 / JSON 备份）完全不受影响。
-    let flashViewMode = "grid"; // "grid"（两列/单列默认）| "single"（一次一张卡片）
+    let flashViewMode = "single"; // v1.13：默认单张卡片 | "grid"（两列视图）| "single"（一次一张卡片）
     let flashSingleIndex = 0;
     let flashFilterSig = "";
     let flashShuffle = false; // 单张卡片：false 按顺序练，true 随机打乱练（同一组词）
@@ -1964,6 +1964,7 @@
       source: null
     };
     let currentAudioObj = null;
+    let currentAudioCacheKey = null; // 当前播放的 audio 是否来自预加载缓存（是则停时只暂停、不清 src）
 
     // 测验状态
     let quizState = {
@@ -2368,9 +2369,12 @@
       if (currentAudioObj) {
         try {
           currentAudioObj.pause();
-          currentAudioObj.removeAttribute("src");
+          // 预加载缓存里的音频不清 src（下次点直接复用）；现取的才清掉
+          if (!currentAudioCacheKey) currentAudioObj.removeAttribute("src");
+          else { try { currentAudioObj.currentTime = 0; } catch (e) {} }
         } catch (e) {}
         currentAudioObj = null;
+        currentAudioCacheKey = null;
       }
       if ("speechSynthesis" in window) {
         try {
@@ -2427,61 +2431,93 @@
         };
 
         // 有道词典在线真人发音（type=2 美音，type=1 英音），不设 crossOrigin 避免 CORS 拦截
-        const youdaoType = appState.accent === "UK" ? 1 : 2;
-        const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanText)}&type=${youdaoType}`;
+        const prefType = appState.accent === "UK" ? 1 : 2;
+        const altType = prefType === 1 ? 2 : 1;
+        const accentLabel = (t) => (t === 1 ? "英音" : "美音");
 
-        let settled = false;
-        const audio = new Audio();
-        audio.preload = "auto";
-        audio.src = url;
-        currentAudioObj = audio;
-        audio.playbackRate = isSlow ? 0.72 : 1.0;
-
-        // 2.5 秒熔断保护
-        const timeoutId = setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            try { audio.pause(); } catch (e) {}
-            fallbackLocalTTS();
-          }
-        }, 2500);
-
-        const markOnlineSuccess = () => {
-          clearTimeout(timeoutId);
-          updateEngineBadge(`🟢 有道真人在线发音 (${appState.accent === "UK" ? "英音" : "美音"})`, false);
+        // 播一支已就绪的 Audio（预加载命中，或刚在线加载完）
+        const playReadyAudio = (audio, type, cacheKey, onPlayError) => {
+          let settled = false;
+          currentAudioObj = audio;
+          currentAudioCacheKey = cacheKey || null;
+          audio.playbackRate = isSlow ? 0.72 : 1.0;
+          try { audio.currentTime = 0; } catch (e) {}
+          updateEngineBadge(`🟢 有道真人在线发音 (${accentLabel(type)})`, false);
+          audio.onended = () => { if (!settled) { settled = true; finish(); } };
+          audio.onerror = () => { if (!settled) { settled = true; onPlayError(); } };
+          const p = audio.play();
+          if (p && typeof p.catch === "function") p.catch(() => { if (!settled) { settled = true; onPlayError(); } });
         };
 
-        audio.oncanplaythrough = () => {
-          if (!settled) markOnlineSuccess();
-        };
-        audio.onplay = () => {
-          if (!settled) markOnlineSuccess();
-        };
-        audio.onended = () => {
-          if (!settled) {
-            settled = true;
+        // 在线取一支有道音频；出错时（仅出错，不含超时）试另一口音，之后才降级本地
+        const fetchYoudaoAudio = (type, isRetry) => {
+          let settled = false;
+          const audio = new Audio();
+          audio.preload = "auto";
+          audio.src = youdaoUrl(cleanText, type);
+          currentAudioObj = audio;
+          currentAudioCacheKey = null;
+          audio.playbackRate = isSlow ? 0.72 : 1.0;
+
+          // 2.5 秒熔断保护：超时直接降级本地，不重试另一口音（网慢时不要多等）
+          const timeoutId = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              try { audio.pause(); } catch (e) {}
+              fallbackLocalTTS();
+            }
+          }, 2500);
+
+          const markOnlineSuccess = () => {
             clearTimeout(timeoutId);
-            finish();
-          }
-        };
-        audio.onerror = () => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timeoutId);
-            fallbackLocalTTS();
-          }
-        };
+            const key = type + "|" + cleanText;
+            cacheAudioEntry(key, audio, type);
+            currentAudioCacheKey = key;
+            updateEngineBadge(`🟢 有道真人在线发音 (${accentLabel(type)})`, false);
+          };
 
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(() => {
+          audio.oncanplaythrough = () => { if (!settled) markOnlineSuccess(); };
+          audio.onplay = () => { if (!settled) markOnlineSuccess(); };
+          audio.onended = () => {
             if (!settled) {
               settled = true;
               clearTimeout(timeoutId);
-              fallbackLocalTTS();
+              finish();
             }
+          };
+          const onFatal = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timeoutId);
+              if (!isRetry) fetchYoudaoAudio(altType, true);
+              else fallbackLocalTTS();
+            }
+          };
+          audio.onerror = onFatal;
+
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(onFatal);
+          }
+        };
+
+        const cacheKey = prefType + "|" + cleanText;
+        const cached = audioPreloadCache.get(cacheKey);
+        if (cached && cached.status === "ready") {
+          // 预加载好的直接放，不再重新请求
+          playReadyAudio(cached.audio, cached.type, cacheKey, () => {
+            cached.status = "failed";
+            fetchYoudaoAudio(altType, true);
           });
+          return;
         }
+        if (cached && cached.status === "failed") {
+          // 预加载已确认这口音没有音频：不等 2.5 秒，直接试另一口音
+          fetchYoudaoAudio(altType, true);
+          return;
+        }
+        // 没预加载到（或还在加载中）：在线取，2.5 秒熔断
+        fetchYoudaoAudio(prefType, false);
       });
     }
 
@@ -2528,6 +2564,95 @@
       const item = CANONICAL_BY_ID.get(wordId) || VOCAB_DATA.find(w => w.id === wordId);
       if (!item || !item.phrase) return Promise.resolve();
       return speakPhraseSequence(parsePhraseSegments(item.phrase).map(it => it.en), isSlow, btnEl);
+    }
+
+    // =========================================================================
+    // v1.13：短语音频预加载——到卡片上就把单词和短语段的有道音频在后台取好，
+    // 点了直接放预加载好的，不再重新请求；失败的记下来，点了直接走下一步
+    // fallback，不用再等 2.5 秒。缓存键 = 口音 type + 清洗后的英文（和点读时
+    // 读的同一份文本）；仅内存，不进 appState、不参与存档导出/导入。
+    // =========================================================================
+    const audioPreloadCache = new Map(); // key -> { status: "pending"|"ready"|"failed", audio, type }
+    const AUDIO_CACHE_MAX = 60;
+
+    function youdaoUrl(text, type) {
+      return `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=${type}`;
+    }
+
+    function evictAudioCache(protectKey) {
+      while (audioPreloadCache.size > AUDIO_CACHE_MAX) {
+        let victim = null;
+        for (const k of audioPreloadCache.keys()) {
+          if (k !== protectKey && k !== currentAudioCacheKey) { victim = k; break; }
+        }
+        if (!victim) break;
+        const ev = audioPreloadCache.get(victim);
+        try { if (ev && ev.audio) ev.audio.removeAttribute("src"); } catch (e) {}
+        audioPreloadCache.delete(victim);
+      }
+    }
+
+    function cacheAudioEntry(key, audio, type) {
+      const old = audioPreloadCache.get(key);
+      if (old && old.status === "ready") return; // 已有能用的，不 churn
+      audioPreloadCache.set(key, { status: "ready", audio, type });
+      evictAudioCache(key);
+    }
+
+    function preloadYoudaoAudio(cleanText) {
+      const text = (cleanText || "").trim();
+      if (!text) return;
+      const type = appState.accent === "UK" ? 1 : 2;
+      const key = type + "|" + text;
+      if (audioPreloadCache.has(key)) return; // 已在缓存（pending/ready/failed 都不再重复取）
+      const audio = new Audio();
+      audio.preload = "auto";
+      const entry = { status: "pending", audio, type };
+      audioPreloadCache.set(key, entry);
+      evictAudioCache(key);
+      audio.oncanplaythrough = () => { entry.status = "ready"; };
+      audio.onerror = () => { entry.status = "failed"; };
+      // 8 秒还没结果就记失败，避免一直 pending（之后点了直接走 fallback/另一口音）
+      setTimeout(() => { if (entry.status === "pending") entry.status = "failed"; }, 8000);
+      audio.src = youdaoUrl(text, type);
+    }
+
+    function preloadCardAudio(item) {
+      if (!item) return;
+      if (item.word) preloadYoudaoAudio(item.word.trim());
+      if (item.phrase) {
+        parsePhraseSegments(item.phrase).forEach(seg => {
+          const clean = normalizePhraseForSpeech(seg.en);
+          if (clean) preloadYoudaoAudio(clean);
+        });
+      }
+    }
+
+    // 两列模式：只预加载当前看得见的卡（IntersectionObserver，滚动进来再取）
+    let flashPreloadObserver = null;
+    let flashPreloadList = [];
+    function observeFlashCardsForPreload(grid) {
+      if (!("IntersectionObserver" in window)) {
+        // 不支持时退化为只预加载前 4 张
+        Array.from(grid.children).slice(0, 4).forEach((el, i) => preloadCardAudio(flashPreloadList[i]));
+        return;
+      }
+      if (!flashPreloadObserver) {
+        flashPreloadObserver = new IntersectionObserver((entries) => {
+          entries.forEach(en => {
+            if (en.isIntersecting) {
+              const idx = Number(en.target.dataset.flashIdx || 0);
+              preloadCardAudio(flashPreloadList[idx]);
+              flashPreloadObserver.unobserve(en.target);
+            }
+          });
+        }, { rootMargin: "200px" });
+      }
+      flashPreloadObserver.disconnect();
+      Array.from(grid.children).forEach((el, i) => {
+        el.dataset.flashIdx = i;
+        flashPreloadObserver.observe(el);
+      });
     }
 
     function sleep(ms) {
@@ -3248,6 +3373,9 @@
         // 上一个/下一个移到卡片内部顶部的单词附近（buildWordCardElement 里按 singleNav 渲染），卡片下方不再另设导航条
         frag.appendChild(buildWordCardElement(list[flashSingleIndex], { disableBlind: false, isStubbornView: false, singleNav: { index: flashSingleIndex, total: list.length } }));
         grid.appendChild(frag);
+        // v1.13：预加载当前卡 + 下一张卡的单词和短语段音频
+        preloadCardAudio(list[flashSingleIndex]);
+        preloadCardAudio(list[flashSingleIndex + 1]);
         return;
       }
 
@@ -3257,6 +3385,9 @@
         frag.appendChild(buildWordCardElement(item, { disableBlind: false, isStubbornView: false }));
       });
       grid.appendChild(frag);
+      // v1.13：两列模式只预加载当前看得见的卡（滚动进来再取）
+      flashPreloadList = list;
+      observeFlashCardsForPreload(grid);
     }
 
     // =========================================================================
