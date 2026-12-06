@@ -451,6 +451,9 @@
               <optgroup label="📅 指定每日任务 (Day 1 ~ Day 26)">
                 <!-- JS 动态填充 -->
               </optgroup>
+              <optgroup id="quiz-wrong-day-optgroup" label="📕 每日错题 (Day 1 ~ Day 26)">
+                <!-- JS 动态填充：只列错题本里有词的天 -->
+              </optgroup>
             </select>
           </div>
         </div>
@@ -2939,6 +2942,7 @@
 
       if (tabId === "tab-plan") renderPlanGrid();
       if (tabId === "tab-flash") renderFlashCards();
+      if (tabId === "tab-quiz") populateDailyWrongQuizOptions();
       if (tabId === "tab-quiz" && quizState.questions.length === 0) startNewQuiz();
       if (tabId === "tab-stubborn") renderStubbornCards();
     }
@@ -3104,6 +3108,35 @@
       });
     }
 
+    // 测验题库下拉里的“每日错题”列表（v1.16）：只列错题本（主栏 stubbornIds，不含已攻克栏）里有词的天，
+    // 选项上标出词数；没有错题的天不显示，等有了错题再出现。错题本一变就刷新，某天清零就从列表里消失。
+    function populateDailyWrongQuizOptions() {
+      const select = document.getElementById("quiz-scope-select");
+      const group = document.getElementById("quiz-wrong-day-optgroup");
+      if (!select || !group) return;
+      const prevValue = select.value;
+      group.innerHTML = "";
+      const counts = {};
+      VOCAB_DATA.forEach(w => {
+        if (appState.stubbornIds.includes(w.id)) {
+          counts[w.day] = (counts[w.day] || 0) + 1;
+        }
+      });
+      PLAN_DAYS.forEach(p => {
+        const c = counts[p.day] || 0;
+        if (c === 0) return;
+        const opt = document.createElement("option");
+        opt.value = `DAYWRONG_${p.day}`;
+        opt.textContent = `Day ${p.day} · 错 ${c} 词`;
+        group.appendChild(opt);
+      });
+      // 之前选的那天还有错题就保持选中；那天清零了就退回顽固生词本
+      if (prevValue.startsWith("DAYWRONG_")) {
+        const stillExists = Array.from(group.options).some(o => o.value === prevValue);
+        select.value = stillExists ? prevValue : "STUBBORN";
+      }
+    }
+
     function onFlashFilterChange() {
       const val = document.getElementById("flash-day-select").value;
       const toQuizBtn = document.getElementById("btn-flash-to-quiz");
@@ -3187,6 +3220,7 @@
       if (!silent) {
         showToast(`已加入顽固生词本（累计错 ${appState.wrongCounts[wordId]} 次）`, "📕", 2000);
       }
+      populateDailyWrongQuizOptions();
       if (currentTab === "tab-flash") renderFlashCards();
       if (currentTab === "tab-stubborn") renderStubbornCards();
     }
@@ -3201,6 +3235,7 @@
       }
       saveState();
       showToast("恭喜彻底攻克！已从错题本移除并标为「已掌握」", "🎉", 2400);
+      populateDailyWrongQuizOptions();
       if (currentTab === "tab-stubborn") renderStubbornCards();
       if (currentTab === "tab-flash") renderFlashCards();
     }
@@ -3650,6 +3685,10 @@
         pool = VOCAB_DATA.filter(w => appState.stubbornIds.includes(w.id));
       } else if (scope === "HIGH_RISK") {
         pool = VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
+      } else if (scope.startsWith("DAYWRONG_")) {
+        // v1.16：每日错题——只测那天错题本里的词，有几个测几个，不足 10 题不补别的词
+        const d = Number(scope.replace("DAYWRONG_", ""));
+        pool = VOCAB_DATA.filter(w => w.day === d && appState.stubbornIds.includes(w.id));
       } else if (scope.startsWith("DAY_")) {
         const d = Number(scope.replace("DAY_", ""));
         pool = VOCAB_DATA.filter(w => w.day === d);
@@ -3674,7 +3713,16 @@
       }
 
       const selectedWords = scope === "ALL" ? pool : shuffleArray(pool);
-      const questions = selectedWords.map(target => {
+      startQuizFromWords(selectedWords);
+    }
+
+    // 按给定词表开一轮测验（startNewQuiz 和“再测本轮错题”共用）
+    function startQuizFromWords(words) {
+      if (quizState.timerId) {
+        clearInterval(quizState.timerId);
+        quizState.timerId = null;
+      }
+      const questions = words.map(target => {
         const distractors = pickSmartDistractors(target);
         const options = shuffleArray([target, ...distractors]);
         return { target, options };
@@ -3694,6 +3742,13 @@
       };
 
       renderQuizQuestion();
+    }
+
+    // v1.16：报告页“再测本轮错题”——只测本轮答错的词，有几个测几个
+    function retakeRoundWrongWords() {
+      const wrongWords = VOCAB_DATA.filter(w => quizState.roundWrongIds.includes(w.id));
+      if (wrongWords.length === 0) return;
+      startQuizFromWords(shuffleArray(wrongWords));
     }
 
     function startQuestionTimer() {
@@ -3934,6 +3989,10 @@
             <button onclick="startNewQuiz()" class="px-6 py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm sm:text-base font-extrabold shadow-md transition">
               🔄 再测一轮
             </button>
+            ${quizState.roundWrongIds.length > 0 ? `
+            <button onclick="retakeRoundWrongWords()" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-extrabold shadow-md transition">
+              🔁 再测本轮错题 (${quizState.roundWrongIds.length})
+            </button>` : ""}
             <button onclick="switchTab('tab-stubborn')" class="px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm sm:text-base font-extrabold shadow-md transition">
               📕 去顽固生词本攻克错题 (${appState.stubbornIds.length})
             </button>
@@ -4296,6 +4355,7 @@
       renderPlanGrid();
       renderFlashCards();
       renderStubbornCards();
+      populateDailyWrongQuizOptions();
 
       const s = parsed.summary;
       closeBackupModal();
@@ -4342,6 +4402,7 @@
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
       populateDaySelectors();
+      populateDailyWrongQuizOptions();
       updateAccentUI();
       updateQuizSecondsUI();
       updateBatchReadModeUI();
