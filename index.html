@@ -3524,16 +3524,89 @@
       return copy;
     }
 
-    // 测验干扰项“聪明随机”：优先同天 / 同词性 / 形近义近，每轮重抽；中文首义撞车的直接排除
+    // 测验干扰项“聪明随机”：优先同天且形近 / 同天 / 全库形近 / 同词性 / 形近义近，每轮重抽；
+    // 意思完全相同的词（首义相同，或全套中文释义相同）绝不做选项；意思相近的可以做选项
     function firstMeaningSeg(m) {
       return (m || "").split(/[,，；;、]/)[0].replace(/\([^)]*\)/g, "").replace(/（[^）]*）/g, "").trim();
     }
 
+    // 全套中文释义（去括号、去空格）——顺序不同也算同一套
+    function meaningSegSet(m) {
+      return new Set((m || "").split(/[,，；;、]/).map(s => s.replace(/\([^)]*\)/g, "").replace(/（[^）]*）/g, "").trim()).filter(Boolean));
+    }
+
+    function isSameMeaning(a, b) {
+      if (firstMeaningSeg(a) === firstMeaningSeg(b)) return true;
+      const sa = meaningSegSet(a), sb = meaningSegSet(b);
+      if (sa.size === 0 || sa.size !== sb.size) return false;
+      for (const s of sa) if (!sb.has(s)) return false;
+      return true;
+    }
+
+    // 编辑距离（Levenshtein）
+    function editDistance(a, b) {
+      const m = a.length, n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        for (let j = 1; j <= n; j++) {
+          cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+        prev = cur;
+      }
+      return prev[n];
+    }
+
+    // 最长公共子串长度
+    function longestCommonSubstr(a, b) {
+      let best = 0;
+      for (let i = 0; i < a.length; i++) {
+        for (let j = 0; j < b.length; j++) {
+          let k = 0;
+          while (i + k < a.length && j + k < b.length && a[i + k] === b[j + k]) k++;
+          if (k > best) best = k;
+        }
+      }
+      return best;
+    }
+
+    // 共享字母数（按字母计数取交集）
+    function commonLetterCount(a, b) {
+      const ca = {}, cb = {};
+      for (const c of a) ca[c] = (ca[c] || 0) + 1;
+      for (const c of b) cb[c] = (cb[c] || 0) + 1;
+      let s = 0;
+      for (const c in ca) if (cb[c]) s += Math.min(ca[c], cb[c]);
+      return s;
+    }
+
+    // 强字形相近：编辑距离 ≤2，或共享 ≥4 个字母的子串，或短词的字母全在长词里
+    // （如 abroad/board/aboard/broad 共用同一套字母）——这类最容易混淆，优先做选项
+    function isFormSimilarStrong(a, b) {
+      const x = String(a || "").toLowerCase(), y = String(b || "").toLowerCase();
+      if (!x || !y || x === y) return false;
+      if (editDistance(x, y) <= 2) return true;
+      if (longestCommonSubstr(x, y) >= 4) return true;
+      const minLen = Math.min(x.length, y.length);
+      if (minLen >= 4 && commonLetterCount(x, y) >= minLen) return true;
+      return false;
+    }
+
+    // 字形相近：强相近，或首字母相同且长度差 ≤1 且大半字母相同
+    function isFormSimilar(a, b) {
+      if (isFormSimilarStrong(a, b)) return true;
+      const x = String(a || "").toLowerCase(), y = String(b || "").toLowerCase();
+      if (!x || !y || x === y) return false;
+      const minLen = Math.min(x.length, y.length);
+      return x[0] === y[0] && Math.abs(x.length - y.length) <= 1 && commonLetterCount(x, y) >= Math.ceil(minLen * 2 / 3);
+    }
+
     function pickSmartDistractors(target) {
-      const targetFirst = firstMeaningSeg(target.meaning);
       const seen = new Set([target.id]);
       const pool = [];
-      const isBad = w => seen.has(w.id) || firstMeaningSeg(w.meaning) === targetFirst;
+      const isBad = w => seen.has(w.id) || isSameMeaning(w.meaning, target.meaning);
       const addFrom = list => {
         for (const w of shuffleArray(list)) {
           if (pool.length >= 3) break;
@@ -3542,15 +3615,25 @@
           pool.push(w);
         }
       };
-      // 1. 同一天的词（一起学的最容易混淆）
-      addFrom(VOCAB_DATA.filter(w => w.day === target.day));
-      // 2. related_words 里的词 + 同首字母同词性的词（形近 / 义近）
+      const isSimilar = w => isFormSimilar(w.word, target.word);
+      const isStrongSimilar = w => isFormSimilarStrong(w.word, target.word);
       const relatedSet = new Set((target.related_words || []).map(r => r.word.toLowerCase()));
-      addFrom(VOCAB_DATA.filter(w => relatedSet.has(w.word.toLowerCase()) || (w.word[0].toLowerCase() === target.word[0].toLowerCase() && w.pos === target.pos)));
-      // 3. 同词性的词
-      addFrom(VOCAB_DATA.filter(w => w.pos === target.pos));
-      // 4. 全库补齐
-      addFrom(VOCAB_DATA);
+      // 1. 同一天且强字形相近的词（一起学、长得最像，最容易混淆）
+      addFrom(VOCAB_DATA.filter(w => w.day === target.day && isStrongSimilar(w)));
+      // 2. 同一天且字形相近的词（池子满了就不再往下算，避免全库比对）
+      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => w.day === target.day && isSimilar(w)));
+      // 3. 同一天的其他词
+      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => w.day === target.day));
+      // 4. 全库强字形相近的词
+      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => isStrongSimilar(w)));
+      // 5. 全库字形相近的词
+      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => isSimilar(w)));
+      // 6. related_words 里的词 + 同首字母同词性的词（形近 / 义近）
+      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => relatedSet.has(w.word.toLowerCase()) || (w.word[0].toLowerCase() === target.word[0].toLowerCase() && w.pos === target.pos)));
+      // 7. 同词性的词
+      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => w.pos === target.pos));
+      // 8. 全库补齐
+      if (pool.length < 3) addFrom(VOCAB_DATA);
       return pool.slice(0, 3);
     }
 
@@ -3694,7 +3777,7 @@
           ${isPreStart ? `<div class="relative"><div style="filter: blur(12px); pointer-events: none; user-select: none;" aria-hidden="true">` : ""}
           <div class="text-center py-4 space-y-2 bg-slate-50/80 rounded-3xl border border-slate-200/80 px-4">
             <div class="flex items-center justify-center gap-2">
-              <span class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
+              <span id="quiz-num-badge" style="filter: blur(6px);" class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
               ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
             </div>
             <div class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight pt-1">${target.word}</div>
@@ -3731,6 +3814,10 @@
     function handleQuizAnswer(selectedId) {
       if (quizState.answered) return;
       quizState.answered = true;
+
+      // 答完才显示序号：去掉序号徽章的模糊
+      const numBadge = document.getElementById("quiz-num-badge");
+      if (numBadge) numBadge.style.filter = "none";
 
       if (quizState.timerId) {
         clearInterval(quizState.timerId);
