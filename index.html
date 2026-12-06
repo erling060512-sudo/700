@@ -3016,6 +3016,21 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    // v1.20：日卡上“测验本日错题”竖按钮——只测那天错题本里的词，走已有的 DAYWRONG_N 开题逻辑；
+    // 那天没有错题时给个提示，不开空测验
+    function quizDayWrongWords(day) {
+      const wrongWords = VOCAB_DATA.filter(w => w.day === day && appState.stubbornIds.includes(w.id));
+      if (wrongWords.length === 0) {
+        showToast("本日暂无错题", "📕", 2000);
+        return;
+      }
+      const scopeSelect = document.getElementById("quiz-scope-select");
+      scopeSelect.value = `DAYWRONG_${day}`;
+      switchTab("tab-quiz");
+      startNewQuiz();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     function renderPlanGrid() {
       const grid = document.getElementById("plan-grid");
       grid.innerHTML = "";
@@ -3031,6 +3046,7 @@
 
         const dayWords = VOCAB_DATA.filter(w => w.day === item.day);
         const dayMastered = dayWords.filter(w => appState.masteredIds.includes(w.id)).length;
+        const dayWrongCount = dayWords.filter(w => appState.stubbornIds.includes(w.id)).length;
 
         const card = document.createElement("div");
         card.className = `rounded-3xl p-5 border-2 transition flex flex-col justify-between space-y-4 ${
@@ -3060,19 +3076,27 @@
           </div>
 
           <div class="space-y-3 pt-2 border-t border-slate-100">
-            <div class="space-y-1.5">
-              <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t0 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
-                <input type="checkbox" ${t0 ? "checked" : ""} onchange="toggleDayTask(${item.day}, 0)" class="w-4 h-4 accent-[#1e3a8a] rounded cursor-pointer" />
-                <span>🌅 早：读一遍，测一遍</span>
-              </label>
-              <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t1 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
-                <input type="checkbox" ${t1 ? "checked" : ""} onchange="toggleDayTask(${item.day}, 1)" class="w-4 h-4 accent-[#1e3a8a] rounded cursor-pointer" />
-                <span>💻 中：读一遍，测一遍</span>
-              </label>
-              <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t2 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
-                <input type="checkbox" ${t2 ? "checked" : ""} onchange="toggleDayTask(${item.day}, 2)" class="w-4 h-4 accent-[#1e3a8a] rounded cursor-pointer" />
-                <span>🌙 晚：读一遍，测一遍</span>
-              </label>
+            <div class="flex items-stretch gap-2">
+              <div class="space-y-1.5 flex-1 min-w-0">
+                <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t0 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
+                  <input type="checkbox" ${t0 ? "checked" : ""} onchange="toggleDayTask(${item.day}, 0)" class="w-4 h-4 accent-[#1e3a8a] rounded cursor-pointer" />
+                  <span>🌅 早：读一遍，测一遍</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t1 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
+                  <input type="checkbox" ${t1 ? "checked" : ""} onchange="toggleDayTask(${item.day}, 1)" class="w-4 h-4 accent-[#1e3a8a] rounded cursor-pointer" />
+                  <span>💻 中：读一遍，测一遍</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t2 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
+                  <input type="checkbox" ${t2 ? "checked" : ""} onchange="toggleDayTask(${item.day}, 2)" class="w-4 h-4 accent-[#1e3a8a] rounded cursor-pointer" />
+                  <span>🌙 晚：读一遍，测一遍</span>
+                </label>
+              </div>
+              <div class="flex flex-col items-center shrink-0 w-11">
+                <button onclick="quizDayWrongWords(${item.day})" title="测验本日错题" class="flex-1 w-full rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 transition flex items-center justify-center py-2">
+                  <span style="writing-mode: vertical-rl;" class="text-xs sm:text-sm font-extrabold tracking-wide">测验本日错题</span>
+                </button>
+                <span id="plan-wrong-count-${item.day}" class="mt-1 text-[11px] leading-none font-extrabold ${dayWrongCount > 0 ? "text-rose-600" : "text-slate-400"}">${dayWrongCount > 0 ? dayWrongCount + "词" : "暂无"}</span>
+              </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2 pt-1">
@@ -3173,6 +3197,19 @@
       }
     }
 
+    // v1.20：日卡上“测验本日错题”竖按钮下方的错题数——错题本一变就刷新，
+    // 跟每日错题分组的刷新点对齐（初始化、加/移出错题本、导入后）。
+    function updatePlanWrongCounts() {
+      PLAN_DAYS.forEach(p => {
+        const el = document.getElementById(`plan-wrong-count-${p.day}`);
+        if (!el) return;
+        const c = VOCAB_DATA.filter(w => w.day === p.day && appState.stubbornIds.includes(w.id)).length;
+        el.textContent = c > 0 ? `${c}词` : "暂无";
+        el.classList.toggle("text-rose-600", c > 0);
+        el.classList.toggle("text-slate-400", c === 0);
+      });
+    }
+
     function onFlashFilterChange() {
       const val = document.getElementById("flash-day-select").value;
       const toQuizBtn = document.getElementById("btn-flash-to-quiz");
@@ -3262,6 +3299,7 @@
       }
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
+      updatePlanWrongCounts();
       if (currentTab === "tab-flash") renderFlashCards();
       if (currentTab === "tab-stubborn") renderStubbornCards();
     }
@@ -3278,6 +3316,7 @@
       showToast("恭喜彻底攻克！已从错题本移除并标为「已掌握」", "🎉", 2400);
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
+      updatePlanWrongCounts();
       if (currentTab === "tab-stubborn") renderStubbornCards();
       if (currentTab === "tab-flash") renderFlashCards();
     }
@@ -4399,6 +4438,7 @@
       renderStubbornCards();
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
+      updatePlanWrongCounts();
 
       const s = parsed.summary;
       closeBackupModal();
@@ -4447,6 +4487,7 @@
       populateDaySelectors();
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
+      updatePlanWrongCounts();
       updateAccentUI();
       updateQuizSecondsUI();
       updateBatchReadModeUI();
