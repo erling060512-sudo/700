@@ -538,6 +538,9 @@
             <button onclick="setStubbornSort('alpha')" id="sort-sb-alpha" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               🔤 按字母表 A→Z
             </button>
+            <button onclick="toggleStubbornShuffle()" id="btn-stubborn-shuffle" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+              🔀 随机打乱
+            </button>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
@@ -1986,6 +1989,8 @@
     let flashShuffle = false; // 单张卡片：false 按顺序练，true 随机打乱练（同一组词）
     let flashShuffleIds = [];
     let stubbornSort = "wrong";
+    let stubbornShuffle = false; // 错题本随机打乱（v1.27）：仅内存变量；true 按洗牌后的顺序显示和连读
+    let stubbornShuffleIds = [];
     let stubbornViewMode = "grid"; // 错题本视图：仅内存变量；"grid"（两列默认）| "single"（一次一张卡片）
     let stubbornSingleIndex = 0;
     let stubbornSubTab = "main"; // 错题本子栏（v1.12）：仅内存；"main"（还在错题本里的词）| "mastered"（错过、已标记掌握的词）
@@ -2893,6 +2898,21 @@
           barPhrase.classList.add("hidden");
         }
 
+        // v1.26：单张卡片模式下，读到哪个词就把卡切到那个词（两列模式所有卡都在 DOM 里，高亮+滚动就够了；单张只渲染一张，不切就永远停在原地）
+        // v1.27：连读列表就是当前显示的顺序（打乱开了，传进来的已经是洗牌后的列表），直接按位置切
+        if (source === "flash" && flashViewMode === "single") {
+          if (flashSingleIndex !== i) {
+            flashSingleIndex = i;
+            renderFlashCards();
+          }
+        } else if (source === "stubborn" && stubbornViewMode === "single") {
+          // 连读列表就是当前显示的顺序（当前子栏，按错次/字母/打乱排）
+          if (stubbornSingleIndex !== i) {
+            stubbornSingleIndex = i;
+            renderStubbornCards();
+          }
+        }
+
         document.querySelectorAll(".card-active-reading").forEach(el => el.classList.remove("card-active-reading"));
         const cardEl = document.getElementById(`word-card-${item.id}`);
         if (cardEl) {
@@ -3334,7 +3354,8 @@
       if (batchController.active && batchController.source === "flash") {
         stopBatchSequence();
       } else {
-        runBatchSequence(getFilteredFlashWords(), "flash");
+        // v1.27：连读按当前显示的顺序读——打乱开了就是洗牌后的顺序，没开就是原来的顺序
+        runBatchSequence(applyFlashShuffle(getFilteredFlashWords()), "flash");
       }
     }
 
@@ -3590,6 +3611,16 @@
       }
     }
 
+    // v1.27：打乱开了就按洗牌后的顺序，否则原样返回（渲染和连读共用这一份顺序）
+    function applyFlashShuffle(list) {
+      if (flashShuffle && flashShuffleIds.length === list.length) {
+        const byId = new Map(list.map(w => [w.id, w]));
+        const shuffled = flashShuffleIds.map(id => byId.get(id)).filter(Boolean);
+        if (shuffled.length === list.length) return shuffled;
+      }
+      return list;
+    }
+
     function renderFlashCards() {
       let list = getFilteredFlashWords();
       document.getElementById("flash-count").textContent = list.length;
@@ -3621,11 +3652,7 @@
       if (flashSingleIndex > list.length - 1) flashSingleIndex = list.length - 1;
       if (flashSingleIndex < 0) flashSingleIndex = 0;
       // 随机打乱模式：按洗牌后的顺序显示，词还是同一组、词数不变
-      if (flashShuffle && flashShuffleIds.length === list.length) {
-        const byId = new Map(list.map(w => [w.id, w]));
-        const shuffled = flashShuffleIds.map(id => byId.get(id)).filter(Boolean);
-        if (shuffled.length === list.length) list = shuffled;
-      }
+      list = applyFlashShuffle(list);
 
       if (flashViewMode === "single") {
         grid.className = "grid grid-cols-1 gap-5 max-w-2xl mx-auto";
@@ -4169,6 +4196,9 @@
     function setStubbornSort(sortMode) {
       stubbornSort = sortMode;
       stubbornSingleIndex = 0; // 排序变化回到第一张
+      stubbornShuffle = false; // 换排序时把打乱关掉（照闪卡换组时把打乱关掉的做法）
+      stubbornShuffleIds = [];
+      updateStubbornShuffleUI();
       const wBtn = document.getElementById("sort-sb-wrong");
       const aBtn = document.getElementById("sort-sb-alpha");
       if (sortMode === "wrong") {
@@ -4204,14 +4234,27 @@
       return list;
     }
 
+    // v1.27：打乱开了就按洗牌后的顺序，否则原样返回（显示和连读共用这一份顺序）
+    function applyStubbornShuffle(list) {
+      if (stubbornShuffle && stubbornShuffleIds.length === list.length) {
+        const byId = new Map(list.map(w => [w.id, w]));
+        const shuffled = stubbornShuffleIds.map(id => byId.get(id)).filter(Boolean);
+        if (shuffled.length === list.length) return shuffled;
+      }
+      return list;
+    }
+
     // 当前子栏里显示的词（单张翻页、连读都按这个来）
     function getCurrentStubbornList() {
-      return stubbornSubTab === "mastered" ? getSortedMasteredWrongWords() : getSortedStubbornWords();
+      return applyStubbornShuffle(stubbornSubTab === "mastered" ? getSortedMasteredWrongWords() : getSortedStubbornWords());
     }
 
     function setStubbornSubTab(tab) {
       stubbornSubTab = tab;
       stubbornSingleIndex = 0; // 换栏回到第一张
+      stubbornShuffle = false; // 换栏时把打乱关掉
+      stubbornShuffleIds = [];
+      updateStubbornShuffleUI();
       updateStubbornSubTabUI();
       renderStubbornCards();
     }
@@ -4240,7 +4283,7 @@
     }
 
     // 错题本视图切换（v1.11）：照闪卡那样，两列网格 ↔ 单张卡片；单张模式卡片内部顶部有上一个/下一个。
-    // 只用内存里的序号状态，不写入 appState；不加随机打乱（错题本按错次/字母排）。
+    // 只用内存里的序号状态，不写入 appState；随机打乱是 v1.27 加的（toggleStubbornShuffle），跟闪卡同一套做法。
     function toggleStubbornViewMode() {
       stubbornViewMode = stubbornViewMode === "grid" ? "single" : "grid";
       stubbornSingleIndex = 0;
@@ -4256,6 +4299,31 @@
         btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#1e3a8a] bg-[#1e3a8a] text-white transition shadow-sm";
       } else {
         btn.textContent = "📇 单张卡片";
+        btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition";
+      }
+    }
+
+    // 错题本随机打乱（v1.27）：照闪卡那套；打乱开了，显示和连读都按洗牌后的顺序
+    function toggleStubbornShuffle() {
+      if (!stubbornShuffle) {
+        stubbornShuffleIds = shuffleArray(getCurrentStubbornList().map(w => w.id));
+      } else {
+        stubbornShuffleIds = [];
+      }
+      stubbornShuffle = !stubbornShuffle;
+      stubbornSingleIndex = 0;
+      updateStubbornShuffleUI();
+      renderStubbornCards();
+    }
+
+    function updateStubbornShuffleUI() {
+      const btn = document.getElementById("btn-stubborn-shuffle");
+      if (!btn) return;
+      if (stubbornShuffle) {
+        btn.textContent = "🔢 顺序练习";
+        btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-rose-600 bg-rose-600 text-white transition shadow-sm";
+      } else {
+        btn.textContent = "🔀 随机打乱";
         btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition";
       }
     }
@@ -4278,7 +4346,8 @@
     function renderStubbornCards() {
       const mainList = getSortedStubbornWords();
       const masteredList = getSortedMasteredWrongWords();
-      const list = stubbornSubTab === "mastered" ? masteredList : mainList;
+      // v1.27：打乱开了，显示的列表按洗牌后的顺序（两列和单张都一样；连读也按这个顺序）
+      const list = applyStubbornShuffle(stubbornSubTab === "mastered" ? masteredList : mainList);
 
       // 子栏按钮上的词数
       document.getElementById("sb-subtab-main-count").textContent = mainList.length;
