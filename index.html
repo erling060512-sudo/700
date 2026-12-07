@@ -3,8 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>专升本700词 · 网课配套背单词系统（零基础26天通关版）</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // v1.40：深色模式——先按本地选择或系统偏好给 html 加 dark 类，避免先闪一下浅色
+    (function () {
+      try {
+        var saved = localStorage.getItem("zsb700_theme");
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (dark) document.documentElement.classList.add("dark");
+      } catch (e) {}
+    })();
+  </script>
   <style>
     body {
       background-color: #f8fafc;
@@ -14,6 +25,34 @@
       line-height: 1.65;
       -webkit-tap-highlight-color: transparent;
     }
+
+    /* v1.40：深色模式——跟随系统（prefers-color-scheme），电脑和手机都生效；顶栏的 🌙/☀️ 按钮可手动切换，记在本地。html.dark 的规则优先级高于 Tailwind 的同名工具类，所以不用 !important；只改中性底色/文字/边框，彩色按钮和徽章不动 */
+    html.dark body {
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+    html.dark .bg-white { background-color: #1e293b; }
+    html.dark .bg-slate-50 { background-color: #0f172a; }
+    html.dark .bg-slate-100 { background-color: #1e293b; }
+    html.dark .bg-slate-200 { background-color: #334155; }
+    html.dark .bg-blue-50 { background-color: #172554; }
+    html.dark .bg-amber-50 { background-color: #451a03; }
+    html.dark .bg-emerald-50 { background-color: #022c22; }
+    html.dark .bg-rose-50 { background-color: #4c0519; }
+    html.dark .text-slate-900,
+    html.dark .text-slate-800,
+    html.dark .text-slate-700 { color: #f1f5f9; }
+    html.dark .text-slate-600,
+    html.dark .text-slate-500 { color: #cbd5e1; }
+    html.dark .text-slate-400 { color: #94a3b8; }
+    html.dark .border-slate-200,
+    html.dark .border-slate-300 { border-color: #334155; }
+    html.dark .hover\:bg-slate-50:hover { background-color: #0f172a; }
+    html.dark .hover\:bg-slate-100:hover { background-color: #1e293b; }
+    html.dark .hover\:text-slate-900:hover { color: #f1f5f9; }
+    html.dark input,
+    html.dark select,
+    html.dark textarea { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
 
     /* 顶部智能防遮挡收起动画 */
     #main-header {
@@ -153,6 +192,11 @@
 
             <button onclick="openBackupModal()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition">
               <span>💾 备份/导入</span>
+            </button>
+
+            <!-- v1.40：深色模式手动切换（跟随系统是默认，点了就记在本地） -->
+            <button onclick="toggleTheme()" id="btn-theme-toggle" title="切换深色/浅色模式" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition">
+              🌙 深色
             </button>
 
             <button onclick="setHeaderCollapsed(true)" class="hidden lg:flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 hover:text-white text-xs font-bold border border-white/15 items-center gap-1 transition">
@@ -3155,6 +3199,29 @@
     // =========================================================================
     // 10. 标签页导航与全局仪表盘刷新
     // =========================================================================
+    // v1.40：深色模式——默认跟随系统（prefers-color-scheme），手动切换记在本地 zsb700_theme（dark/light），不进学习进度存档
+    function applyTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem("zsb700_theme"); } catch (e) {}
+      const dark = saved ? saved === "dark" : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", dark);
+      const btn = document.getElementById("btn-theme-toggle");
+      if (btn) btn.textContent = dark ? "☀️ 浅色" : "🌙 深色";
+    }
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains("dark");
+      try { localStorage.setItem("zsb700_theme", isDark ? "light" : "dark"); } catch (e) {}
+      applyTheme();
+    }
+    // 系统深色偏好变了、且用户没手动选过，就跟着变
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        let saved = null;
+        try { saved = localStorage.getItem("zsb700_theme"); } catch (e) {}
+        if (!saved) applyTheme();
+      });
+    }
+
     // v1.35：页面里点按钮跳转到另一个模块时（比如打卡计划里点“背诵本日单词”跳到闪卡、点“测验本日单词”跳到测验、错题本里点“错题本反应测验”跳到测验），直接收起顶栏（跟点了“收起顶栏”一样），之后上下滑动也不再把顶栏带出来，只有点了“展开菜单”它才会回来。自己点顶栏的页签切换不走这里（顶栏页签还是直接 switchTab），没点收起顶栏时保留上下滑动显示/隐藏，点了收起顶栏后还是只有点“展开菜单”才回来。
     function jumpToTab(tabId) {
       setHeaderCollapsed(true);
@@ -4841,6 +4908,7 @@
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
+      applyTheme(); // v1.40：按系统/本地选择应用深色模式，并刷新切换按钮文字
       populateDaySelectors();
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
