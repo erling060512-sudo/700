@@ -4269,6 +4269,8 @@
     function nextQuizQuestion() {
       quizState.index++;
       renderQuizQuestion();
+      // v1.33：点了“下一题”后，把新题目的卡片顶端平滑滚回屏幕最顶端（卡片顶端对齐屏幕顶端），不用自己往回滚，直接安心作答
+      document.getElementById("quiz-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function renderQuizSummary() {
