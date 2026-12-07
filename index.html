@@ -2968,6 +2968,9 @@
       stopBatchSequence();
       batchController = { active: true, paused: false, abort: false, source };
 
+      // v1.36：连读时提前预加载后续单词的语音——开始先预热前 4 个卡片的语音，卡片弹出来时语音已经就绪、不用等现取；慢速只加长词间停顿，单词发音一直是正常语速
+      for (let k = 0; k < Math.min(4, list.length); k++) preloadCardAudio(list[k]);
+
       const bar = document.getElementById("batch-floating-bar");
       const barMode = document.getElementById("batch-bar-mode");
       const barProg = document.getElementById("batch-bar-progress");
@@ -3020,6 +3023,9 @@
           cardEl.classList.add("card-active-reading");
           cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
+
+        // v1.36：保持 4 个领先——读第 i 个时，把第 i+4 个的语音也预热上，当前词读着、停顿着，后面的语音就在后台取好了
+        preloadCardAudio(list[i + 4]);
 
         await speakText(item.word, false);
         if (batchController.abort) break;
