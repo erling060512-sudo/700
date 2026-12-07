@@ -3291,9 +3291,11 @@
     }
 
     // v1.35：页面里点按钮跳转到另一个模块时（比如打卡计划里点“背诵本日单词”跳到闪卡、点“测验本日单词”跳到测验、错题本里点“错题本反应测验”跳到测验），直接收起顶栏（跟点了“收起顶栏”一样），之后上下滑动也不再把顶栏带出来，只有点了“展开菜单”它才会回来。自己点顶栏的页签切换不走这里（顶栏页签还是直接 switchTab），没点收起顶栏时保留上下滑动显示/隐藏，点了收起顶栏后还是只有点“展开菜单”才回来。
+    // v1.43：跳转直接落在目标模块顶部——之前跳过去是平滑滚到顶，二里滑得深时要从最底下一路滑到最上面（跟空间原来一样的问题）；现在切页签后立刻回到顶（不带平滑滚动），第一帧就稳稳落在目标顶部，只剩面板本身的淡入，跟空间一致。
     function jumpToTab(tabId) {
       setHeaderCollapsed(true);
       switchTab(tabId);
+      window.scrollTo(0, 0);
     }
 
     function switchTab(tabId) {
@@ -3389,7 +3391,6 @@
       document.getElementById("flash-search-input").value = "";
       onFlashFilterChange();
       jumpToTab("tab-flash");
-      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function openDayInQuiz(day) {
@@ -3397,7 +3398,6 @@
       scopeSelect.value = `DAY_${day}`;
       jumpToTab("tab-quiz");
       startNewQuiz();
-      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     // v1.20：日卡上“测验本日错题”竖按钮——只测那天错题本里的词，走已有的 DAYWRONG_N 开题逻辑；
@@ -3419,7 +3419,6 @@
       const hadQuestions = quizState.questions.length > 0;
       jumpToTab("tab-quiz");
       if (hadQuestions) startNewQuiz();
-      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function renderPlanGrid() {
