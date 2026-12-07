@@ -26,29 +26,50 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* v1.40：深色模式——跟随系统（prefers-color-scheme），电脑和手机都生效；顶栏的 🌙/☀️ 按钮可手动切换，记在本地。html.dark 的规则优先级高于 Tailwind 的同名工具类，所以不用 !important；只改中性底色/文字/边框，彩色按钮和徽章不动 */
+    /* v1.41：深色模式重做——按人眼在深色下的视觉效果重新设计。v1.40 只改了一部分，深蓝字（#1e3a8a）在深色底上看不清、浅色卡片（bg-amber-100 / bg-blue-100 等）还是亮的，都改掉。只改中性与蓝/琥珀/绿/红的浅底色、深色文字、深蓝按钮与边框；彩色按钮（白字）和徽章的底色不动 */
     html.dark body {
       background-color: #0f172a;
       color: #e2e8f0;
     }
+    /* 底色：白卡/浅灰 → 深 slate；浅色 pastel → 深 tint（不再刺眼） */
     html.dark .bg-white { background-color: #1e293b; }
     html.dark .bg-slate-50 { background-color: #0f172a; }
     html.dark .bg-slate-100 { background-color: #1e293b; }
     html.dark .bg-slate-200 { background-color: #334155; }
     html.dark .bg-blue-50 { background-color: #172554; }
+    html.dark .bg-blue-100 { background-color: #172554; }
     html.dark .bg-amber-50 { background-color: #451a03; }
+    html.dark .bg-amber-100 { background-color: #451a03; }
     html.dark .bg-emerald-50 { background-color: #022c22; }
+    html.dark .bg-emerald-100 { background-color: #022c22; }
     html.dark .bg-rose-50 { background-color: #4c0519; }
+    html.dark .bg-rose-100 { background-color: #4c0519; }
+    /* 深蓝按钮/边框：太暗、跟底色糊在一起 → 提亮成亮蓝 */
+    html.dark .bg-\[\#1e3a8a\] { background-color: #2563eb; }
+    html.dark .bg-blue-900 { background-color: #1e40af; }
+    html.dark .hover\:bg-blue-900:hover { background-color: #2563eb; }
+    html.dark .border-\[\#1e3a8a\] { border-color: #60a5fa; }
+    /* 文字：深蓝字、深琥珀字、深绿字在深色底上看不清 → 换成浅色 */
+    html.dark .text-\[\#1e3a8a\] { color: #93c5fd; }
     html.dark .text-slate-900,
     html.dark .text-slate-800,
     html.dark .text-slate-700 { color: #f1f5f9; }
     html.dark .text-slate-600,
     html.dark .text-slate-500 { color: #cbd5e1; }
     html.dark .text-slate-400 { color: #94a3b8; }
+    html.dark .text-amber-900,
+    html.dark .text-amber-800 { color: #fcd34d; }
+    html.dark .text-emerald-800 { color: #6ee7b7; }
+    /* 边框：浅色边框太亮 → 换深色 */
     html.dark .border-slate-200,
     html.dark .border-slate-300 { border-color: #334155; }
+    html.dark .border-blue-200 { border-color: #1e40af; }
+    html.dark .border-amber-300 { border-color: #92400e; }
+    /* 悬停：浅色悬停底太亮 → 换深色 */
     html.dark .hover\:bg-slate-50:hover { background-color: #0f172a; }
     html.dark .hover\:bg-slate-100:hover { background-color: #1e293b; }
+    html.dark .hover\:bg-amber-100:hover { background-color: #451a03; }
+    html.dark .hover\:bg-blue-100:hover { background-color: #172554; }
     html.dark .hover\:text-slate-900:hover { color: #f1f5f9; }
     html.dark input,
     html.dark select,
