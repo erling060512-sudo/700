@@ -134,6 +134,11 @@
     main {
       transition: margin-top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
+    /* v1.45：跳转收起顶栏时瞬间到位、零过渡（跟空间一样）——顶栏 margin-top 和 transform 都带 0.3s 过渡时，跳转后新模块会被慢慢往上拉一个顶栏高度（约 330px），看着就是从下往上跳了一段；v1.44 只去了入场动画的上滑，没去这处。手动收起/展开和滚动自动隐藏的滑动动画保留 */
+    #main-header.header-no-anim,
+    main.header-no-anim {
+      transition: none !important;
+    }
 
     /* 遮中文盲测模糊遮罩 */
     .blind-blur {
@@ -2540,6 +2545,12 @@
       headerCollapsed = collapsed;
       const headerEl = document.getElementById("main-header");
       const fabEl = document.getElementById("expand-header-fab");
+      // v1.45：点“展开菜单”时先摘掉 header-no-anim，展开的滑动动画不受跳转那 250ms 的影响
+      if (!collapsed) {
+        if (headerEl) headerEl.classList.remove("header-no-anim");
+        const mainEl = document.querySelector("main");
+        if (mainEl) mainEl.classList.remove("header-no-anim");
+      }
       if (collapsed) {
         headerEl.classList.add("header-hidden");
         fabEl.classList.remove("hidden");
@@ -3292,10 +3303,19 @@
 
     // v1.35：页面里点按钮跳转到另一个模块时（比如打卡计划里点“背诵本日单词”跳到闪卡、点“测验本日单词”跳到测验、错题本里点“错题本反应测验”跳到测验），直接收起顶栏（跟点了“收起顶栏”一样），之后上下滑动也不再把顶栏带出来，只有点了“展开菜单”它才会回来。自己点顶栏的页签切换不走这里（顶栏页签还是直接 switchTab），没点收起顶栏时保留上下滑动显示/隐藏，点了收起顶栏后还是只有点“展开菜单”才回来。
     // v1.43：跳转直接落在目标模块顶部——之前跳过去是平滑滚到顶，二里滑得深时要从最底下一路滑到最上面（跟空间原来一样的问题）；现在切页签后立刻回到顶（不带平滑滚动），第一帧就稳稳落在目标顶部，只剩面板本身的淡入，跟空间一致。
+    // v1.45：跳转收起顶栏瞬间到位、零过渡（跟空间一样）——顶栏 margin-top 和 transform 都带 0.3s 过渡时，跳转后新模块会被慢慢往上拉一个顶栏高度（约 330px），看着就是从下往上跳了一段；v1.44 只去了入场动画的上滑，没去这处。现在跳转那次先挂 header-no-anim（transition:none），顶栏和内容瞬间到位，250ms 后摘除；手动收起/展开和滚动自动隐藏的滑动动画保留。
     function jumpToTab(tabId) {
+      const headerEl = document.getElementById("main-header");
+      const mainEl = document.querySelector("main");
+      if (headerEl) headerEl.classList.add("header-no-anim");
+      if (mainEl) mainEl.classList.add("header-no-anim");
       setHeaderCollapsed(true);
       switchTab(tabId);
       window.scrollTo(0, 0);
+      setTimeout(() => {
+        if (headerEl) headerEl.classList.remove("header-no-anim");
+        if (mainEl) mainEl.classList.remove("header-no-anim");
+      }, 250);
     }
 
     function switchTab(tabId) {
