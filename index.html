@@ -2056,6 +2056,7 @@
     };
     let currentAudioObj = null;
     let currentAudioCacheKey = null; // 当前播放的 audio 是否来自预加载缓存（是则停时只暂停、不清 src）
+    let pendingSpeakResolve = null; // v1.38：正在等发音结束的 speakText 的 resolve，暂停/停止时先把它放行
 
     // 测验状态
     let quizState = {
@@ -2484,6 +2485,12 @@
     }
 
     function stopAllAudio() {
+      // v1.38：先把正在等发音结束的 speakText 放行——暂停/停止时 audio 只是被 pause 掉，不会触发 onended，speakText 的 Promise 永远等不到 resolve，顺序连读就卡在当前词、点“继续”也没用；放行后循环走到 paused 等待处，点“继续”就能接上
+      if (pendingSpeakResolve) {
+        const r = pendingSpeakResolve;
+        pendingSpeakResolve = null;
+        try { r(); } catch (e) {}
+      }
       if (currentAudioObj) {
         try {
           currentAudioObj.pause();
@@ -2519,9 +2526,11 @@
           return;
         }
         stopAllAudio();
+        pendingSpeakResolve = resolve; // v1.38：在 stopAllAudio 之后再登记（它会先放行上一个未完成的发音）
         if (btnEl) btnEl.classList.add("speaking-now");
 
         const finish = () => {
+          pendingSpeakResolve = null;
           if (btnEl) btnEl.classList.remove("speaking-now");
           resolve();
         };
