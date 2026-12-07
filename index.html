@@ -23,6 +23,10 @@
       transform: translateY(-100%);
       box-shadow: none;
     }
+    /* v1.37：顶栏收起时主内容区上移贴顶（跟顶栏一起滑动，无空隙）；点展开菜单时再推下来 */
+    main {
+      transition: margin-top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
 
     /* 遮中文盲测模糊遮罩 */
     .blind-blur {
@@ -2404,6 +2408,17 @@
       }
     }, { passive: true });
 
+    // v1.37：顶栏收起时，主内容区也上移一个顶栏高度贴到页面最顶端（上面不留空）；点“展开菜单”时再把它顶下来。只在手动收起/跳转收起时这样做（headerCollapsed 为真时），上下滑动自动隐藏顶栏时不这样做（那时页面已经滚下去了，上面没有空隙可补）。
+    function applyHeaderCollapsedLayout() {
+      const headerEl = document.getElementById("main-header");
+      const mainEl = document.querySelector("main");
+      if (!headerEl || !mainEl) return;
+      if (headerCollapsed) {
+        mainEl.style.marginTop = `-${headerEl.offsetHeight}px`;
+      } else {
+        mainEl.style.marginTop = "0px";
+      }
+    }
     function setHeaderCollapsed(collapsed) {
       headerCollapsed = collapsed;
       const headerEl = document.getElementById("main-header");
@@ -2415,7 +2430,12 @@
         headerEl.classList.remove("header-hidden");
         fabEl.classList.add("hidden");
       }
+      applyHeaderCollapsedLayout();
     }
+    // 顶栏收起时窗口大小变了（顶栏换行高度变了），重新贴顶
+    window.addEventListener("resize", () => {
+      if (headerCollapsed) applyHeaderCollapsedLayout();
+    });
 
     // =========================================================================
     // 7. 全局提示框（替代 alert）
