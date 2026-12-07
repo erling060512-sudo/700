@@ -217,10 +217,10 @@
             </p>
           </div>
           <div class="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
-            <button onclick="switchTab('tab-plan')" class="px-6 py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-md transition flex items-center justify-center gap-2">
+            <button onclick="jumpToTab('tab-plan')" class="px-6 py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-md transition flex items-center justify-center gap-2">
               <span>📅 打开26天打卡计划</span>
             </button>
-            <button onclick="switchTab('tab-flash')" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-base font-extrabold shadow-sm transition flex items-center justify-center gap-2">
+            <button onclick="jumpToTab('tab-flash')" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-base font-extrabold shadow-sm transition flex items-center justify-center gap-2">
               <span>🎧 直接进入发音闪卡</span>
             </button>
           </div>
@@ -3096,6 +3096,12 @@
     // =========================================================================
     // 10. 标签页导航与全局仪表盘刷新
     // =========================================================================
+    // v1.35：页面里点按钮跳转到另一个模块时（比如打卡计划里点“背诵本日单词”跳到闪卡、点“测验本日单词”跳到测验、错题本里点“错题本反应测验”跳到测验），直接收起顶栏（跟点了“收起顶栏”一样），之后上下滑动也不再把顶栏带出来，只有点了“展开菜单”它才会回来。自己点顶栏的页签切换不走这里（顶栏页签还是直接 switchTab），没点收起顶栏时保留上下滑动显示/隐藏，点了收起顶栏后还是只有点“展开菜单”才回来。
+    function jumpToTab(tabId) {
+      setHeaderCollapsed(true);
+      switchTab(tabId);
+    }
+
     function switchTab(tabId) {
       currentTab = tabId;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
@@ -3188,14 +3194,14 @@
       select.value = `DAY_${day}`;
       document.getElementById("flash-search-input").value = "";
       onFlashFilterChange();
-      switchTab("tab-flash");
+      jumpToTab("tab-flash");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function openDayInQuiz(day) {
       const scopeSelect = document.getElementById("quiz-scope-select");
       scopeSelect.value = `DAY_${day}`;
-      switchTab("tab-quiz");
+      jumpToTab("tab-quiz");
       startNewQuiz();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -3217,7 +3223,7 @@
       const scopeSelect = document.getElementById("quiz-scope-select");
       scopeSelect.value = `DAYWRONG_${day}`;
       const hadQuestions = quizState.questions.length > 0;
-      switchTab("tab-quiz");
+      jumpToTab("tab-quiz");
       if (hadQuestions) startNewQuiz();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -3827,7 +3833,7 @@
         return;
       }
       document.getElementById("quiz-scope-select").value = "STUBBORN";
-      switchTab("tab-quiz");
+      jumpToTab("tab-quiz");
       startNewQuiz();
     }
 
@@ -4305,7 +4311,7 @@
             <button onclick="retakeRoundWrongWords()" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-sm sm:text-base font-extrabold shadow-md transition">
               🔁 再测本轮错题 (${quizState.roundWrongIds.length})
             </button>` : ""}
-            <button onclick="switchTab('tab-stubborn')" class="px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm sm:text-base font-extrabold shadow-md transition">
+            <button onclick="jumpToTab('tab-stubborn')" class="px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm sm:text-base font-extrabold shadow-md transition">
               📕 去顽固生词本攻克错题 (${appState.stubbornIds.length})
             </button>
           </div>
