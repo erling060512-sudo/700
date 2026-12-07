@@ -40,6 +40,12 @@
       0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
       50% { transform: scale(1.03); box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
     }
+
+    /* v1.30：测验“下一题”竖条（电脑）——平时隐藏，答完后只在宽屏显示，贴在单词右边、靠近卡片外侧 */
+    #quiz-next-vertical { display: none; }
+    @media (min-width: 1024px) {
+      #quiz-next-vertical.show { display: flex; }
+    }
     .speaking-now {
       animation: pulseRing 0.95s infinite;
       background-color: #1d4ed8 !important;
@@ -4102,7 +4108,11 @@
           </div>
 
           ${isPreStart ? `<div class="relative"><div style="filter: blur(12px); pointer-events: none; user-select: none;" aria-hidden="true">` : ""}
-          <div class="text-center py-4 space-y-2 bg-slate-50/80 rounded-3xl border border-slate-200/80 px-4">
+          <div class="relative text-center py-4 space-y-2 bg-slate-50/80 rounded-3xl border border-slate-200/80 px-4">
+            <!-- v1.30：测验“下一题”竖条（电脑）——贴在单词右边、靠近卡片外侧；答完后才显示，手机上不显示（手机用底部固定条） -->
+            <button id="quiz-next-vertical" onclick="nextQuizQuestion()" class="absolute right-2 top-1/2 -translate-y-1/2 w-11 py-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white shadow-md transition items-center justify-center" style="writing-mode: vertical-rl;">
+              <span class="text-sm font-extrabold tracking-wide">下一题 ➡️</span>
+            </button>
             <div class="flex items-center justify-center gap-2">
               <span id="quiz-num-badge" style="filter: blur(6px);" class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
               ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
@@ -4214,11 +4224,21 @@
             </div>
             <div class="text-slate-700">💡 考点解析：${linkifyWordsSpeakOnly(target.derivatives)}</div>
           </div>
-          <button onclick="nextQuizQuestion()" class="w-full py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-md transition">
+          <!-- v1.30：手机上“下一题”固定在屏幕底部（宽屏隐藏，宽屏用单词右边的竖条）；下面留空，免得固定条盖住反馈内容 -->
+          <button onclick="nextQuizQuestion()" class="fixed bottom-0 left-0 right-0 z-40 w-full py-4 bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-[0_-4px_16px_rgba(0,0,0,0.15)] transition lg:hidden" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom));">
             ${quizState.index + 1 >= quizState.questions.length ? "📊 查看本轮测验成绩报告" : "➡️ 下一题"}
           </button>
+          <div class="h-16 lg:hidden"></div>
         </div>
       `;
+
+      // v1.30：答完后，宽屏显示单词右边的“下一题”竖条（手机上不显示）；最后一题竖条改成“成绩”
+      const vNext = document.getElementById("quiz-next-vertical");
+      if (vNext) {
+        const isLast = quizState.index + 1 >= quizState.questions.length;
+        vNext.querySelector("span").textContent = isLast ? "成绩 📊" : "下一题 ➡️";
+        vNext.classList.add("show");
+      }
 
       // v1.21：反馈出现时，把反馈里能点的都提前预加载——目标词 + 高频短语各分段
       // （复用 preloadCardAudio）+ 考点解析里能点读的词/短语；只取音频、不自动播
