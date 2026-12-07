@@ -109,6 +109,9 @@
     </div>
   </div>
 
+  <!-- v1.39：顺序连读时用的底部垫高块——页面有时不够长，卡片顶不到屏幕顶端；连读时把这块显示出来（100vh），页面就够长了，卡片顶端能顶到屏幕顶端；连读结束就隐藏。 -->
+  <div id="batch-bottom-spacer" class="hidden" style="height: 100vh;" aria-hidden="true"></div>
+
   <!-- v1.34：测验“下一题”悬浮胶囊（灵动岛/原子岛样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；横着的“下一题”箭头保留。 -->
   <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
     <button onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
@@ -2054,6 +2057,7 @@
       abort: false,
       source: null
     };
+    let batchPinTop = false; // v1.39：顺序连读时是否把当前卡片顶端钉在屏幕顶端（像测验那样）；用户手动滚轮/滑动就松开，点切换快慢后重新钉住
     let currentAudioObj = null;
     let currentAudioCacheKey = null; // 当前播放的 audio 是否来自预加载缓存（是则停时只暂停、不清 src）
     let pendingSpeakResolve = null; // v1.38：正在等发音结束的 speakText 的 resolve，暂停/停止时先把它放行
@@ -2954,6 +2958,12 @@
       updateBatchReadSpeedUI();
       const label = appState.batchReadSpeed === "fast" ? "快（词间停顿最短）" : appState.batchReadSpeed === "slow" ? "慢（词间停顿最长，慢慢想意思）" : "中（词间停顿约1秒）";
       showToast("连读速度：" + label, "🎧", 2000);
+      // v1.39：点了切换快慢，就重新把当前卡片顶端钉回屏幕顶端
+      if (batchController.active) {
+        batchPinTop = true;
+        const cur = document.querySelector(".card-active-reading");
+        if (cur) cur.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
     function updateBatchReadSpeedUI() {
@@ -2996,6 +3006,10 @@
       }
       stopBatchSequence();
       batchController = { active: true, paused: false, abort: false, source };
+
+      // v1.39：顺序连读时把当前卡片顶端钉在屏幕顶端（像测验那样）——先显示底部垫高块（页面不够长时卡片也顶得到顶端），再钉住
+      batchPinTop = true;
+      document.getElementById("batch-bottom-spacer").classList.remove("hidden");
 
       // v1.36：连读时提前预加载后续单词的语音——开始先预热前 4 个卡片的语音，卡片弹出来时语音已经就绪、不用等现取；慢速只加长词间停顿，单词发音一直是正常语速
       for (let k = 0; k < Math.min(4, list.length); k++) preloadCardAudio(list[k]);
@@ -3050,7 +3064,8 @@
         const cardEl = document.getElementById(`word-card-${item.id}`);
         if (cardEl) {
           cardEl.classList.add("card-active-reading");
-          cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          // v1.39：钉住时卡片顶端贴屏幕顶端（block: "start"），松开后（用户手动滚过）只保证看得见（"nearest"）
+          cardEl.scrollIntoView({ behavior: "smooth", block: batchPinTop ? "start" : "nearest" });
         }
 
         // v1.36：保持 4 个领先——读第 i 个时，把第 i+4 个的语音也预热上，当前词读着、停顿着，后面的语音就在后台取好了
@@ -3098,11 +3113,20 @@
       batchController.active = false;
       batchController.paused = false;
       batchController.source = null;
+      batchPinTop = false; // v1.39：连读停了就不再钉卡片
+      document.getElementById("batch-bottom-spacer").classList.add("hidden"); // v1.39：收起底部垫高块
       stopAllAudio();
       document.getElementById("batch-floating-bar").classList.add("hidden");
       document.querySelectorAll(".card-active-reading").forEach(el => el.classList.remove("card-active-reading"));
       updateBatchTriggerButtons();
     }
+
+    // v1.39：用户手动滚动（鼠标滚轮 / 手机手指滑动）就松开钉住——他要滚去点切换快慢之类的；程序自己滚卡片（scrollIntoView）不会触发 wheel/touchmove，所以不会误松开
+    ["wheel", "touchmove"].forEach((evt) => {
+      window.addEventListener(evt, () => {
+        if (batchController.active && batchPinTop) batchPinTop = false;
+      }, { passive: true });
+    });
 
     function updateBatchTriggerButtons() {
       const fBtn = document.getElementById("btn-flash-batch");
