@@ -166,10 +166,10 @@
       background-color: #eff6ff !important;
     }
 
-    /* 内容切换动画 */
+    /* 内容切换动画：只淡入，不从下面往上滑——之前是从 translateY(8px) 滑到 0，跳模块时看着就是从下往上跳了一小段 */
     @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
     .panel-animate {
       animation: fadeSlide 0.24s ease-out forwards;
