@@ -26,45 +26,92 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* v1.41：深色模式重做——按人眼在深色下的视觉效果重新设计。v1.40 只改了一部分，深蓝字（#1e3a8a）在深色底上看不清、浅色卡片（bg-amber-100 / bg-blue-100 等）还是亮的，都改掉。只改中性与蓝/琥珀/绿/红的浅底色、深色文字、深蓝按钮与边框；彩色按钮（白字）和徽章的底色不动 */
+    /* v1.42：深色模式全面重做——按 Via 浏览器深色模式的做法：亮度反转、色相保留、对比度够。v1.41 只改了蓝和琥珀，红/灰/绿等还看不见，这次把页面里全部颜色工具类都过一遍：深色字一律换浅色，浅色底一律换深色，深色按钮提亮，浅色边框换深色。只改中性与彩色的浅底/深字/深按钮，饱和的彩色按钮（白字）和徽章底色不动 */
     html.dark body {
       background-color: #0f172a;
       color: #e2e8f0;
     }
-    /* 底色：白卡/浅灰 → 深 slate；浅色 pastel → 深 tint（不再刺眼） */
+    /* 底色：白卡/浅灰 → 深 slate；浅色 pastel → 深 tint；半透明浅底 → 深 tint 半透明 */
     html.dark .bg-white { background-color: #1e293b; }
     html.dark .bg-slate-50 { background-color: #0f172a; }
     html.dark .bg-slate-100 { background-color: #1e293b; }
     html.dark .bg-slate-200 { background-color: #334155; }
+    html.dark .bg-slate-300 { background-color: #475569; }
+    html.dark .bg-slate-50\/50 { background-color: rgba(15,23,42,0.5); }
+    html.dark .bg-slate-50\/70 { background-color: rgba(15,23,42,0.7); }
+    html.dark .bg-slate-50\/80 { background-color: rgba(15,23,42,0.8); }
     html.dark .bg-blue-50 { background-color: #172554; }
     html.dark .bg-blue-100 { background-color: #172554; }
+    html.dark .bg-blue-50\/50 { background-color: rgba(23,37,84,0.5); }
+    html.dark .bg-blue-50\/60 { background-color: rgba(23,37,84,0.6); }
+    html.dark .bg-blue-50\/70 { background-color: rgba(23,37,84,0.7); }
     html.dark .bg-amber-50 { background-color: #451a03; }
     html.dark .bg-amber-100 { background-color: #451a03; }
+    html.dark .bg-amber-50\/80 { background-color: rgba(69,26,3,0.8); }
+    html.dark .bg-amber-50\/90 { background-color: rgba(69,26,3,0.9); }
     html.dark .bg-emerald-50 { background-color: #022c22; }
     html.dark .bg-emerald-100 { background-color: #022c22; }
+    html.dark .bg-emerald-50\/35 { background-color: rgba(2,44,34,0.35); }
+    html.dark .bg-emerald-50\/40 { background-color: rgba(2,44,34,0.4); }
+    html.dark .bg-emerald-50\/70 { background-color: rgba(2,44,34,0.7); }
+    html.dark .bg-emerald-100\/80 { background-color: rgba(2,44,34,0.8); }
     html.dark .bg-rose-50 { background-color: #4c0519; }
     html.dark .bg-rose-100 { background-color: #4c0519; }
-    /* 深蓝按钮/边框：太暗、跟底色糊在一起 → 提亮成亮蓝 */
+    html.dark .bg-rose-50\/60 { background-color: rgba(76,5,25,0.6); }
+    html.dark .bg-rose-50\/70 { background-color: rgba(76,5,25,0.7); }
+    html.dark .bg-rose-100\/80 { background-color: rgba(76,5,25,0.8); }
+    html.dark .bg-white\/50 { background-color: rgba(30,41,59,0.5); }
+    /* 深色按钮：太暗、跟底色糊在一起 → 提亮 */
     html.dark .bg-\[\#1e3a8a\] { background-color: #2563eb; }
     html.dark .bg-blue-900 { background-color: #1e40af; }
     html.dark .hover\:bg-blue-900:hover { background-color: #2563eb; }
-    html.dark .border-\[\#1e3a8a\] { border-color: #60a5fa; }
-    /* 文字：深蓝字、深琥珀字、深绿字在深色底上看不清 → 换成浅色 */
+    /* 文字：深色字在深色底上看不见 → 换浅色（色相不变，只提亮） */
     html.dark .text-\[\#1e3a8a\] { color: #93c5fd; }
+    html.dark .text-\[\#1e293b\] { color: #e2e8f0; }
+    html.dark .text-slate-950 { color: #e2e8f0; }
     html.dark .text-slate-900,
     html.dark .text-slate-800,
     html.dark .text-slate-700 { color: #f1f5f9; }
     html.dark .text-slate-600,
-    html.dark .text-slate-500 { color: #cbd5e1; }
-    html.dark .text-slate-400 { color: #94a3b8; }
+    html.dark .text-slate-500,
+    html.dark .text-slate-400 { color: #cbd5e1; }
+    html.dark .text-amber-700,
+    html.dark .text-amber-800,
     html.dark .text-amber-900,
-    html.dark .text-amber-800 { color: #fcd34d; }
-    html.dark .text-emerald-800 { color: #6ee7b7; }
+    html.dark .text-amber-950 { color: #fcd34d; }
+    html.dark .text-amber-600\/80 { color: #fcd34d; }
+    html.dark .text-amber-800\/90 { color: #fcd34d; }
+    html.dark .text-emerald-700,
+    html.dark .text-emerald-800,
+    html.dark .text-emerald-950 { color: #6ee7b7; }
+    html.dark .text-rose-600,
+    html.dark .text-rose-700,
+    html.dark .text-rose-900,
+    html.dark .text-rose-950 { color: #fda4af; }
+    html.dark .text-white\/30 { color: rgba(255,255,255,0.6); }
     /* 边框：浅色边框太亮 → 换深色 */
+    html.dark .border-\[\#1e3a8a\] { border-color: #60a5fa; }
+    html.dark .border-slate-100,
     html.dark .border-slate-200,
     html.dark .border-slate-300 { border-color: #334155; }
-    html.dark .border-blue-200 { border-color: #1e40af; }
+    html.dark .border-slate-200\/80 { border-color: rgba(51,65,85,0.8); }
+    html.dark .border-slate-200\/90 { border-color: rgba(51,65,85,0.9); }
+    html.dark .border-blue-200,
+    html.dark .border-blue-300 { border-color: #1e40af; }
+    html.dark .border-blue-200\/80 { border-color: rgba(30,64,175,0.8); }
+    html.dark .border-amber-200,
     html.dark .border-amber-300 { border-color: #92400e; }
+    html.dark .border-amber-200\/60 { border-color: rgba(146,64,14,0.6); }
+    html.dark .border-amber-200\/80 { border-color: rgba(146,64,14,0.8); }
+    html.dark .border-amber-200\/90 { border-color: rgba(146,64,14,0.9); }
+    html.dark .border-amber-300\/40 { border-color: rgba(146,64,14,0.4); }
+    html.dark .border-emerald-200,
+    html.dark .border-emerald-300 { border-color: #065f46; }
+    html.dark .border-emerald-200\/80 { border-color: rgba(6,95,70,0.8); }
+    html.dark .border-emerald-300\/30 { border-color: rgba(6,95,70,0.3); }
+    html.dark .border-rose-200,
+    html.dark .border-rose-300 { border-color: #9f1239; }
+    html.dark .border-rose-200\/80 { border-color: rgba(159,18,57,0.8); }
     /* 悬停：浅色悬停底太亮 → 换深色 */
     html.dark .hover\:bg-slate-50:hover { background-color: #0f172a; }
     html.dark .hover\:bg-slate-100:hover { background-color: #1e293b; }
