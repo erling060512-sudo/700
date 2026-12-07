@@ -41,11 +41,6 @@
       50% { transform: scale(1.03); box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
     }
 
-    /* v1.30：测验“下一题”竖条（电脑）——平时隐藏，答完后只在宽屏显示，贴在单词右边、靠近卡片外侧 */
-    #quiz-next-vertical { display: none; }
-    @media (min-width: 1024px) {
-      #quiz-next-vertical.show { display: flex; }
-    }
     .speaking-now {
       animation: pulseRing 0.95s infinite;
       background-color: #1d4ed8 !important;
@@ -110,8 +105,8 @@
     </div>
   </div>
 
-  <!-- v1.32：测验“下一题”手机底部条改成悬浮胶囊（灵动岛/原子岛样式）——不再是通栏长方框，而是居中悬浮的圆角胶囊，浮在屏幕底部上方；还是 body 直属子级，fixed 不受面板动画影响。平时隐藏，答完题才显示；宽屏隐藏（宽屏用单词右边的竖条）。 -->
-  <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg lg:hidden" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
+  <!-- v1.34：测验“下一题”悬浮胶囊（灵动岛/原子岛样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；横着的“下一题”箭头保留。 -->
+  <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
     <button onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
       ➡️ 下一题
     </button>
@@ -2380,6 +2375,8 @@
     // =========================================================================
     let lastScrollY = window.scrollY;
     let tickingScroll = false;
+    // v1.34：点“下一题”滚回时，不让顶栏滑下来——程序滚动期间先拦住“上滑就显示顶栏”那条分支，滚完 700ms 后恢复；滚到离顶端 40px 以内仍正常显示顶栏
+    let suppressHeaderShow = false;
 
     window.addEventListener("scroll", () => {
       if (!tickingScroll) {
@@ -2392,7 +2389,10 @@
             if (currentY > 80 && currentY > lastScrollY + 8) {
               headerEl.classList.add("header-hidden");
               fabEl.classList.remove("hidden");
-            } else if (currentY < lastScrollY - 8 || currentY <= 40) {
+            } else if (currentY <= 40) {
+              headerEl.classList.remove("header-hidden");
+              fabEl.classList.add("hidden");
+            } else if (currentY < lastScrollY - 8 && !suppressHeaderShow) {
               headerEl.classList.remove("header-hidden");
               fabEl.classList.add("hidden");
             }
@@ -4123,10 +4123,6 @@
 
           ${isPreStart ? `<div class="relative"><div style="filter: blur(12px); pointer-events: none; user-select: none;" aria-hidden="true">` : ""}
           <div class="relative text-center py-4 space-y-2 bg-slate-50/80 rounded-3xl border border-slate-200/80 px-4">
-            <!-- v1.30：测验“下一题”竖条（电脑）——贴在单词右边、靠近卡片外侧；答完后才显示，手机上不显示（手机用底部固定条） -->
-            <button id="quiz-next-vertical" onclick="nextQuizQuestion()" class="absolute right-2 top-1/2 -translate-y-1/2 w-11 py-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white shadow-md transition items-center justify-center" style="writing-mode: vertical-rl;">
-              <span class="text-sm font-extrabold tracking-wide">下一题 ➡️</span>
-            </button>
             <div class="flex items-center justify-center gap-2">
               <span id="quiz-num-badge" style="filter: blur(6px);" class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
               ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
@@ -4238,26 +4234,18 @@
             </div>
             <div class="text-slate-700">💡 考点解析：${linkifyWordsSpeakOnly(target.derivatives)}</div>
           </div>
-          <!-- v1.31：反馈里不再放“下一题”按钮（之前放在这里会被 panel-animate 的 transform 钉在页面底部）；下面留空，免得屏幕底部的固定条盖住反馈内容 -->
-          <div class="h-16 lg:hidden"></div>
+          <!-- v1.34：反馈里不再放“下一题”按钮（之前放在这里会被 panel-animate 的 transform 钉在页面底部）；下面留空，免得屏幕底部的悬浮胶囊盖住反馈内容 -->
+          <div class="h-16"></div>
         </div>
       `;
 
-      // v1.31：答完后，显示 body 直属的手机底部固定条（宽屏隐藏，宽屏用单词右边的竖条）；最后一题改成“查看成绩报告”
+      // v1.34：答完后，显示 body 直属的悬浮胶囊“下一题”（电脑和手机都用这一个）；最后一题改成“查看成绩报告”
       const bottomBar = document.getElementById("quiz-next-bottom-bar");
       const bottomBtn = document.getElementById("quiz-next-bottom-btn");
       if (bottomBar && bottomBtn) {
         const isLastQ = quizState.index + 1 >= quizState.questions.length;
         bottomBtn.textContent = isLastQ ? "📊 查看本轮测验成绩报告" : "➡️ 下一题";
         bottomBar.classList.remove("hidden");
-      }
-
-      // v1.30：答完后，宽屏显示单词右边的“下一题”竖条（手机上不显示）；最后一题竖条改成“成绩”
-      const vNext = document.getElementById("quiz-next-vertical");
-      if (vNext) {
-        const isLast = quizState.index + 1 >= quizState.questions.length;
-        vNext.querySelector("span").textContent = isLast ? "成绩 📊" : "下一题 ➡️";
-        vNext.classList.add("show");
       }
 
       // v1.21：反馈出现时，把反馈里能点的都提前预加载——目标词 + 高频短语各分段
@@ -4269,8 +4257,11 @@
     function nextQuizQuestion() {
       quizState.index++;
       renderQuizQuestion();
-      // v1.33：点了“下一题”后，把新题目的卡片顶端平滑滚回屏幕最顶端（卡片顶端对齐屏幕顶端），不用自己往回滚，直接安心作答
+      // v1.33：点了“下一题”后，把新题目的卡片顶端平滑滚回屏幕最顶端（卡片顶端对齐屏幕顶端），不管之前页面滚到多下还是多上，点了下一题就对齐到那个位置，不用自己往回滚，直接安心作答
+      // v1.34：滚回期间不让顶栏滑下来（顶栏如果已经收起来了就保持收起），免得顶栏盖住卡片顶端
+      suppressHeaderShow = true;
       document.getElementById("quiz-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => { suppressHeaderShow = false; }, 700);
     }
 
     function renderQuizSummary() {
