@@ -382,6 +382,21 @@
               </button>
             </div>
 
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-700">速度：</span>
+              <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
+                <button onclick="setBatchReadSpeed('fast')" id="flash-rspeed-fast" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                  快
+                </button>
+                <button onclick="setBatchReadSpeed('medium')" id="flash-rspeed-medium" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+                  中
+                </button>
+                <button onclick="setBatchReadSpeed('slow')" id="flash-rspeed-slow" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                  慢
+                </button>
+              </div>
+            </div>
+
             <button onclick="toggleFlashBatchPlay()" id="btn-flash-batch" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] hover:bg-blue-900 text-white transition shadow-sm">
               ▶️ 顺序连读本组
             </button>
@@ -497,6 +512,20 @@
                 </button>
                 <button onclick="setBatchReadMode('phrase')" id="sb-rmode-phrase" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
                   📖 单词 + 短语
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-extrabold text-slate-700">速度：</span>
+              <div class="bg-white p-1 rounded-xl flex items-center border border-blue-200">
+                <button onclick="setBatchReadSpeed('fast')" id="sb-rspeed-fast" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                  快
+                </button>
+                <button onclick="setBatchReadSpeed('medium')" id="sb-rspeed-medium" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[#1e3a8a] text-white transition">
+                  中
+                </button>
+                <button onclick="setBatchReadSpeed('slow')" id="sb-rspeed-slow" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                  慢
                 </button>
               </div>
             </div>
@@ -1980,6 +2009,7 @@
       accent: "US",           // "US" | "UK"
       quizSeconds: 5,         // 5 | 4 | 0
       batchReadMode: "word",  // "word" | "phrase"
+      batchReadSpeed: "medium", // v1.29：连读速度 "fast" | "medium"（默认） | "slow"
       quizAutoSpeak: true
     };
 
@@ -2249,6 +2279,10 @@
       const rawMode = String(root.batchReadMode || root.playMode || "word").toLowerCase();
       const batchReadMode = (rawMode === "phrase" || rawMode === "both") ? "phrase" : "word";
 
+      // v1.29：连读速度；旧备份里没有这一项时默认中速
+      const rawSpeed = String(root.batchReadSpeed || "medium").toLowerCase();
+      const batchReadSpeed = ["fast", "medium", "slow"].includes(rawSpeed) ? rawSpeed : "medium";
+
       const quizAutoSpeak = root.quizAutoSpeak !== false;
 
       // 计算涉及的天数统计
@@ -2276,6 +2310,7 @@
         accent,
         quizSeconds,
         batchReadMode,
+        batchReadSpeed,
         quizAutoSpeak,
         summary: {
           daysTouched: activeDaySet.size,
@@ -2308,6 +2343,7 @@
             accent: parsed.accent,
             quizSeconds: parsed.quizSeconds,
             batchReadMode: parsed.batchReadMode,
+            batchReadSpeed: parsed.batchReadSpeed,
             quizAutoSpeak: parsed.quizAutoSpeak
           };
           saveState();
@@ -2470,7 +2506,7 @@
             const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
             const matchedVoice = voices.find(v => v.lang === targetLang) || voices.find(v => v.lang && v.lang.startsWith("en"));
             if (matchedVoice) utter.voice = matchedVoice;
-            utter.rate = isSlow ? 0.68 : 0.92;
+            utter.rate = isSlow ? 0.5 : 0.92;
             utter.onend = finish;
             utter.onerror = finish;
             window.speechSynthesis.speak(utter);
@@ -2489,7 +2525,7 @@
           let settled = false;
           currentAudioObj = audio;
           currentAudioCacheKey = cacheKey || null;
-          audio.playbackRate = isSlow ? 0.72 : 1.0;
+          audio.playbackRate = isSlow ? 0.55 : 1.0;
           try { audio.currentTime = 0; } catch (e) {}
           updateEngineBadge(entry.source === "baidu" ? "🔵 百度翻译语音" : `🟢 有道真人在线发音 (${accentLabel(entry.type)})`, false);
           audio.onended = () => { if (!settled) { settled = true; finish(); } };
@@ -2506,7 +2542,7 @@
           audio.src = youdaoUrl(cleanText, type);
           currentAudioObj = audio;
           currentAudioCacheKey = null;
-          audio.playbackRate = isSlow ? 0.72 : 1.0;
+          audio.playbackRate = isSlow ? 0.55 : 1.0;
 
           // 2.5 秒熔断保护：超时直接降级本地，不进下一路（网慢时不要多等）
           const timeoutId = setTimeout(() => {
@@ -2558,7 +2594,7 @@
           audio.src = baiduUrl(cleanText);
           currentAudioObj = audio;
           currentAudioCacheKey = null;
-          audio.playbackRate = isSlow ? 0.72 : 1.0;
+          audio.playbackRate = isSlow ? 0.55 : 1.0;
 
           const timeoutId = setTimeout(() => {
             if (!settled) {
@@ -2840,6 +2876,7 @@
       appState.batchReadMode = mode;
       saveState();
       updateBatchReadModeUI();
+      updateBatchReadSpeedUI();
       showToast(mode === "word" ? "连读模式：🔈 只读单词（快速磨耳朵）" : "连读模式：📖 单词 + 考纲短语", "🎧", 2000);
     }
 
@@ -2866,6 +2903,48 @@
           ? "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[#1e3a8a] text-white transition"
           : "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
       }
+    }
+
+    // v1.29：连读速度档（快/中/慢，默认中）——跟连读模式同一套做法，两处工具栏同步
+    function setBatchReadSpeed(speed) {
+      appState.batchReadSpeed = ["fast", "medium", "slow"].includes(speed) ? speed : "medium";
+      saveState();
+      updateBatchReadSpeedUI();
+      const label = appState.batchReadSpeed === "fast" ? "快（词间停顿最短）" : appState.batchReadSpeed === "slow" ? "慢（词间停顿最长，慢慢想意思）" : "中（词间停顿约1秒）";
+      showToast("连读速度：" + label, "🎧", 2000);
+    }
+
+    function updateBatchReadSpeedUI() {
+      const s = appState.batchReadSpeed || "medium";
+      const flashCls = (on) => on
+        ? "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition"
+        : "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      [["flash-rspeed-fast", "fast"], ["flash-rspeed-medium", "medium"], ["flash-rspeed-slow", "slow"]].forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        if (el) el.className = flashCls(s === v);
+      });
+      const sbCls = (on) => on
+        ? "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[#1e3a8a] text-white transition"
+        : "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+      [["sb-rspeed-fast", "fast"], ["sb-rspeed-medium", "medium"], ["sb-rspeed-slow", "slow"]].forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        if (el) el.className = sbCls(s === v);
+      });
+    }
+
+    // v1.29：连读词间停顿（毫秒）——快=原来速度，中=约1秒（默认），慢=约1.5秒；词→短语的停顿也跟着变
+    function batchReadGap() {
+      const s = appState.batchReadSpeed || "medium";
+      const m = appState.batchReadMode;
+      if (s === "fast") return m === "word" ? 450 : 650;
+      if (s === "slow") return m === "word" ? 1500 : 1700;
+      return m === "word" ? 900 : 1100;
+    }
+    function batchReadPhraseGap() {
+      const s = appState.batchReadSpeed || "medium";
+      if (s === "fast") return 280;
+      if (s === "slow") return 600;
+      return 400;
     }
 
     async function runBatchSequence(list, source) {
@@ -2933,7 +3012,7 @@
         if (batchController.abort) break;
 
         if (appState.batchReadMode === "phrase" && item.phrase) {
-          await sleep(280);
+          await sleep(batchReadPhraseGap());
           while (batchController.paused && !batchController.abort) {
             await sleep(200);
           }
@@ -2945,7 +3024,7 @@
         }
 
         if (batchController.abort) break;
-        await sleep(appState.batchReadMode === "word" ? 450 : 650);
+        await sleep(batchReadGap());
       }
 
       if (!batchController.abort) {
@@ -4477,6 +4556,7 @@
         accent: appState.accent,
         quizSeconds: appState.quizSeconds,
         batchReadMode: appState.batchReadMode,
+        batchReadSpeed: appState.batchReadSpeed,
         quizAutoSpeak: appState.quizAutoSpeak
       };
     }
@@ -4574,6 +4654,7 @@
           accent: parsed.accent,
           quizSeconds: parsed.quizSeconds,
           batchReadMode: parsed.batchReadMode,
+          batchReadSpeed: parsed.batchReadSpeed,
           quizAutoSpeak: parsed.quizAutoSpeak
         };
       } else {
@@ -4601,12 +4682,14 @@
         appState.accent = parsed.accent || appState.accent;
         appState.quizSeconds = parsed.quizSeconds !== undefined ? parsed.quizSeconds : appState.quizSeconds;
         appState.batchReadMode = parsed.batchReadMode || appState.batchReadMode;
+        appState.batchReadSpeed = parsed.batchReadSpeed || appState.batchReadSpeed;
       }
 
       saveState();
       updateAccentUI();
       updateQuizSecondsUI();
       updateBatchReadModeUI();
+      updateBatchReadSpeedUI();
       renderPlanGrid();
       renderFlashCards();
       renderStubbornCards();
@@ -4665,6 +4748,7 @@
       updateAccentUI();
       updateQuizSecondsUI();
       updateBatchReadModeUI();
+      updateBatchReadSpeedUI();
       updateTopDashboard();
       renderPlanGrid();
       renderFlashCards();
