@@ -110,9 +110,9 @@
     </div>
   </div>
 
-  <!-- v1.31：测验“下一题”手机底部固定条——放 body 直属子级，跟顺序连读悬浮条一样。不能放在测验卡片里面：卡片所在的 tab 面板带 panel-animate，动画结束还留着 transform，会把 fixed 的按钮钉在面板底部而不是屏幕底部（这就是 v1.30 手机上看到的样子）。平时隐藏，答完题才显示；宽屏隐藏（宽屏用单词右边的竖条）。 -->
-  <div id="quiz-next-bottom-bar" class="hidden fixed bottom-0 left-0 right-0 z-40 lg:hidden">
-    <button onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-4 bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-[0_-4px_16px_rgba(0,0,0,0.15)] transition" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom));">
+  <!-- v1.32：测验“下一题”手机底部条改成悬浮胶囊（灵动岛/原子岛样式）——不再是通栏长方框，而是居中悬浮的圆角胶囊，浮在屏幕底部上方；还是 body 直属子级，fixed 不受面板动画影响。平时隐藏，答完题才显示；宽屏隐藏（宽屏用单词右边的竖条）。 -->
+  <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg lg:hidden" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
+    <button onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
       ➡️ 下一题
     </button>
   </div>
