@@ -182,6 +182,10 @@
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* v1.46：反应力测验选项先模糊——新题出来四个选项整块蒙版模糊（一个大矩形），先看单词想好中文意思，
+       电脑鼠标悬停、手机点一下才显示；只模糊选项，不动单词和计时 */
+    .quiz-options-blurred { filter: blur(8px); pointer-events: none; user-select: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#f8fafc] text-[#1e293b] pb-24">
@@ -228,6 +232,13 @@
   <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
     <button onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
       ➡️ 下一题
+    </button>
+  </div>
+
+  <!-- v1.46：题库/词库多选确认胶囊（灵动岛样式，底部居中）——勾了方框后点它应用多选，上面显示已选数量 -->
+  <div id="bank-confirm-pill" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
+    <button onclick="applyBankMulti()" id="bank-confirm-btn" class="w-full py-3.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-base font-extrabold shadow-xl transition">
+      ✅ 应用选择
     </button>
   </div>
 
@@ -479,8 +490,17 @@
     <section id="tab-flash" class="tab-panel hidden space-y-5 panel-animate">
       <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div class="md:col-span-5 relative">
-            <select id="flash-day-select" onchange="onFlashFilterChange()" class="w-full appearance-none bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-slate-900 text-sm sm:text-base font-extrabold rounded-2xl pl-4 pr-10 py-3 focus:outline-none cursor-pointer">
+          <div class="md:col-span-5 relative" id="flash-bank-dropdown">
+            <button type="button" id="flash-bank-btn" onclick="toggleBankDropdown('flash', event)" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-slate-900 text-sm sm:text-base font-extrabold rounded-2xl pl-4 pr-10 py-3 focus:outline-none cursor-pointer text-left flex items-center justify-between gap-2">
+              <span id="flash-bank-btn-label" class="truncate">📚 全部 PDF 核心词库（Day 1 ~ Day 26）</span>
+              <span class="text-slate-500 shrink-0">▼</span>
+            </button>
+            <!-- v1.46：词库多选下拉面板——每行左侧一个小方框：点行本身单选，点方框多选；面板可滚动，底部留了垫高，滑到最底最后一行也不会被确认胶囊挡住 -->
+            <div id="flash-bank-panel" class="hidden absolute z-40 left-0 right-0 mt-2 bg-white border-2 border-slate-300 rounded-2xl shadow-xl max-h-[60vh] overflow-y-auto pb-28">
+              <!-- JS 动态渲染 -->
+            </div>
+            <!-- 隐藏的 select：单选状态仍走原来的 value，现有逻辑不动 -->
+            <select id="flash-day-select" onchange="onFlashFilterChange()" class="hidden" aria-hidden="true" tabindex="-1">
               <option value="ALL">📚 全部 PDF 核心词库（Day 1 ~ Day 26）</option>
               <option value="UNMASTERED">⏳ 仅看尚未掌握的生词</option>
               <option value="MASTERED">✅ 仅看已掌握的单词</option>
@@ -491,7 +511,6 @@
                 <!-- JS 动态填充 -->
               </optgroup>
             </select>
-            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">▼</span>
           </div>
 
           <div class="md:col-span-7 relative">
@@ -593,8 +612,17 @@
             </button>
           </div>
 
-          <div class="md:col-span-6">
-            <select id="quiz-scope-select" onchange="startNewQuiz()" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-slate-900 text-xs sm:text-sm font-extrabold rounded-xl px-3 py-2.5 focus:outline-none">
+          <div class="md:col-span-6 relative" id="quiz-bank-dropdown">
+            <button type="button" id="quiz-bank-btn" onclick="toggleBankDropdown('quiz', event)" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-slate-900 text-xs sm:text-sm font-extrabold rounded-xl px-3 py-2.5 focus:outline-none cursor-pointer text-left flex items-center justify-between gap-2">
+              <span id="quiz-bank-btn-label" class="truncate">📚 测验题库：全部高频词库（随机抽10题）</span>
+              <span class="text-slate-500 shrink-0">▼</span>
+            </button>
+            <!-- v1.46：题库多选下拉面板——每行左侧一个小方框：点行本身单选，点方框多选；面板可滚动，底部留了垫高，滑到最底最后一行也不会被确认胶囊挡住 -->
+            <div id="quiz-bank-panel" class="hidden absolute z-40 left-0 right-0 mt-2 bg-white border-2 border-slate-300 rounded-2xl shadow-xl max-h-[60vh] overflow-y-auto pb-28">
+              <!-- JS 动态渲染 -->
+            </div>
+            <!-- 隐藏的 select：单选状态仍走原来的 value，现有逻辑不动 -->
+            <select id="quiz-scope-select" onchange="startNewQuiz()" class="hidden" aria-hidden="true" tabindex="-1">
               <option value="ALL">📚 测验题库：全部高频词库（随机抽10题）</option>
               <option value="STUBBORN">📕 测验题库：顽固生词本（全部错题特训）</option>
               <option value="HIGH_RISK">🚨 测验题库：高频易错词（仅错 ≥ 2 次）</option>
@@ -2030,7 +2058,9 @@
           phraseButtons.push(`<button onclick="event.stopPropagation(); openPhrasePopup('${escapeJsString(hit.key)}')" class="font-bold text-[#1e3a8a] underline decoration-dotted underline-offset-2 hover:bg-blue-50 rounded px-0.5 transition">${phraseText}</button>`);
           return prefix + "\u0000" + idx + "\u0000";
         });
-        const wordLinked = withPlaceholders.replace(/\b([A-Za-z]+(?:'[A-Za-z]+)?)\b/g, (m, w) => {
+        // v1.46：词正则同时认直撇 ' 和弯撇 ’——弯撇的 "one’s" 原来会被拆成 "one" + "’" + "s" 三段，
+        // 一旦其中一段被点亮成按钮（带 px-0.5 内边距），'s 看着就跟前面的词隔了一大截；现在整个 "one’s" 算一个词
+        const wordLinked = withPlaceholders.replace(/\b([A-Za-z]+(?:['’][A-Za-z]+)?)\b/g, (m, w) => {
           const hit = lookupPopupWordExact(w);
           if (!hit) return m;
           const key = hit.word.toLowerCase().replace(/'/g, "\\'");
@@ -2056,7 +2086,8 @@
           phraseButtons.push(`<button onclick="event.stopPropagation(); speakPhraseItem('${escapeJsString(hit.word)}')" class="font-bold text-[#1e3a8a] underline decoration-dotted underline-offset-2 hover:bg-blue-50 rounded px-0.5 transition">${phraseText}</button>`);
           return prefix + "\u0000" + idx + "\u0000";
         });
-        const wordLinked = withPlaceholders.replace(/\b([A-Za-z]+(?:'[A-Za-z]+)?)\b/g, (m, w) => {
+        // v1.46：同上，弯撇 ’ 也算词的一部分，不拆 "one’s"
+        const wordLinked = withPlaceholders.replace(/\b([A-Za-z]+(?:['’][A-Za-z]+)?)\b/g, (m, w) => {
           const hit = lookupPopupWord(w);
           if (!hit) return m;
           return `<button onclick="event.stopPropagation(); speakPhraseItem('${escapeJsString(m)}')" class="font-bold text-[#1e3a8a] underline decoration-dotted underline-offset-2 hover:bg-blue-50 rounded px-0.5 transition">${m}</button>`;
@@ -2146,6 +2177,7 @@
     };
 
     let currentTab = "tab-guide";
+    let tabScrollPos = {}; // v1.46：每个模块各自记住滚动位置（跟空间一样）——切页签时回到该模块自己的位置，没滑过就是顶部
     let planFilter = "all";
     let blindMode = false;
     // 盲测已点开的卡片（按词条 id）：只存在内存里，不写入 appState、不参与存档导出/导入；
@@ -2156,6 +2188,7 @@
     // 存档格式（STORAGE_KEY / ZSB700_ 存档码 / JSON 备份）完全不受影响。
     let flashViewMode = "single"; // v1.13：默认单张卡片 | "grid"（两列视图）| "single"（一次一张卡片）
     let flashSingleIndex = 0;
+    let flashReadDoneToastFor = ""; // v1.46：单张模式读完本组弹过提示的那组（筛选签名），同一组只弹一次
     let flashFilterSig = "";
     let flashShuffle = false; // 单张卡片：false 按顺序练，true 随机打乱练（同一组词）
     let flashShuffleIds = [];
@@ -2653,6 +2686,7 @@
           return;
         }
         stopAllAudio();
+        abortPendingPreloads(); // v1.46：点读优先——点了发音就先停掉后台预加载，把网络让给当前这一条
         pendingSpeakResolve = resolve; // v1.38：在 stopAllAudio 之后再登记（它会先放行上一个未完成的发音）
         if (btnEl) btnEl.classList.add("speaking-now");
 
@@ -2925,26 +2959,79 @@
       preloadRung(text, 0);
     }
 
+    // v1.46：点读优先——点了发音就先停掉还在后台取的预加载（把网络让给当前这一条），
+    // 被停掉的预加载从缓存里删掉，advance 定时器里的守卫会拦住它、不再往下续取。
+    // 预加载本身也一样：排队里的直接删掉，不再取。
+    function abortPendingPreloads() {
+      for (const [k, ent] of Array.from(audioPreloadCache.entries())) {
+        if (ent && ent.status === "pending" && ent.audio) {
+          try { ent.audio.pause(); ent.audio.removeAttribute("src"); } catch (e) {}
+          audioPreloadCache.delete(k);
+        }
+      }
+      preloadQueue.length = 0;
+    }
+
+    // v1.46：预加载并发上限——双列视图划得快时一下子进来很多卡，每张卡单词 + 2–3 条短语都要取音，
+    // 并发一多就排队、第二三条短语迟迟取不到；最多 4 路同时取，多了先进队、空出位置再取
+    let preloadQueue = [];
+    let preloadInFlight = 0;
+    const PRELOAD_MAX_INFLIGHT = 4;
+    function pumpPreloadQueue() {
+      while (preloadInFlight < PRELOAD_MAX_INFLIGHT && preloadQueue.length > 0) {
+        const job = preloadQueue.shift();
+        startPreloadRung(job.text, job.step);
+      }
+    }
+
     function preloadRung(text, step) {
       // step: 0 = 有道所选口音，1 = 有道另一口音，2 = 百度翻译语音
       const prefType = appState.accent === "UK" ? 1 : 2;
       const altType = prefType === 1 ? 2 : 1;
       const key = step === 0 ? prefType + "|" + text : step === 1 ? altType + "|" + text : "baidu|" + text;
       if (audioPreloadCache.has(key)) return;
+      // v1.46：并发满了先进队，不新开取音请求
+      if (preloadInFlight >= PRELOAD_MAX_INFLIGHT) {
+        if (!preloadQueue.some(j => j.text === text && j.step === step)) preloadQueue.push({ text, step });
+        return;
+      }
+      startPreloadRung(text, step);
+    }
+
+    function startPreloadRung(text, step) {
+      const prefType = appState.accent === "UK" ? 1 : 2;
+      const altType = prefType === 1 ? 2 : 1;
+      const key = step === 0 ? prefType + "|" + text : step === 1 ? altType + "|" + text : "baidu|" + text;
+      if (audioPreloadCache.has(key)) return; // 排队期间已被处理过
       const audio = new Audio();
       audio.preload = "auto";
       const entry = { status: "pending", audio, type: step === 2 ? null : (step === 0 ? prefType : altType), source: step === 2 ? "baidu" : "youdao" };
       audioPreloadCache.set(key, entry);
       evictAudioCache(key);
+      preloadInFlight++;
+      let settled = false;
+      const settle = () => {
+        if (settled) return;
+        settled = true;
+        preloadInFlight = Math.max(0, preloadInFlight - 1);
+        pumpPreloadQueue();
+      };
       const advance = () => {
-        if (entry.status !== "pending") return;
+        if (audioPreloadCache.get(key) !== entry) { settle(); return; } // v1.46：已被点读打断删掉，不续取
+        if (entry.status !== "pending") { settle(); return; }
         entry.status = "failed";
+        settle();
         if (step < 2) preloadRung(text, step + 1);
       };
-      audio.oncanplaythrough = () => { entry.status = "ready"; };
+      audio.oncanplaythrough = () => {
+        if (audioPreloadCache.get(key) !== entry) { settle(); return; } // v1.46：已被点读打断删掉
+        if (entry.status !== "pending") { settle(); return; }
+        entry.status = "ready";
+        settle();
+      };
       audio.onerror = advance;
-      // 8 秒还没结果就记失败并进下一路，避免一直 pending（之后点了直接走下一路）
-      setTimeout(advance, 8000);
+      // v1.46：2.5 秒还没结果就记失败并进下一路——有道对个别短语返 500 时不要等 8 秒，尽快走到百度兜底
+      setTimeout(advance, 2500);
       audio.src = step === 2 ? baiduUrl(text) : youdaoUrl(text, step === 0 ? prefType : altType);
     }
 
@@ -3079,13 +3166,16 @@
       appState.batchReadSpeed = ["fast", "medium", "slow"].includes(speed) ? speed : "medium";
       saveState();
       updateBatchReadSpeedUI();
-      const label = appState.batchReadSpeed === "fast" ? "快（词间停顿最短）" : appState.batchReadSpeed === "slow" ? "慢（词间停顿最长，慢慢想意思）" : "中（词间停顿约1秒）";
+      const label = appState.batchReadSpeed === "fast" ? "快（词间停顿最短）" : appState.batchReadSpeed === "slow" ? "慢（词间停顿最长，慢慢想意思）" : "中（词间停顿约1.3秒）";
       showToast("连读速度：" + label, "🎧", 2000);
       // v1.39：点了切换快慢，就重新把当前卡片顶端钉回屏幕顶端
       if (batchController.active) {
         batchPinTop = true;
         const cur = document.querySelector(".card-active-reading");
-        if (cur) cur.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (cur) {
+          ensureBatchSpacerFor(cur); // v1.46：先把垫高块加到够长，短卡也能顶到顶端
+          cur.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       }
     }
 
@@ -3108,18 +3198,34 @@
     }
 
     // v1.29：连读词间停顿（毫秒）——快=原来速度，中=约1秒（默认），慢=约1.5秒；词→短语的停顿也跟着变
+    // v1.46：快/中/慢三档的词间停顿都再加长一点——这个“慢”只是单词读完、等读下一个单词、弹下一个单词的间隔，
+    // 发音本身不慢；卡片和语音同步出现（连读循环里先滚卡片、紧接着就读词，预加载保证语音已就绪）
     function batchReadGap() {
       const s = appState.batchReadSpeed || "medium";
       const m = appState.batchReadMode;
-      if (s === "fast") return m === "word" ? 450 : 650;
-      if (s === "slow") return m === "word" ? 1500 : 1700;
-      return m === "word" ? 900 : 1100;
+      if (s === "fast") return m === "word" ? 700 : 900;
+      if (s === "slow") return m === "word" ? 2000 : 2200;
+      return m === "word" ? 1300 : 1500;
     }
     function batchReadPhraseGap() {
       const s = appState.batchReadSpeed || "medium";
-      if (s === "fast") return 280;
-      if (s === "slow") return 600;
-      return 400;
+      if (s === "fast") return 400;
+      if (s === "slow") return 800;
+      return 550;
+    }
+
+    // v1.46：连读时短卡顶不到顶——页面不够长时，卡片顶端滚不到屏幕顶端；切卡前先算一算，
+    // 不够长就把底部垫高块再加高（卡片顶端位置 + 一屏 - 文档高度），直到够长为止；单张和双列都走这里。
+    // 垫高块平时 100vh，连读结束恢复 100vh。
+    function ensureBatchSpacerFor(cardEl) {
+      const spacer = document.getElementById("batch-bottom-spacer");
+      if (!spacer || !cardEl) return;
+      const cardTop = cardEl.getBoundingClientRect().top + window.scrollY;
+      const need = cardTop + window.innerHeight - document.documentElement.scrollHeight;
+      if (need > 0) {
+        const cur = spacer.offsetHeight || window.innerHeight;
+        spacer.style.height = (cur + need + 8) + "px";
+      }
     }
 
     async function runBatchSequence(list, source) {
@@ -3188,6 +3294,8 @@
         if (cardEl) {
           cardEl.classList.add("card-active-reading");
           // v1.39：钉住时卡片顶端贴屏幕顶端（block: "start"），松开后（用户手动滚过）只保证看得见（"nearest"）
+          // v1.46：先把垫高块加到够长，短卡也能顶到顶端
+          ensureBatchSpacerFor(cardEl);
           cardEl.scrollIntoView({ behavior: "smooth", block: batchPinTop ? "start" : "nearest" });
         }
 
@@ -3238,6 +3346,7 @@
       batchController.source = null;
       batchPinTop = false; // v1.39：连读停了就不再钉卡片
       document.getElementById("batch-bottom-spacer").classList.add("hidden"); // v1.39：收起底部垫高块
+      document.getElementById("batch-bottom-spacer").style.height = "100vh"; // v1.46：垫高恢复 100vh，下次连读重新算
       stopAllAudio();
       document.getElementById("batch-floating-bar").classList.add("hidden");
       document.querySelectorAll(".card-active-reading").forEach(el => el.classList.remove("card-active-reading"));
@@ -3319,6 +3428,10 @@
     }
 
     function switchTab(tabId) {
+      // v1.46：先记下当前模块滚到哪了，再切；切过去后回到目标模块自己的位置（没滑过就是顶部）。
+      // 原来手动切页签共用页面滚动，一滑到底、点二时二也在底部；现在跟空间一样，各记各的。
+      // jumpToTab 在后面还会 window.scrollTo(0, 0) 落到目标顶部，跳转行为不受影响。
+      if (currentTab && currentTab !== tabId) tabScrollPos[currentTab] = window.scrollY;
       currentTab = tabId;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
       const targetPanel = document.getElementById(tabId);
@@ -3328,6 +3441,7 @@
         void targetPanel.offsetWidth;
         targetPanel.classList.add("panel-animate");
       }
+      window.scrollTo(0, tabScrollPos[tabId] || 0);
 
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.classList.remove("border-[#1e3a8a]", "text-[#1e3a8a]", "font-extrabold");
@@ -3408,6 +3522,8 @@
     function openDayInFlash(day) {
       const select = document.getElementById("flash-day-select");
       select.value = `DAY_${day}`;
+      flashBankMulti = []; // v1.46：跳到单天，多选清掉，按钮文字同步
+      syncBankButtonLabel("flash");
       document.getElementById("flash-search-input").value = "";
       onFlashFilterChange();
       jumpToTab("tab-flash");
@@ -3416,6 +3532,8 @@
     function openDayInQuiz(day) {
       const scopeSelect = document.getElementById("quiz-scope-select");
       scopeSelect.value = `DAY_${day}`;
+      quizBankMulti = []; // v1.46：跳到单天，多选清掉，按钮文字同步
+      syncBankButtonLabel("quiz");
       jumpToTab("tab-quiz");
       startNewQuiz();
     }
@@ -3436,6 +3554,8 @@
       populateDailyWrongQuizOptions();
       const scopeSelect = document.getElementById("quiz-scope-select");
       scopeSelect.value = `DAYWRONG_${day}`;
+      quizBankMulti = []; // v1.46：跳到单天错题，多选清掉，按钮文字同步
+      syncBankButtonLabel("quiz");
       const hadQuestions = quizState.questions.length > 0;
       jumpToTab("tab-quiz");
       if (hadQuestions) startNewQuiz();
@@ -3524,6 +3644,161 @@
     }
 
     // =========================================================================
+    // v1.46：题库/词库多选——列表每行左侧一个小方框（复选框）：正常点行本身是单选（跟原来下拉一样），
+    // 点小方框是多选（勾上/取消）；勾完点屏幕底部居中的灵动岛胶囊确认，上面显示已选数量。
+    // 单选状态仍走原来隐藏的 select 的 value，现有逻辑不动；多选存在单独的数组里。
+    // =========================================================================
+    let flashBankMulti = []; // 闪卡多选的词库 value 列表
+    let quizBankMulti = [];  // 测验多选的题库 value 列表
+    let bankDropdownOpen = null; // 当前打开的面板："flash" / "quiz" / null
+
+    function bankGroupOf(value) {
+      if (value.startsWith("DAYWRONG_")) return "wrong";
+      if (value.startsWith("DAY_")) return "day";
+      return "static";
+    }
+    function bankGroupLabel(kind, g) {
+      if (g === "wrong") return "📕 每日错题 (Day 1 ~ Day 26)";
+      if (g === "day") return kind === "flash" ? "按 26 天打卡计划筛选" : "📅 指定每日任务 (Day 1 ~ Day 26)";
+      return "";
+    }
+    function bankLabelFor(kind, value) {
+      const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
+      if (!sel) return value;
+      for (const o of sel.options) if (o.value === value) return o.textContent;
+      return value;
+    }
+
+    // 按隐藏 select 里的选项重画面板行（分组顺序跟原来下拉一样：固定项、每日错题、按天）
+    function renderBankPanel(kind) {
+      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
+      const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
+      if (!panel || !sel) return;
+      const multi = kind === "flash" ? flashBankMulti : quizBankMulti;
+      const singleVal = sel.value;
+      let html = "";
+      for (const g of ["static", "wrong", "day"]) {
+        const opts = Array.from(sel.options).filter(o => bankGroupOf(o.value) === g);
+        if (opts.length === 0) continue;
+        const gl = bankGroupLabel(kind, g);
+        if (gl) html += `<div class="px-3 pt-3 pb-1 text-xs font-extrabold text-slate-500">${gl}</div>`;
+        for (const o of opts) {
+          const checked = multi.includes(o.value) ? "checked" : "";
+          const active = multi.length === 0 && o.value === singleVal;
+          html += `<div class="flex items-center gap-2.5 px-3 py-2.5 hover:bg-blue-50/60 cursor-pointer ${active ? "bg-blue-50/60" : ""}" onclick="selectBankSingle('${kind}', '${o.value}')">`
+            + `<input type="checkbox" ${checked} onclick="event.stopPropagation(); toggleBankMulti('${kind}', '${o.value}')" class="w-5 h-5 shrink-0 accent-[#1e3a8a] cursor-pointer" aria-label="多选">`
+            + `<span class="text-sm sm:text-base font-bold ${active ? "text-[#1e3a8a]" : "text-slate-800"}">${escapeHtml(o.textContent)}</span></div>`;
+        }
+      }
+      panel.innerHTML = html;
+    }
+
+    function toggleBankDropdown(kind, event) {
+      if (event) event.stopPropagation();
+      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
+      const other = document.getElementById(kind === "flash" ? "quiz-bank-panel" : "flash-bank-panel");
+      if (!panel) return;
+      const willOpen = panel.classList.contains("hidden");
+      if (other) other.classList.add("hidden");
+      if (willOpen) {
+        renderBankPanel(kind);
+        panel.classList.remove("hidden");
+        bankDropdownOpen = kind;
+        updateBankPill();
+      } else {
+        panel.classList.add("hidden");
+        bankDropdownOpen = null;
+        updateBankPill();
+      }
+    }
+
+    function closeBankDropdown(kind) {
+      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
+      if (panel) panel.classList.add("hidden");
+      if (bankDropdownOpen === kind) bankDropdownOpen = null;
+      updateBankPill();
+    }
+
+    // 点行本身 = 单选（跟原来下拉一样，马上生效、收起面板）
+    function selectBankSingle(kind, value) {
+      const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
+      if (!sel) return;
+      sel.value = value; // 不存在的值会被静默吞掉（跟原来下拉一样）
+      if (kind === "flash") {
+        flashBankMulti = [];
+        closeBankDropdown("flash");
+        syncBankButtonLabel("flash");
+        onFlashFilterChange();
+      } else {
+        quizBankMulti = [];
+        closeBankDropdown("quiz");
+        syncBankButtonLabel("quiz");
+        startNewQuiz();
+      }
+    }
+
+    // 点小方框 = 多选（勾上/取消，面板不收，等胶囊确认）
+    function toggleBankMulti(kind, value) {
+      const arr = kind === "flash" ? flashBankMulti : quizBankMulti;
+      const i = arr.indexOf(value);
+      if (i >= 0) arr.splice(i, 1); else arr.push(value);
+      renderBankPanel(kind);
+      syncBankButtonLabel(kind);
+      updateBankPill();
+    }
+
+    function syncBankButtonLabel(kind) {
+      const labelEl = document.getElementById(kind === "flash" ? "flash-bank-btn-label" : "quiz-bank-btn-label");
+      if (!labelEl) return;
+      const multi = kind === "flash" ? flashBankMulti : quizBankMulti;
+      if (multi.length > 0) {
+        labelEl.textContent = kind === "flash" ? `☑️ 已选 ${multi.length} 个词库（多选）` : `☑️ 已选 ${multi.length} 个题库（多选）`;
+        return;
+      }
+      labelEl.textContent = bankLabelFor(kind, document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select").value);
+    }
+
+    // 多选确认胶囊：面板开着、且勾了至少一个方框才显示，上面写已选数量
+    function updateBankPill() {
+      const pill = document.getElementById("bank-confirm-pill");
+      const btn = document.getElementById("bank-confirm-btn");
+      if (!pill || !btn) return;
+      if (!bankDropdownOpen) { pill.classList.add("hidden"); return; }
+      const multi = bankDropdownOpen === "flash" ? flashBankMulti : quizBankMulti;
+      if (multi.length === 0) { pill.classList.add("hidden"); return; }
+      btn.textContent = bankDropdownOpen === "flash"
+        ? `✅ 应用选择（已选 ${multi.length} 个词库）`
+        : `▶️ 开始测验（已选 ${multi.length} 个题库）`;
+      pill.classList.remove("hidden");
+    }
+
+    // 点胶囊 = 应用多选（闪卡：按并起来的词库重画卡片；测验：按并起来的题库开一轮）
+    function applyBankMulti() {
+      if (!bankDropdownOpen) return;
+      const kind = bankDropdownOpen;
+      if (kind === "flash") {
+        closeBankDropdown("flash");
+        syncBankButtonLabel("flash");
+        // 多选不是单天，“用今天这组词进行反应测验”按钮藏起来
+        document.getElementById("btn-flash-to-quiz")?.classList.add("hidden");
+        renderFlashCards();
+      } else {
+        closeBankDropdown("quiz");
+        syncBankButtonLabel("quiz");
+        startNewQuiz();
+      }
+    }
+
+    // 点面板外面就收起面板（不影响行内按钮的点击）
+    document.addEventListener("click", (e) => {
+      if (!bankDropdownOpen) return;
+      const wrap = document.getElementById(bankDropdownOpen === "flash" ? "flash-bank-dropdown" : "quiz-bank-dropdown");
+      if (wrap && !wrap.contains(e.target)) {
+        closeBankDropdown(bankDropdownOpen);
+      }
+    });
+
+    // =========================================================================
     // 12. 模块 3：发音闪卡背诵渲染与交互
     // =========================================================================
     function populateDaySelectors() {
@@ -3544,6 +3819,11 @@
         opt2.textContent = `Day ${p.day} 专项测验（${count}词）`;
         quizOptGroup.appendChild(opt2);
       });
+      // v1.46：多选面板也按同一份选项画出来
+      renderBankPanel("flash");
+      renderBankPanel("quiz");
+      syncBankButtonLabel("flash");
+      syncBankButtonLabel("quiz");
     }
 
     // 测验题库下拉里的“每日错题”列表（v1.16）：只列错题本（主栏 stubbornIds，不含已攻克栏）里有词的天，
@@ -3573,6 +3853,9 @@
         const stillExists = Array.from(select.options).some(o => o.value === prevValue);
         select.value = stillExists ? prevValue : "STUBBORN";
       }
+      // v1.46：多选面板同步刷新
+      renderBankPanel("quiz");
+      syncBankButtonLabel("quiz");
     }
 
     // 闪卡下拉里的“每日错题”列表（v1.19）：只列错题本（主栏 stubbornIds，不含已攻克栏）里有词的天，
@@ -3607,6 +3890,9 @@
           renderFlashCards();
         }
       }
+      // v1.46：多选面板同步刷新
+      renderBankPanel("flash");
+      syncBankButtonLabel("flash");
     }
 
     // v1.20：日卡上“测验本日错题”竖按钮下方的错题数——错题本一变就刷新，
@@ -3652,21 +3938,28 @@
       renderFlashCards();
     }
 
+    // v1.46：单值筛选逻辑抽出来——多选时几个词库并起来（满足任一个就行），单选时走原来的一个值
+    function flashValueMatches(item, filterVal) {
+      if (filterVal === "UNMASTERED" && appState.masteredIds.includes(item.id)) return false;
+      if (filterVal === "MASTERED" && !appState.masteredIds.includes(item.id)) return false;
+      if (filterVal.startsWith("DAYWRONG_")) {
+        const targetDay = Number(filterVal.replace("DAYWRONG_", ""));
+        if (item.day !== targetDay || !appState.stubbornIds.includes(item.id)) return false;
+      }
+      if (filterVal.startsWith("DAY_")) {
+        const targetDay = Number(filterVal.replace("DAY_", ""));
+        if (item.day !== targetDay) return false;
+      }
+      return true;
+    }
+
     function getFilteredFlashWords() {
       const filterVal = document.getElementById("flash-day-select").value;
       const kw = document.getElementById("flash-search-input").value.trim().toLowerCase();
+      const values = flashBankMulti.length > 0 ? flashBankMulti : [filterVal];
 
       return VOCAB_DATA.filter(item => {
-        if (filterVal === "UNMASTERED" && appState.masteredIds.includes(item.id)) return false;
-        if (filterVal === "MASTERED" && !appState.masteredIds.includes(item.id)) return false;
-        if (filterVal.startsWith("DAYWRONG_")) {
-          const targetDay = Number(filterVal.replace("DAYWRONG_", ""));
-          if (item.day !== targetDay || !appState.stubbornIds.includes(item.id)) return false;
-        }
-        if (filterVal.startsWith("DAY_")) {
-          const targetDay = Number(filterVal.replace("DAY_", ""));
-          if (item.day !== targetDay) return false;
-        }
+        if (!values.some(v => flashValueMatches(item, v))) return false;
         if (kw) {
           const hay = `${item.id} ${item.num} ${item.word} ${item.meaning} ${item.phrase} ${item.derivatives}`.toLowerCase();
           if (!hay.includes(kw)) return false;
@@ -3739,7 +4032,9 @@
       const items = parsePhraseSegments(item.phrase);
       return items.map(it => {
         const clean = normalizePhraseForSpeech(it.en);
-        const enBtn = `<button onclick="event.stopPropagation(); speakPhraseItem('${escapeJsString(clean)}')" title="点一下，只读这条短语" class="font-bold text-[#1e3a8a] underline decoration-dotted underline-offset-2 hover:bg-amber-100 rounded px-0.5 transition">${escapeHtml(it.en)}</button>`;
+        // v1.46：短语按钮显示时弯撇 ’‘ 统一成直撇 '——弯撇在部分手机字体里两侧留白大，"one’s" 的 's 看着跟 one 隔了一大截；
+        // 只改显示，数据不动，朗读用的 clean 本来就已经是直撇
+        const enBtn = `<button onclick="event.stopPropagation(); speakPhraseItem('${escapeJsString(clean)}')" title="点一下，只读这条短语" class="font-bold text-[#1e3a8a] underline decoration-dotted underline-offset-2 hover:bg-amber-100 rounded px-0.5 transition">${escapeHtml(it.en.replace(/[’‘]/g, "'"))}</button>`;
         const zhHtml = it.zh ? (useBlind ? blindChinese(escapeHtml(it.zh), item.id) : escapeHtml(it.zh)) : "";
         return enBtn + (zhHtml ? " " + zhHtml : "");
       }).join("；");
@@ -3964,8 +4259,9 @@
         return;
       }
 
-      // 筛选条件变化（按天/仅看生词/搜索）时回到第一张；列表缩短时把序号夹在有效范围内
-      const sig = document.getElementById("flash-day-select").value + "|" + document.getElementById("flash-search-input").value.trim().toLowerCase();
+      // 筛选条件变化（按天/仅看生词/搜索/多选组合）时回到第一张；列表缩短时把序号夹在有效范围内
+      // v1.46：多选也是筛选条件的一部分，换多选组合时回到第一张（跟换天/换搜索一样）
+      const sig = (flashBankMulti.length > 0 ? "MULTI:" + [...flashBankMulti].sort().join(",") : document.getElementById("flash-day-select").value) + "|" + document.getElementById("flash-search-input").value.trim().toLowerCase();
       if (sig !== flashFilterSig) {
         flashFilterSig = sig;
         flashSingleIndex = 0;
@@ -3988,6 +4284,12 @@
         // v1.13：预加载当前卡 + 下一张卡的单词和短语段音频
         preloadCardAudio(list[flashSingleIndex]);
         preloadCardAudio(list[flashSingleIndex + 1]);
+        // v1.46：单张模式一个一个读完本组——读到最后一张时，上方弹一次“恭喜你背诵完本日的单词！”；
+        // 连读时不弹（连读有自己的完成提示）；同一组只弹一次
+        if (!batchController.active && list.length > 0 && flashSingleIndex === list.length - 1 && flashReadDoneToastFor !== sig) {
+          flashReadDoneToastFor = sig;
+          showToast("恭喜你背诵完本日的单词！", "🎉");
+        }
         return;
       }
 
@@ -4046,6 +4348,8 @@
         return;
       }
       document.getElementById("quiz-scope-select").value = "STUBBORN";
+      quizBankMulti = []; // v1.46：跳到错题本，多选清掉，按钮文字同步
+      syncBankButtonLabel("quiz");
       jumpToTab("tab-quiz");
       startNewQuiz();
     }
@@ -4172,6 +4476,24 @@
       return pool.slice(0, 3);
     }
 
+    // v1.46：单题库出题池抽出来——多选时几个题库并起来（满足任一个就行）要复用同一份逻辑
+    function quizScopePool(scope) {
+      if (scope === "STUBBORN") {
+        return VOCAB_DATA.filter(w => appState.stubbornIds.includes(w.id));
+      } else if (scope === "HIGH_RISK") {
+        return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
+      } else if (scope.startsWith("DAYWRONG_")) {
+        // v1.16：每日错题——只测那天错题本里的词，有几个测几个，不足 10 题不补别的词
+        const d = Number(scope.replace("DAYWRONG_", ""));
+        return VOCAB_DATA.filter(w => w.day === d && appState.stubbornIds.includes(w.id));
+      } else if (scope.startsWith("DAY_")) {
+        const d = Number(scope.replace("DAY_", ""));
+        return VOCAB_DATA.filter(w => w.day === d);
+      } else {
+        return VOCAB_DATA.slice();
+      }
+    }
+
     function startNewQuiz() {
       if (quizState.timerId) {
         clearInterval(quizState.timerId);
@@ -4181,19 +4503,22 @@
       const scope = document.getElementById("quiz-scope-select").value;
       let pool = [];
 
-      if (scope === "STUBBORN") {
-        pool = VOCAB_DATA.filter(w => appState.stubbornIds.includes(w.id));
-      } else if (scope === "HIGH_RISK") {
-        pool = VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
-      } else if (scope.startsWith("DAYWRONG_")) {
-        // v1.16：每日错题——只测那天错题本里的词，有几个测几个，不足 10 题不补别的词
-        const d = Number(scope.replace("DAYWRONG_", ""));
-        pool = VOCAB_DATA.filter(w => w.day === d && appState.stubbornIds.includes(w.id));
-      } else if (scope.startsWith("DAY_")) {
-        const d = Number(scope.replace("DAY_", ""));
-        pool = VOCAB_DATA.filter(w => w.day === d);
-      } else {
+      // v1.46：多选时，几个题库并起来、去重；含 ALL 时跟原来 ALL 一样随机抽 10 题
+      if (quizBankMulti.length > 0) {
+        if (quizBankMulti.includes("ALL")) {
+          pool = shuffleArray(VOCAB_DATA).slice(0, 10);
+        } else {
+          const seen = new Set();
+          for (const v of quizBankMulti) {
+            for (const w of quizScopePool(v)) {
+              if (!seen.has(w.id)) { seen.add(w.id); pool.push(w); }
+            }
+          }
+        }
+      } else if (scope === "ALL") {
         pool = shuffleArray(VOCAB_DATA).slice(0, 10);
+      } else {
+        pool = quizScopePool(scope);
       }
 
       const stage = document.getElementById("quiz-stage");
@@ -4204,7 +4529,7 @@
             <div class="text-5xl">🎉</div>
             <h3 class="text-xl font-extrabold text-slate-900">当前所选题库暂无待测单词！</h3>
             <p class="text-sm sm:text-base text-slate-600">你可以切换为「全部高频词库」或指定任意一天的任务进行测验。</p>
-            <button onclick="document.getElementById('quiz-scope-select').value='ALL'; startNewQuiz();" class="px-6 py-3 rounded-2xl bg-[#1e3a8a] text-white text-sm sm:text-base font-extrabold">
+            <button onclick="document.getElementById('quiz-scope-select').value='ALL'; quizBankMulti=[]; syncBankButtonLabel('quiz'); startNewQuiz();" class="px-6 py-3 rounded-2xl bg-[#1e3a8a] text-white text-sm sm:text-base font-extrabold">
               切换到全词库随机测验
             </button>
           </div>
@@ -4310,6 +4635,17 @@
       renderQuizQuestion();
     }
 
+    // v1.46：反应力测验选项先模糊——新题出来四个选项整块蒙版模糊（一个大矩形），先看单词想好中文意思，
+    // 电脑鼠标悬停（mousemove，指针真动了才触发）、手机点一下盖子才显示选项；第一次点只负责显示
+    // （盖子挡着，点不到选项、不会误选），显示出来后再点具体选项才是答题；下一题重画时模糊重新盖上；
+    // 计时器不受影响。答题时也调一次，保证反馈里选项是看得见的。
+    function revealQuizOptions() {
+      const list = document.getElementById("quiz-options-list");
+      if (list) list.classList.remove("quiz-options-blurred");
+      const cover = document.getElementById("quiz-options-blur-cover");
+      if (cover) cover.classList.add("hidden");
+    }
+
     function renderQuizQuestion() {
       const q = quizState.questions[quizState.index];
       if (!q) {
@@ -4328,6 +4664,13 @@
       const wrongCnt = appState.wrongCounts[target.id] || 0;
 
       const stage = document.getElementById("quiz-stage");
+      // v1.46：选项 HTML 先拼出来——第一题开始前整题已模糊（不用再套选项模糊），其余题套整块蒙版模糊
+      const optionsHtml = q.options.map((opt, idx) => `
+              <button onclick="handleQuizAnswer('${opt.id}', false)" id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
+                <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
+                <span class="text-sm sm:text-base font-bold text-slate-800">${opt.pos} ${opt.meaning}</span>
+              </button>
+            `).join("");
       stage.innerHTML = `
         <div class="space-y-6">
           <div class="space-y-2">
@@ -4355,14 +4698,18 @@
             </div>
           </div>
 
+          ${isPreStart ? `
           <div id="quiz-options-list" class="grid grid-cols-1 gap-3">
-            ${q.options.map((opt, idx) => `
-              <button onclick="handleQuizAnswer('${opt.id}', false)" id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
-                <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
-                <span class="text-sm sm:text-base font-bold text-slate-800">${opt.pos} ${opt.meaning}</span>
-              </button>
-            `).join("")}
-          </div>
+            ${optionsHtml}
+          </div>` : `
+          <div id="quiz-options-blur-wrap" class="relative" onmousemove="revealQuizOptions()">
+            <div id="quiz-options-list" class="grid grid-cols-1 gap-3 quiz-options-blurred">
+              ${optionsHtml}
+            </div>
+            <div id="quiz-options-blur-cover" onclick="revealQuizOptions()" class="absolute inset-0 z-10 flex items-center justify-center cursor-pointer rounded-2xl bg-white/30">
+              <span class="px-4 py-2 rounded-full bg-slate-900/70 text-white text-xs sm:text-sm font-extrabold shadow">👆 悬停 / 点一下显示选项</span>
+            </div>
+          </div>`}
           ${isPreStart ? `</div><div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-3xl bg-white/50 px-4 py-8 text-center"><div class="text-4xl">🙈</div><p class="text-sm sm:text-base font-extrabold text-slate-800">题目已藏好，先别偷看</p><p class="text-xs sm:text-sm text-slate-600">点开始后才显示单词和选项，并开始计时</p><button onclick="startQuizRound()" class="px-8 py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-base sm:text-lg font-extrabold shadow-md transition">▶️ 开始测验</button></div></div>` : ""}
 
           <div id="quiz-feedback-area" class="hidden"></div>
@@ -4380,6 +4727,7 @@
     function handleQuizAnswer(selectedId) {
       if (quizState.answered) return;
       quizState.answered = true;
+      revealQuizOptions(); // v1.46：答题时把选项模糊去掉，反馈里选项看得见
 
       // 答完才显示序号：去掉序号徽章的模糊
       const numBadge = document.getElementById("quiz-num-badge");
@@ -4484,6 +4832,8 @@
     }
 
     function renderQuizSummary() {
+      // v1.46：测完点“查看报告”，报告出来时上方弹一次“恭喜你完成本日测验！”
+      showToast("恭喜你完成本日测验！", "🎉");
       // v1.31：测验结束，藏起手机底部固定条
       document.getElementById("quiz-next-bottom-bar")?.classList.add("hidden");
       const total = quizState.questions.length;
@@ -4818,6 +5168,9 @@
     function openBackupModal() {
       document.getElementById("backup-modal").classList.remove("hidden");
       document.getElementById("import-preview-box").classList.add("hidden");
+      // v1.46：重开备份中心时清空导入框——上次粘贴的存档码已经用过/导出过，不再留着
+      const ta = document.getElementById("sync-code-textarea");
+      if (ta) ta.value = "";
     }
 
     function closeBackupModal() {
