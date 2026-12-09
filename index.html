@@ -225,8 +225,8 @@
     </div>
   </div>
 
-  <!-- v1.39：顺序连读时用的底部垫高块——页面有时不够长，卡片顶不到屏幕顶端；连读时把这块显示出来（100vh），页面就够长了，卡片顶端能顶到屏幕顶端；连读结束就隐藏。 -->
-  <div id="batch-bottom-spacer" class="hidden" style="height: 100vh;" aria-hidden="true"></div>
+  <!-- v1.47：底部垫高块已移到 </main> 末尾（见下面）——它之前放在 body 顶部（顶栏前面），连读一显示就把整页内容往下顶 100vh，
+       第一张卡被顶到 1500px 开外、平滑滚动要一路滑上去，看着就是大幅弹跳；垫高块只应放在内容最下面、往下撑页面。 -->
 
   <!-- v1.34：测验“下一题”悬浮胶囊（灵动岛/原子岛样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；横着的“下一题”箭头保留。 -->
   <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
@@ -749,6 +749,11 @@
         <!-- JS 动态渲染 -->
       </div>
     </section>
+
+    <!-- v1.47：顺序连读时用的底部垫高块——必须放在内容最下面（</main> 末尾），只往下撑页面、让短卡顶端也能滑到页面顶端；
+         放在 body 顶部会把整页内容往下顶，第一张卡被顶到 1500px 开外、平滑滚动一路滑上去就是大幅弹跳。
+         连读时显示出来（100vh 起步，不够再按缺口加高），连读结束就隐藏并恢复 100vh。 -->
+    <div id="batch-bottom-spacer" class="hidden" style="height: 100vh;" aria-hidden="true"></div>
 
   </main>
 
@@ -3174,7 +3179,10 @@
         const cur = document.querySelector(".card-active-reading");
         if (cur) {
           ensureBatchSpacerFor(cur); // v1.46：先把垫高块加到够长，短卡也能顶到顶端
-          cur.scrollIntoView({ behavior: "smooth", block: "start" });
+          batchPinToken++; // v1.47：重新钉卡，旧卡的校验作废
+          pinCardToTop(cur); // v1.47：对齐空间 pinCardToTop
+          const token = batchPinToken;
+          setTimeout(() => verifyBatchPin(cur, token, 0), 420); // v1.47：420ms 后实测，没贴顶就加高重钉
         }
       }
     }
@@ -3212,6 +3220,31 @@
       if (s === "fast") return 400;
       if (s === "slow") return 800;
       return 550;
+    }
+
+    // v1.47：连读钉卡对齐空间版 pinCardToTop——smooth + block:'start'，prefers-reduced-motion 时用 'auto'；
+    // 滚动目标是 window（GitHub 是整页滚动，空间是里面的容器），其余写法跟空间一致。
+    function pinCardToTop(cardEl) {
+      if (!cardEl) return;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      cardEl.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    }
+
+    let batchPinToken = 0; // v1.47：钉卡校验的令牌，每切一张新卡 +1，旧卡的校验到期就作废，不会钉回旧卡
+    // v1.47：连读钉卡后 420ms 实测卡顶差值（对齐空间）——页面已滚到底（剩余可滚 <4px）但卡顶还没贴到顶端（差 >6px）
+    // 时，把垫高块按“缺口 + 0.6×视口高”再加高、重新钉上去，每张卡最多 6 次；贴到顶端（差 ≤6px）就停。
+    // 短卡缺口大、垫得就多（短的卡片顶端照样能滑到和页面顶端齐平），长卡缺口小、几乎不加；桌面端优先保证，手机同样生效。
+    function verifyBatchPin(cardEl, token, attempts) {
+      if (!batchController.active || token !== batchPinToken || !cardEl || !cardEl.classList.contains("card-active-reading")) return;
+      const gap = cardEl.getBoundingClientRect().top;
+      const remaining = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      if (gap > 6 && remaining < 4 && attempts < 6) {
+        const spacer = document.getElementById("batch-bottom-spacer");
+        const cur = spacer.offsetHeight || window.innerHeight;
+        spacer.style.height = (cur + gap + Math.round(window.innerHeight * 0.6)) + "px";
+        pinCardToTop(cardEl);
+        setTimeout(() => verifyBatchPin(cardEl, token, attempts + 1), 420);
+      }
     }
 
     // v1.46：连读时短卡顶不到顶——页面不够长时，卡片顶端滚不到屏幕顶端；切卡前先算一算，
@@ -3295,8 +3328,16 @@
           cardEl.classList.add("card-active-reading");
           // v1.39：钉住时卡片顶端贴屏幕顶端（block: "start"），松开后（用户手动滚过）只保证看得见（"nearest"）
           // v1.46：先把垫高块加到够长，短卡也能顶到顶端
+          // v1.47：对齐空间 pinCardToTop + 420ms 实测补钉（短卡缺口大就多垫，顶端贴到页面顶端为止）
           ensureBatchSpacerFor(cardEl);
-          cardEl.scrollIntoView({ behavior: "smooth", block: batchPinTop ? "start" : "nearest" });
+          if (batchPinTop) {
+            batchPinToken++;
+            pinCardToTop(cardEl);
+            const token = batchPinToken;
+            setTimeout(() => verifyBatchPin(cardEl, token, 0), 420);
+          } else {
+            cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
         }
 
         // v1.36：保持 4 个领先——读第 i 个时，把第 i+4 个的语音也预热上，当前词读着、停顿着，后面的语音就在后台取好了
