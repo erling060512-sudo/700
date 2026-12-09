@@ -3286,16 +3286,36 @@
       }
     }
 
+    // v1.51：手动单张只垫“刚好够用”的量（泰英 2026-12-09 11:29 反馈 v1.50 垫太多、滚到底一片空白；11:35 确认改法）——
+    // 高度 = 卡顶 + 一屏 - 页面高（不含垫高块的部分），不需要就是 0；不要 100vh 的底、不要 0.6×视口那种多余的量，
+    // 顶多留 8px 取整余量。鼠标滚轮滑到最下面时卡顶就刚好齐平；太短的卡垫得多一点、稍短的垫得少一点、长卡不垫；
+    // 每张卡要垫的高度都不一样。只改手动单张；连读那套（ensureBatchSpacerFor + verifyBatchPin + 0.6×视口加高）一点不动。
+    // 算法对当前垫高高度自洽：缺口按当前文档高算，不管垫高块现在是 100vh 还是别的数，算出来都是刚好够用的数。
+    function setManualSingleSpacerFor(cardEl) {
+      const spacer = document.getElementById("batch-bottom-spacer");
+      if (!spacer || !cardEl) return;
+      const cur = spacer.offsetHeight || 0;
+      const docH = document.documentElement.scrollHeight;
+      const cardTop = cardEl.getBoundingClientRect().top + window.scrollY;
+      const need = cardTop + window.innerHeight - docH;
+      spacer.style.height = Math.max(0, cur + need + 8) + "px";
+    }
+
     // v1.50：手动单张模式的垫高块显隐——连读时垫高块归连读管，这里不动；
     // 不连读时，单张模式 + 在闪卡页就一直留着（翻到哪张都可能要垫），离开单张模式（切双列、切页签）就收回并恢复 100vh。
     // 注意：手动单张只被动垫高、不自动钉顶（泰英 2026-12-09 10:55 纠正）——点上一个/下一个只正常换卡，
-    // 不调 pinCardToTop、不跑钉后校验重钉；垫高在 renderFlashCards 单张分支里按 ensureBatchSpacerFor 那套算法算。
+    // 不调 pinCardToTop、不跑钉后校验重钉。
+    // v1.51：留出来时就按当前卡算到刚好够用（setManualSingleSpacerFor，不要 100vh 的底）——当前卡就是单张网格里的那一张；
+    // 连读结束、切页签回来都走这里，垫高不会停在 100vh。
     function updateManualSingleSpacer() {
       if (batchController.active) return; // 连读进行中，垫高块归连读管
       const spacer = document.getElementById("batch-bottom-spacer");
       if (!spacer) return;
       if (flashViewMode === "single" && currentTab === "tab-flash") {
         spacer.classList.remove("hidden");
+        const grid = document.getElementById("flash-cards-grid");
+        const cardEl = grid && grid.children ? grid.children[0] : null; // children[0] 即 firstElementChild，桩里也有 children
+        if (cardEl && cardEl.id && cardEl.id.indexOf("word-card-") === 0) setManualSingleSpacerFor(cardEl);
       } else {
         spacer.classList.add("hidden");
         spacer.style.height = "100vh";
@@ -4481,12 +4501,13 @@
           showToast("恭喜你背诵完本日的单词！", "🎉");
         }
         // v1.50：手动单张只被动垫高、不自动钉顶（泰英 2026-12-09 10:55 纠正）——点上一个/下一个只正常换卡，
-        // 不滚动、不跳顶，卡片保持正常位置和长度；这里每次渲染当前卡后按连读那套算法算一下页面够不够长
-        // （卡顶 + 一屏 - 文档高），不够就把底部垫高块加高到够为止，用户自己往下滚时卡顶就能到页面最上方；
-        // 够了就不用管，长卡本来就够长。连读时不跑（连读自己管垫高+钉顶）；不在闪卡页也不跑。
+        // 不滚动、不跳顶，卡片保持正常位置和长度；连读时不跑（连读自己管垫高+钉顶）；不在闪卡页也不跑。
+        // v1.51：只垫“刚好够用”的量（泰英 2026-12-09 11:29 反馈 v1.50 垫太多、滚到底一片空白；11:35 确认改法）——
+        // 每次渲染当前卡后把垫高块设成刚好够用的高度（卡顶 + 一屏 - 页面高，不需要就是 0），不要 100vh 的底；
+        // 太短的卡垫得多一点、稍短的垫得少一点、长卡不垫；鼠标滚轮滑到最下面时卡顶就刚好齐平。
         if (!batchController.active && currentTab === "tab-flash") {
           updateManualSingleSpacer();
-          ensureBatchSpacerFor(singleCardEl);
+          setManualSingleSpacerFor(singleCardEl);
         }
         return;
       }
