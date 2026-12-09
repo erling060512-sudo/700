@@ -4901,7 +4901,11 @@
         return;
       }
 
-      const selectedWords = scope === "ALL" ? pool : shuffleArray(pool);
+      // v1.57：多选词库不打乱 bug——多选只改 quizBankMulti，不改隐藏下拉框的值，
+      // scope 仍是默认 ALL，上面那支 pool（多选按天拼的词表顺序）就原样出了题，
+      // 第一题总是 abandon。现在不管哪条路来的题都打乱一次；ALL 那 10 题
+      // 本来就是随机抽的，再打乱一次仍是随机的，没有任何影响。
+      const selectedWords = shuffleArray(pool);
       startQuizFromWords(selectedWords);
     }
 
