@@ -4300,13 +4300,13 @@
       const phraseInnerHtml = renderPhraseBoxItems(item, blindMode && !options.disableBlind);
       const phraseSpeechPreview = phraseItems.map(it => normalizePhraseForSpeech(it.en)).filter(Boolean).join("；");
       const phraseHtml = item.phrase ? `
-          <!-- 考纲高频短语 + 清洗朗读预览（v1.10：按段点读，朗读短语/慢速精听顺序读完；v1.55：朗读短语按钮改小一档，跟慢速精听一个大小） -->
+          <!-- 考纲高频短语 + 清洗朗读预览（v1.10：按段点读，朗读短语/慢速精听顺序读完；v1.55：朗读短语按钮改小一档，跟慢速精听一个大小；v1.56：圆角也统一成 rounded-lg） -->
           <div class="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-200/90 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="text-sm sm:text-lg font-bold text-amber-950 leading-snug px-1 -mx-1">
                 ⭐ ${phraseInnerHtml} <span class="text-[11px] font-extrabold text-amber-600/80 whitespace-nowrap">👆 点一条，读一条</span>
               </div>
-              <button onclick="speakPhraseSequenceFor('${item.id}', false, this)" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+              <button onclick="speakPhraseSequenceFor('${item.id}', false, this)" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
                 🔊 朗读短语
               </button>
             </div>
@@ -4385,9 +4385,9 @@
             </div>
           </div>
 
-          <!-- 发音控制按钮栏（v1.55：连读3遍平时就是深蓝实底，跟读单词一致，尺寸不动） -->
+          <!-- 发音控制按钮栏（v1.56：读单词改成跟慢速跟读一样的浅色样式，只有连读3遍是深蓝实底、着重强调；连读3遍尺寸不动） -->
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="speakText('${item.word.replace(/'/g, "\\'")}', false, this)" class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-base font-extrabold transition shadow-sm">
+            <button onclick="speakText('${item.word.replace(/'/g, "\\'")}', false, this)" class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 text-xs sm:text-base font-extrabold transition">
               🔊 读单词
             </button>
             <button onclick="speakText('${item.word.replace(/'/g, "\\'")}', true, this)" class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 text-xs sm:text-base font-extrabold transition">
