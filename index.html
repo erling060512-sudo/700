@@ -776,7 +776,8 @@
 
     <!-- v1.47：顺序连读时用的底部垫高块——必须放在内容最下面（</main> 末尾），只往下撑页面、让短卡顶端也能滑到页面顶端；
          放在 body 顶部会把整页内容往下顶，第一张卡被顶到 1500px 开外、平滑滚动一路滑上去就是大幅弹跳。
-         连读时显示出来（100vh 起步，不够再按缺口加高），连读结束就隐藏并恢复 100vh。 -->
+         连读时显示出来（100vh 起步，不够再按缺口加高），连读结束就隐藏并恢复 100vh。
+         v1.50：手动单张模式也用它（只被动垫高、不钉顶）——单张模式 + 在闪卡页时一直留着，翻到哪张都可能要垫；离开单张模式就收回。 -->
     <div id="batch-bottom-spacer" class="hidden" style="height: 100vh;" aria-hidden="true"></div>
 
   </main>
@@ -3285,6 +3286,22 @@
       }
     }
 
+    // v1.50：手动单张模式的垫高块显隐——连读时垫高块归连读管，这里不动；
+    // 不连读时，单张模式 + 在闪卡页就一直留着（翻到哪张都可能要垫），离开单张模式（切双列、切页签）就收回并恢复 100vh。
+    // 注意：手动单张只被动垫高、不自动钉顶（泰英 2026-12-09 10:55 纠正）——点上一个/下一个只正常换卡，
+    // 不调 pinCardToTop、不跑钉后校验重钉；垫高在 renderFlashCards 单张分支里按 ensureBatchSpacerFor 那套算法算。
+    function updateManualSingleSpacer() {
+      if (batchController.active) return; // 连读进行中，垫高块归连读管
+      const spacer = document.getElementById("batch-bottom-spacer");
+      if (!spacer) return;
+      if (flashViewMode === "single" && currentTab === "tab-flash") {
+        spacer.classList.remove("hidden");
+      } else {
+        spacer.classList.add("hidden");
+        spacer.style.height = "100vh";
+      }
+    }
+
     async function runBatchSequence(list, source) {
       if (!list || list.length === 0) {
         showToast("当前列表没有可朗读的单词", "ℹ️");
@@ -3421,6 +3438,7 @@
       document.getElementById("batch-floating-bar").classList.add("hidden");
       document.querySelectorAll(".card-active-reading").forEach(el => el.classList.remove("card-active-reading"));
       updateBatchTriggerButtons();
+      updateManualSingleSpacer(); // v1.50：连读结束，垫高块交还给手动单张模式（还在单张就留着，否则收回）
     }
 
     // v1.39：用户手动滚动（鼠标滚轮 / 手机手指滑动）就松开钉住——他要滚去点切换快慢之类的；程序自己滚卡片（scrollIntoView）不会触发 wheel/touchmove，所以不会误松开
@@ -3539,6 +3557,7 @@
       if (tabId === "tab-quiz") populateDailyWrongQuizOptions();
       if (tabId === "tab-quiz" && quizState.questions.length === 0) startNewQuiz();
       if (tabId === "tab-stubborn") renderStubbornCards();
+      updateManualSingleSpacer(); // v1.50：切页签时垫高块跟着走——进闪卡单张就留着，离开就收回；连读进行中不动
     }
 
     function updateTopDashboard() {
@@ -4249,6 +4268,7 @@
       flashSingleIndex = 0;
       updateFlashViewToggleUI();
       renderFlashCards();
+      updateManualSingleSpacer(); // v1.50：切到单张就把垫高块留出来，切回双列就收回（只管垫高块显隐，不钉顶）
     }
 
     function updateFlashViewToggleUI() {
@@ -4448,7 +4468,8 @@
         grid.className = "grid grid-cols-1 gap-5 max-w-2xl mx-auto";
         const frag = document.createDocumentFragment();
         // 上一个/下一个移到卡片内部顶部的单词附近（buildWordCardElement 里按 singleNav 渲染），卡片下方不再另设导航条
-        frag.appendChild(buildWordCardElement(list[flashSingleIndex], { disableBlind: false, isStubbornView: false, singleNav: { index: flashSingleIndex, total: list.length } }));
+        const singleCardEl = buildWordCardElement(list[flashSingleIndex], { disableBlind: false, isStubbornView: false, singleNav: { index: flashSingleIndex, total: list.length } });
+        frag.appendChild(singleCardEl);
         grid.appendChild(frag);
         // v1.13：预加载当前卡 + 下一张卡的单词和短语段音频
         preloadCardAudio(list[flashSingleIndex]);
@@ -4458,6 +4479,14 @@
         if (!batchController.active && list.length > 0 && flashSingleIndex === list.length - 1 && flashReadDoneToastFor !== sig) {
           flashReadDoneToastFor = sig;
           showToast("恭喜你背诵完本日的单词！", "🎉");
+        }
+        // v1.50：手动单张只被动垫高、不自动钉顶（泰英 2026-12-09 10:55 纠正）——点上一个/下一个只正常换卡，
+        // 不滚动、不跳顶，卡片保持正常位置和长度；这里每次渲染当前卡后按连读那套算法算一下页面够不够长
+        // （卡顶 + 一屏 - 文档高），不够就把底部垫高块加高到够为止，用户自己往下滚时卡顶就能到页面最上方；
+        // 够了就不用管，长卡本来就够长。连读时不跑（连读自己管垫高+钉顶）；不在闪卡页也不跑。
+        if (!batchController.active && currentTab === "tab-flash") {
+          updateManualSingleSpacer();
+          ensureBatchSpacerFor(singleCardEl);
         }
         return;
       }
