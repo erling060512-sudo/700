@@ -164,6 +164,22 @@
       border-color: #1d4ed8 !important;
     }
 
+    /* v1.54：读三遍专用的强化发音状态——只用于“连读3遍”按钮（speakTriple），比 .speaking-now 更醒目：
+       更深的蓝 + 更大的呼吸光圈 + 更快一点的脉冲；整个三遍过程中一直亮着，遍与遍之间的 320ms 间隔也不熄。
+       定义在 .speaking-now 之后，同级选择器后出现的规则赢，所以三遍进行中它压过 .speaking-now。
+       朗读短语按钮只走 .speaking-now，这里一点不动；不加“第几遍”计数文字；单词本身不动。 */
+    @keyframes pulseRingStrong {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(30, 64, 175, 0.55), 0 0 0 3px rgba(30, 64, 175, 0.35); }
+      50% { transform: scale(1.07); box-shadow: 0 0 0 12px rgba(30, 64, 175, 0), 0 0 0 3px rgba(30, 64, 175, 0.35); }
+    }
+
+    .speaking-triple {
+      animation: pulseRingStrong 0.8s infinite;
+      background-color: #1e40af !important;
+      color: #ffffff !important;
+      border-color: #1e40af !important;
+    }
+
     /* 正在连读的卡片边框呼吸高亮 */
     .card-active-reading {
       border-color: #2563eb !important;
@@ -2214,9 +2230,15 @@
     // 点开过的卡片重画后仍保持显示；关掉盲测时清空，刷新页面也清空。
     const revealedBlindCardIds = new Set();
 
-    // 闪卡视图模式：仅内存变量，不写入 appState、不参与存档导出/导入，
+    // 闪卡视图模式：不写入 appState、不参与存档导出/导入，
     // 存档格式（STORAGE_KEY / ZSB700_ 存档码 / JSON 备份）完全不受影响。
+    // v1.54：本次浏览器会话内记住上次选的单张/双列（sessionStorage；切页签、刷新都保留；
+    // 只有把浏览器从后台清掉重开，sessionStorage 失效，才回到默认单张）。
     let flashViewMode = "single"; // v1.13：默认单张卡片 | "grid"（两列视图）| "single"（一次一张卡片）
+    try {
+      const savedFlashView = sessionStorage.getItem("zsb700_flash_view");
+      if (savedFlashView === "grid" || savedFlashView === "single") flashViewMode = savedFlashView;
+    } catch (e) {}
     let flashSingleIndex = 0;
     let flashReadDoneToastFor = ""; // v1.46：单张模式读完本组弹过提示的那组（筛选签名），同一组只弹一次
     let flashFilterSig = "";
@@ -2697,6 +2719,7 @@
         } catch (e) {}
       }
       document.querySelectorAll(".speaking-now").forEach(el => el.classList.remove("speaking-now"));
+      document.querySelectorAll(".speaking-triple").forEach(el => el.classList.remove("speaking-triple")); // v1.54：被打断时读三遍的强化状态也一起摘掉
     }
 
     function updateEngineBadge(text, isFallback = false) {
@@ -2918,11 +2941,22 @@
       });
     }
 
+    // v1.54：读三遍时按钮一直亮着强化发音状态（.speaking-triple：更深的蓝 + 更大的呼吸光圈），
+    // 遍与遍之间的间隔也不熄；读完、或中途被打断后 finally 一定摘掉；不加“第几遍”计数文字；
+    // 单词本身不动；朗读短语按钮只走 .speaking-now，这里一点不动。
+    // 注意顺序：speakText 里先调 stopAllAudio（会清掉 .speaking-triple），所以每次调完 speakText
+    // 要立刻把强化 class 补回来，不然三遍读的时候根本亮不起来。
     async function speakTriple(word, btnEl = null) {
       if (batchController.active) stopBatchSequence();
-      for (let i = 0; i < 3; i++) {
-        await speakText(word, i === 1, btnEl);
-        if (i < 2) await sleep(320);
+      try {
+        for (let i = 0; i < 3; i++) {
+          const p = speakText(word, i === 1, btnEl);
+          if (btnEl) btnEl.classList.add("speaking-triple");
+          await p;
+          if (i < 2) await sleep(320);
+        }
+      } finally {
+        if (btnEl) btnEl.classList.remove("speaking-triple");
       }
     }
 
@@ -4395,6 +4429,7 @@
     function setFlashViewMode(mode) {
       if (mode !== "grid" && mode !== "single") return;
       flashViewMode = mode;
+      try { sessionStorage.setItem("zsb700_flash_view", mode); } catch (e) {} // v1.54：记住本次会话的选择
       flashSingleIndex = 0;
       updateFlashViewToggleUI();
       renderFlashCards();
@@ -4500,6 +4535,8 @@
         hit.el.classList.remove("card-active-reading");
         const speaking = hit.el.querySelectorAll(".speaking-now");
         for (let i = 0; i < speaking.length; i++) speaking[i].classList.remove("speaking-now");
+        const speakingTriple = hit.el.querySelectorAll(".speaking-triple"); // v1.54：复用卡片时读三遍的强化状态也清掉
+        for (let i = 0; i < speakingTriple.length; i++) speakingTriple[i].classList.remove("speaking-triple");
         return hit.el;
       }
       const el = buildWordCardElement(item, opts);
@@ -5655,6 +5692,7 @@
       updateBatchReadModeUI();
       updateBatchReadSpeedUI();
       renderPlanGrid();
+      updateFlashViewToggleUI(); // v1.54：启动时胶囊跟本次会话记住的视图一致（存的是双列就亮双列，别只亮默认单张）
       renderFlashCards();
       renderStubbornCards();
       populateDailyWrongQuizOptions();
@@ -5716,6 +5754,7 @@
       updateBatchReadSpeedUI();
       updateTopDashboard();
       renderPlanGrid();
+      updateFlashViewToggleUI(); // v1.54：启动时胶囊跟本次会话记住的视图一致（存的是双列就亮双列，别只亮默认单张）
       renderFlashCards();
       renderStubbornCards();
 
