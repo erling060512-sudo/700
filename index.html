@@ -4965,11 +4965,21 @@
     }
 
     // v1.46：反应力测验选项先模糊——新题出来四个选项整块蒙版模糊（一个大矩形），先看单词想好中文意思，
-    // 电脑鼠标悬停（mousemove，指针真动了才触发）、手机点一下盖子才显示选项；第一次点只负责显示
+    // 电脑鼠标悬停才显示选项、手机点一下盖子才显示选项；第一次点只负责显示
     // （盖子挡着，点不到选项、不会误选），显示出来后再点具体选项才是答题；下一题重画时模糊重新盖上；
     // 计时器不受影响。答题时也调一次，保证反馈里选项是看得见的。
+    // v1.53：手机点透 bug——手机点一下时浏览器会补发一套鼠标事件，mousemove 先触发就把盖子
+    // 藏掉，紧接着的 click 落到刚露出来的选项上直接答题。悬停揭示改成 pointermove 且只认
+    // pointerType === 'mouse'，触屏点的合成 mousemove 不再触发揭示；另加 300ms 揭示锁，
+    // 同一次点击穿透过来时 handleQuizAnswer 直接忽略。
+    let quizRevealAt = 0; // v1.53：最近一次揭示选项的时间戳（揭示锁用）
+    function revealQuizOptionsOnHover(e) {
+      if (e && e.pointerType && e.pointerType !== "mouse") return;
+      revealQuizOptions();
+    }
     function revealQuizOptions() {
       const list = document.getElementById("quiz-options-list");
+      if (list && list.classList.contains("quiz-options-blurred")) quizRevealAt = Date.now();
       if (list) list.classList.remove("quiz-options-blurred");
       const cover = document.getElementById("quiz-options-blur-cover");
       if (cover) cover.classList.add("hidden");
@@ -4983,6 +4993,7 @@
       }
 
       quizState.answered = false;
+      quizRevealAt = 0; // v1.53：新题重新计时揭示锁
       quizState.questionStartTs = Date.now();
       // v1.31：新题目还没答，藏起手机底部固定条（答完才显示）
       document.getElementById("quiz-next-bottom-bar")?.classList.add("hidden");
@@ -5031,7 +5042,7 @@
           <div id="quiz-options-list" class="grid grid-cols-1 gap-3">
             ${optionsHtml}
           </div>` : `
-          <div id="quiz-options-blur-wrap" class="relative" onmousemove="revealQuizOptions()">
+          <div id="quiz-options-blur-wrap" class="relative" onpointermove="revealQuizOptionsOnHover(event)">
             <div id="quiz-options-list" class="grid grid-cols-1 gap-3 quiz-options-blurred">
               ${optionsHtml}
             </div>
@@ -5055,6 +5066,8 @@
 
     function handleQuizAnswer(selectedId) {
       if (quizState.answered) return;
+      // v1.53：揭示锁——揭示后 300ms 内的点击是同一次点透过来的，忽略，不算答题
+      if (quizRevealAt && Date.now() - quizRevealAt < 300) return;
       quizState.answered = true;
       revealQuizOptions(); // v1.46：答题时把选项模糊去掉，反馈里选项看得见
 
