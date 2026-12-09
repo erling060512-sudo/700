@@ -552,13 +552,25 @@
               ▶️ 顺序连读本组
             </button>
 
-            <button onclick="toggleFlashViewMode()" id="btn-flash-view-toggle" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-[#1e3a8a] bg-[#1e3a8a] text-white transition shadow-sm">
-              🗂️ 两列视图
-            </button>
+            <!-- v1.48：视图切换改成胶囊分段（跟空间一样：两列/单张并排，点哪个就是哪个；之前是单个切换按钮，点一下才换） -->
+            <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
+              <button onclick="setFlashViewMode('grid')" id="flash-view-grid" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                🗂️ 两列视图
+              </button>
+              <button onclick="setFlashViewMode('single')" id="flash-view-single" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+                📇 单张卡片
+              </button>
+            </div>
 
-            <button onclick="toggleFlashShuffle()" id="btn-flash-shuffle" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-              🔀 随机打乱
-            </button>
+            <!-- v1.48：顺序/打乱改成胶囊分段（跟空间一样：顺序练习/随机打乱并排，点哪个就是哪个；之前是单个切换按钮） -->
+            <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
+              <button onclick="setFlashShuffle(false)" id="flash-shuffle-order" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+                🔢 顺序练习
+              </button>
+              <button onclick="setFlashShuffle(true)" id="flash-shuffle-random" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                🔀 随机打乱
+              </button>
+            </div>
 
             <button onclick="quizCurrentFlashSelection()" id="btn-flash-to-quiz" class="hidden px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm">
               ⚡ 用今天这组词进行反应测验
@@ -718,18 +730,30 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span class="text-xs text-slate-500">💡 提示：在错题测验中答对某个词后，可直接点击「彻底掌握，移出错题本」。</span>
           <div class="flex items-center gap-2">
-            <button onclick="toggleStubbornViewMode()" id="btn-stubborn-view-toggle" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-              📇 单张卡片
-            </button>
+            <!-- v1.48：视图切换改成胶囊分段（跟空间一样：两列/单张并排，点哪个就是哪个；之前是单个切换按钮；错题本默认两列） -->
+            <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+              <button onclick="setStubbornViewMode('grid')" id="sb-view-grid" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+                🗂️ 两列视图
+              </button>
+              <button onclick="setStubbornViewMode('single')" id="sb-view-single" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                📇 单张卡片
+              </button>
+            </div>
             <button onclick="setStubbornSort('wrong')" id="sort-sb-wrong" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
               🔥 按错误次数从高到低
             </button>
             <button onclick="setStubbornSort('alpha')" id="sort-sb-alpha" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               🔤 按字母表 A→Z
             </button>
-            <button onclick="toggleStubbornShuffle()" id="btn-stubborn-shuffle" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-              🔀 随机打乱
-            </button>
+            <!-- v1.48：顺序/打乱改成胶囊分段（跟空间闪卡一样：顺序练习/随机打乱并排，点哪个就是哪个；之前是单个切换按钮；排序按钮保持原样，跟空间一样是独立按钮） -->
+            <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+              <button onclick="setStubbornShuffle(false)" id="sb-shuffle-order" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+                🔢 顺序练习
+              </button>
+              <button onclick="setStubbornShuffle(true)" id="sb-shuffle-random" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                🔀 随机打乱
+              </button>
+            </div>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
@@ -4213,28 +4237,34 @@
     }
 
     // 闪卡视图切换：两列网格 <-> 单张卡片（一次一张，带 上一个/下一个）
-    function toggleFlashViewMode() {
-      flashViewMode = flashViewMode === "grid" ? "single" : "grid";
+    // v1.48：改成胶囊分段（跟空间一样），点胶囊里哪段就切到哪种视图；点已选中的段也照常执行（跟 setBatchReadMode/setBatchReadSpeed 一致）
+    function setFlashViewMode(mode) {
+      if (mode !== "grid" && mode !== "single") return;
+      flashViewMode = mode;
       flashSingleIndex = 0;
       updateFlashViewToggleUI();
       renderFlashCards();
     }
 
     function updateFlashViewToggleUI() {
-      const btn = document.getElementById("btn-flash-view-toggle");
-      if (!btn) return;
-      if (flashViewMode === "single") {
-        btn.textContent = "🗂️ 两列视图";
-        btn.className = "px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-[#1e3a8a] bg-[#1e3a8a] text-white transition shadow-sm";
+      const gridBtn = document.getElementById("flash-view-grid");
+      const singleBtn = document.getElementById("flash-view-single");
+      if (!gridBtn || !singleBtn) return;
+      const activeCls = "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
+      const inactiveCls = "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      if (flashViewMode === "grid") {
+        gridBtn.className = activeCls;
+        singleBtn.className = inactiveCls;
       } else {
-        btn.textContent = "📇 单张卡片";
-        btn.className = "px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition";
+        singleBtn.className = activeCls;
+        gridBtn.className = inactiveCls;
       }
     }
 
     // 单张卡片顺序/打乱切换：随时来回切；每次切到打乱都重新洗一次牌，词还是同一组、词数不变
-    function toggleFlashShuffle() {
-      flashShuffle = !flashShuffle;
+    // v1.48：改成胶囊分段（跟空间一样），点胶囊里哪段就切到哪种练法；点“随机打乱”那段每次都重新洗一次牌（跟空间 enableFlashShuffle 一致）
+    function setFlashShuffle(on) {
+      flashShuffle = !!on;
       flashSingleIndex = 0;
       if (flashShuffle) {
         flashShuffleIds = shuffleArray(getFilteredFlashWords().map(w => w.id));
@@ -4246,14 +4276,17 @@
     }
 
     function updateFlashShuffleUI() {
-      const btn = document.getElementById("btn-flash-shuffle");
-      if (!btn) return;
+      const orderBtn = document.getElementById("flash-shuffle-order");
+      const randomBtn = document.getElementById("flash-shuffle-random");
+      if (!orderBtn || !randomBtn) return;
+      const activeCls = "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
+      const inactiveCls = "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       if (flashShuffle) {
-        btn.textContent = "🔢 顺序练习";
-        btn.className = "px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-[#1e3a8a] bg-[#1e3a8a] text-white transition shadow-sm";
+        randomBtn.className = activeCls;
+        orderBtn.className = inactiveCls;
       } else {
-        btn.textContent = "🔀 随机打乱";
-        btn.className = "px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition";
+        orderBtn.className = activeCls;
+        randomBtn.className = inactiveCls;
       }
     }
 
@@ -5016,48 +5049,57 @@
     }
 
     // 错题本视图切换（v1.11）：照闪卡那样，两列网格 ↔ 单张卡片；单张模式卡片内部顶部有上一个/下一个。
-    // 只用内存里的序号状态，不写入 appState；随机打乱是 v1.27 加的（toggleStubbornShuffle），跟闪卡同一套做法。
-    function toggleStubbornViewMode() {
-      stubbornViewMode = stubbornViewMode === "grid" ? "single" : "grid";
+    // 只用内存里的序号状态，不写入 appState；随机打乱是 v1.27 加的（setStubbornShuffle），跟闪卡同一套做法。
+    // v1.48：改成胶囊分段（跟空间一样），点胶囊里哪段就切到哪种视图
+    function setStubbornViewMode(mode) {
+      if (mode !== "grid" && mode !== "single") return;
+      stubbornViewMode = mode;
       stubbornSingleIndex = 0;
       updateStubbornViewToggleUI();
       renderStubbornCards();
     }
 
     function updateStubbornViewToggleUI() {
-      const btn = document.getElementById("btn-stubborn-view-toggle");
-      if (!btn) return;
-      if (stubbornViewMode === "single") {
-        btn.textContent = "🗂️ 两列视图";
-        btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#1e3a8a] bg-[#1e3a8a] text-white transition shadow-sm";
+      const gridBtn = document.getElementById("sb-view-grid");
+      const singleBtn = document.getElementById("sb-view-single");
+      if (!gridBtn || !singleBtn) return;
+      const activeCls = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
+      const inactiveCls = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      if (stubbornViewMode === "grid") {
+        gridBtn.className = activeCls;
+        singleBtn.className = inactiveCls;
       } else {
-        btn.textContent = "📇 单张卡片";
-        btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition";
+        singleBtn.className = activeCls;
+        gridBtn.className = inactiveCls;
       }
     }
 
     // 错题本随机打乱（v1.27）：照闪卡那套；打乱开了，显示和连读都按洗牌后的顺序
-    function toggleStubbornShuffle() {
-      if (!stubbornShuffle) {
+    // v1.48：改成胶囊分段（跟空间闪卡一样），点胶囊里哪段就切到哪种练法；点“随机打乱”那段每次都重新洗一次牌
+    function setStubbornShuffle(on) {
+      if (!!on) {
         stubbornShuffleIds = shuffleArray(getCurrentStubbornList().map(w => w.id));
       } else {
         stubbornShuffleIds = [];
       }
-      stubbornShuffle = !stubbornShuffle;
+      stubbornShuffle = !!on;
       stubbornSingleIndex = 0;
       updateStubbornShuffleUI();
       renderStubbornCards();
     }
 
     function updateStubbornShuffleUI() {
-      const btn = document.getElementById("btn-stubborn-shuffle");
-      if (!btn) return;
+      const orderBtn = document.getElementById("sb-shuffle-order");
+      const randomBtn = document.getElementById("sb-shuffle-random");
+      if (!orderBtn || !randomBtn) return;
+      const activeCls = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
+      const inactiveCls = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       if (stubbornShuffle) {
-        btn.textContent = "🔢 顺序练习";
-        btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-rose-600 bg-rose-600 text-white transition shadow-sm";
+        randomBtn.className = activeCls;
+        orderBtn.className = inactiveCls;
       } else {
-        btn.textContent = "🔀 随机打乱";
-        btn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition";
+        orderBtn.className = activeCls;
+        randomBtn.className = inactiveCls;
       }
     }
 
