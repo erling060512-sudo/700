@@ -2159,7 +2159,7 @@
       // v1.25：卡片一弹出来就提前预加载卡片上那个词/短语的语音，点了卡片里的 🔊
       // 马上就有声；预加载的文本跟 speakPopupWord 读的是同一份（先按短语清洗）
       const popupClean = normalizePhraseForSpeech(hit.word);
-      if (popupClean) preloadAudioChain(popupClean);
+      if (popupClean) preloadAudioChain(popupClean, "lo");
     }
     function openWordPopup(wordKey) {
       const hit = lookupPopupWord(wordKey);
@@ -2716,7 +2716,7 @@
           return;
         }
         stopAllAudio();
-        abortPendingPreloads(); // v1.46：点读优先——点了发音就先停掉后台预加载，把网络让给当前这一条
+        abortPendingPreloads(cleanText); // v1.46：点读优先——点了发音就先停掉后台预加载，把网络让给当前这一条；v1.52 只停低档，高档单词预加载和正在取的这一条留着
         pendingSpeakResolve = resolve; // v1.38：在 stopAllAudio 之后再登记（它会先放行上一个未完成的发音）
         if (btnEl) btnEl.classList.add("speaking-now");
 
@@ -2888,7 +2888,30 @@
             return;
           }
           if (cached && cached.status === "failed") { tryRung(i + 1); return; }
-          // 没预加载到（或还在加载中）：在线取这一路，2.5 秒熔断
+          if (cached && cached.status === "pending") {
+            // v1.52：预加载正在取，等它一会儿（最多 1.2 秒），别重复再取一条——
+            // 快取好了就直接放，比重新在线取（等 2.5 秒熔断）快得多；等不到再在线取
+            const t0 = Date.now();
+            const iv = setInterval(() => {
+              if (pendingSpeakResolve !== resolve) { clearInterval(iv); return; } // 这次发音已被打断/结束
+              const cur = audioPreloadCache.get(rung.key);
+              if (!cur || cur.status !== "pending") {
+                clearInterval(iv);
+                if (cur && cur.status === "ready") {
+                  playReadyAudio(cur.audio, cur, rung.key, () => { cur.status = "failed"; tryRung(i + 1); });
+                } else {
+                  tryRung(i + 1);
+                }
+                return;
+              }
+              if (Date.now() - t0 >= 1200) {
+                clearInterval(iv);
+                rung.fetch(() => tryRung(i + 1));
+              }
+            }, 50);
+            return;
+          }
+          // 没预加载到：在线取这一路，2.5 秒熔断
           rung.fetch(() => tryRung(i + 1));
         };
         tryRung(0);
@@ -2959,11 +2982,19 @@
       return `https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(text)}&spd=3&source=web`;
     }
 
+    // v1.52：缓存满了先清低档（短语）——马上要自动读的单词（hi）和刚现取到的音别被短语挤掉
     function evictAudioCache(protectKey) {
       while (audioPreloadCache.size > AUDIO_CACHE_MAX) {
         let victim = null;
         for (const k of audioPreloadCache.keys()) {
-          if (k !== protectKey && k !== currentAudioCacheKey) { victim = k; break; }
+          if (k === protectKey || k === currentAudioCacheKey) continue;
+          const e = audioPreloadCache.get(k);
+          if (e && e.prio === "lo") { victim = k; break; }
+        }
+        if (!victim) {
+          for (const k of audioPreloadCache.keys()) {
+            if (k !== protectKey && k !== currentAudioCacheKey) { victim = k; break; }
+          }
         }
         if (!victim) break;
         const ev = audioPreloadCache.get(victim);
@@ -2972,70 +3003,144 @@
       }
     }
 
-    function cacheAudioEntry(key, audio, source, type) {
+    function cacheAudioEntry(key, audio, source, type, prio) {
       const old = audioPreloadCache.get(key);
       if (old && old.status === "ready") return; // 已有能用的，不 churn
-      audioPreloadCache.set(key, { status: "ready", audio, type: type == null ? null : type, source: source || "youdao" });
+      audioPreloadCache.set(key, { status: "ready", audio, type: type == null ? null : type, source: source || "youdao", prio: prio === "lo" ? "lo" : "hi" });
       evictAudioCache(key);
     }
 
     // v1.14：预加载按发音链走——先取有道所选口音，失败再取另一口音，再失败取百度；
     // 每一路的结果记在自己的缓存键下（speakText 按同一条链查），点了直接放最好的一路
-    function preloadAudioChain(cleanText) {
+    // v1.52：预加载分两档——"hi" 是马上要自动读的单词（测验题目、连读/闪卡的词），
+    // "lo" 是短语、考点解析、弹窗里能点读的词/短语。单词先取好，短语慢慢补。
+    function preloadAudioChain(cleanText, prio) {
       const text = (cleanText || "").trim();
       if (!text) return;
+      const p = prio === "hi" ? "hi" : "lo";
       const prefType = appState.accent === "UK" ? 1 : 2;
-      if (audioPreloadCache.has(prefType + "|" + text)) return; // 已处理过（任何状态都不再重复取）
-      preloadRung(text, 0);
+      const key = prefType + "|" + text;
+      const existing = audioPreloadCache.get(key);
+      if (existing) {
+        // 已处理过：低档的可升档（同一份文本后来被当成单词要自动读），高档的不动
+        if (p === "hi" && existing.prio !== "hi") {
+          existing.prio = "hi";
+          promoteQueuedJobToHi(text, 0);
+        }
+        return; // 任何状态都不再重复取
+      }
+      preloadRung(text, 0, p);
     }
 
     // v1.46：点读优先——点了发音就先停掉还在后台取的预加载（把网络让给当前这一条），
     // 被停掉的预加载从缓存里删掉，advance 定时器里的守卫会拦住它、不再往下续取。
-    // 预加载本身也一样：排队里的直接删掉，不再取。
-    function abortPendingPreloads() {
+    // v1.52：只停低档（短语等）——单词预加载（hi）是马上要自动读的，停掉它等于把
+    // “提前几张”的努力白费：测验每题自动读、连读每词一读都会把后几题/后几张的
+    // 预加载全删光，轮到那张词时只能现取、等 2.5 秒熔断。高档预加载留着；低档里
+    // 正在取的就是等下要读的这一条也留着（speakText 会等它一会儿直接放）；其余
+    // 低档排队直接删掉，不再取。
+    function abortPendingPreloads(exceptText) {
+      const keep = (exceptText || "").trim();
       for (const [k, ent] of Array.from(audioPreloadCache.entries())) {
-        if (ent && ent.status === "pending" && ent.audio) {
+        if (ent && ent.status === "pending" && ent.prio !== "hi" && ent.audio) {
+          const txt = k.includes("|") ? k.slice(k.indexOf("|") + 1) : k;
+          if (keep && txt === keep) continue; // 正在取的就是等下要读的这一条，留着
           try { ent.audio.pause(); ent.audio.removeAttribute("src"); } catch (e) {}
           audioPreloadCache.delete(k);
         }
       }
-      preloadQueue.length = 0;
+      // 排队里的低档全删，只把等下要读的那条升到单词队
+      for (const j of preloadQueueLo) {
+        if (keep && j.text === keep) { j.prio = "hi"; preloadQueueHi.push(j); }
+      }
+      preloadQueueLo.length = 0;
     }
 
     // v1.46：预加载并发上限——双列视图划得快时一下子进来很多卡，每张卡单词 + 2–3 条短语都要取音，
     // 并发一多就排队、第二三条短语迟迟取不到；最多 4 路同时取，多了先进队、空出位置再取
-    let preloadQueue = [];
+    // v1.52：两条队——单词队（hi）先取，短语队（lo）只填空闲位置；短语队太长时丢最旧的，
+    // 别让划得快攒下的短语把队列撑爆；另外给单词留 2 个位置——一口气预热几张卡时，
+    // 先到的短语会把 4 个位置全占了，后几张的单词只能排队等（等一轮低档要 2.5 秒），
+    // 所以低档只有不到 2 路在取时才能新开，高档随时能进
+    let preloadQueueHi = [];
+    let preloadQueueLo = [];
+    const PRELOAD_LO_QUEUE_MAX = 48;
     let preloadInFlight = 0;
     const PRELOAD_MAX_INFLIGHT = 4;
+    const PRELOAD_HI_RESERVE = 2;
     function pumpPreloadQueue() {
-      while (preloadInFlight < PRELOAD_MAX_INFLIGHT && preloadQueue.length > 0) {
-        const job = preloadQueue.shift();
-        startPreloadRung(job.text, job.step);
+      while (preloadInFlight < PRELOAD_MAX_INFLIGHT && (preloadQueueHi.length > 0 || preloadQueueLo.length > 0)) {
+        if (preloadQueueHi.length > 0) {
+          const job = preloadQueueHi.shift();
+          startPreloadRung(job.text, job.step, job.prio);
+        } else if (preloadInFlight < PRELOAD_MAX_INFLIGHT - PRELOAD_HI_RESERVE) {
+          const job = preloadQueueLo.shift();
+          startPreloadRung(job.text, job.step, job.prio);
+        } else {
+          break; // 低档不占单词留的位置，等位置空出来再补
+        }
       }
     }
 
-    function preloadRung(text, step) {
+    // 低档队列里的某条后来被当成单词要自动读：挪到单词队（队尾也比所有低档先取）
+    function promoteQueuedJobToHi(text, step) {
+      const idx = preloadQueueLo.findIndex(j => j.text === text && j.step === step);
+      if (idx >= 0) {
+        const job = preloadQueueLo.splice(idx, 1)[0];
+        job.prio = "hi";
+        preloadQueueHi.push(job);
+      }
+    }
+
+    function enqueuePreloadJob(text, step, prio) {
+      // 两条队里都没有才进队；已在低档队、现在要高档：升档
+      if (preloadQueueHi.some(j => j.text === text && j.step === step)) return;
+      const loIdx = preloadQueueLo.findIndex(j => j.text === text && j.step === step);
+      if (loIdx >= 0) {
+        if (prio === "hi") {
+          const job = preloadQueueLo.splice(loIdx, 1)[0];
+          job.prio = "hi";
+          preloadQueueHi.push(job);
+        }
+        return;
+      }
+      const job = { text, step, prio };
+      if (prio === "hi") preloadQueueHi.push(job);
+      else {
+        if (preloadQueueLo.length >= PRELOAD_LO_QUEUE_MAX) preloadQueueLo.shift();
+        preloadQueueLo.push(job);
+      }
+    }
+
+    function preloadRung(text, step, prio) {
       // step: 0 = 有道所选口音，1 = 有道另一口音，2 = 百度翻译语音
+      const p = prio === "hi" ? "hi" : "lo";
       const prefType = appState.accent === "UK" ? 1 : 2;
       const altType = prefType === 1 ? 2 : 1;
       const key = step === 0 ? prefType + "|" + text : step === 1 ? altType + "|" + text : "baidu|" + text;
       if (audioPreloadCache.has(key)) return;
       // v1.46：并发满了先进队，不新开取音请求
-      if (preloadInFlight >= PRELOAD_MAX_INFLIGHT) {
-        if (!preloadQueue.some(j => j.text === text && j.step === step)) preloadQueue.push({ text, step });
+      // v1.52：低档只在不到 2 路在取时才能新开——给单词留 2 个位置，别让一口气进来
+      // 的短语把位置全占了、后几张的单词只能排队等
+      const slotFree = p === "hi"
+        ? preloadInFlight < PRELOAD_MAX_INFLIGHT
+        : preloadInFlight < PRELOAD_MAX_INFLIGHT - PRELOAD_HI_RESERVE;
+      if (!slotFree) {
+        enqueuePreloadJob(text, step, p);
         return;
       }
-      startPreloadRung(text, step);
+      startPreloadRung(text, step, p);
     }
 
-    function startPreloadRung(text, step) {
+    function startPreloadRung(text, step, prio) {
+      const p = prio === "hi" ? "hi" : "lo";
       const prefType = appState.accent === "UK" ? 1 : 2;
       const altType = prefType === 1 ? 2 : 1;
       const key = step === 0 ? prefType + "|" + text : step === 1 ? altType + "|" + text : "baidu|" + text;
       if (audioPreloadCache.has(key)) return; // 排队期间已被处理过
       const audio = new Audio();
       audio.preload = "auto";
-      const entry = { status: "pending", audio, type: step === 2 ? null : (step === 0 ? prefType : altType), source: step === 2 ? "baidu" : "youdao" };
+      const entry = { status: "pending", audio, type: step === 2 ? null : (step === 0 ? prefType : altType), source: step === 2 ? "baidu" : "youdao", prio: p };
       audioPreloadCache.set(key, entry);
       evictAudioCache(key);
       preloadInFlight++;
@@ -3051,7 +3156,7 @@
         if (entry.status !== "pending") { settle(); return; }
         entry.status = "failed";
         settle();
-        if (step < 2) preloadRung(text, step + 1);
+        if (step < 2) preloadRung(text, step + 1, p);
       };
       audio.oncanplaythrough = () => {
         if (audioPreloadCache.get(key) !== entry) { settle(); return; } // v1.46：已被点读打断删掉
@@ -3065,13 +3170,14 @@
       audio.src = step === 2 ? baiduUrl(text) : youdaoUrl(text, step === 0 ? prefType : altType);
     }
 
+    // v1.52：单词走高档（马上要自动读）、短语分段走低档（慢慢补，不抢单词的位置）
     function preloadCardAudio(item) {
       if (!item) return;
-      if (item.word) preloadAudioChain(item.word.trim());
+      if (item.word) preloadAudioChain(item.word.trim(), "hi");
       if (item.phrase) {
         parsePhraseSegments(item.phrase).forEach(seg => {
           const clean = normalizePhraseForSpeech(seg.en);
-          if (clean) preloadAudioChain(clean);
+          if (clean) preloadAudioChain(clean, "lo");
         });
       }
     }
@@ -3340,7 +3446,8 @@
       document.getElementById("batch-bottom-spacer").classList.remove("hidden");
 
       // v1.36：连读时提前预加载后续单词的语音——开始先预热前 4 个卡片的语音，卡片弹出来时语音已经就绪、不用等现取；慢速只加长词间停顿，单词发音一直是正常语速
-      for (let k = 0; k < Math.min(4, list.length); k++) preloadCardAudio(list[k]);
+      // v1.52：预热 6 张——单词走高档先取，短语走低档慢慢补，轮到那张词时读音已就绪
+      for (let k = 0; k < Math.min(6, list.length); k++) preloadCardAudio(list[k]);
 
       const bar = document.getElementById("batch-floating-bar");
       const barMode = document.getElementById("batch-bar-mode");
@@ -3407,7 +3514,8 @@
         }
 
         // v1.36：保持 4 个领先——读第 i 个时，把第 i+4 个的语音也预热上，当前词读着、停顿着，后面的语音就在后台取好了
-        preloadCardAudio(list[i + 4]);
+        // v1.52：保持 6 个领先——单词高档先取，短语低档慢慢补
+        preloadCardAudio(list[i + 6]);
 
         await speakText(item.word, false);
         if (batchController.abort) break;
@@ -3420,6 +3528,8 @@
           if (batchController.abort) break;
           const cleanPhrase = normalizePhraseForSpeech(item.phrase);
           if (cleanPhrase) {
+            // v1.52：短语马上要读，先确认一遍高档预加载（前面读单词时低档预加载可能被停掉）
+            preloadAudioChain(cleanPhrase, "hi");
             await speakText(cleanPhrase, false);
           }
         }
@@ -4775,8 +4885,10 @@
       // 单词本身（反馈里的短语分段和考点解析 v1.21 已预加载，不重复）；
       // 顺序仍是打乱后的题目顺序；走已有的 preloadAudioChain
       // （有道所选口音 → 有道另一口音 → 百度），只取音频、不自动播
+      // v1.52：题目单词走高档——每题自动读会停掉低档预加载，但高档单词预加载留着，
+      // 不会被自己的自动读删光
       questions.forEach(q => {
-        if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim());
+        if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
       });
 
       quizState = {
@@ -5035,12 +5147,18 @@
       // v1.21：反馈出现时，把反馈里能点的都提前预加载——目标词 + 高频短语各分段
       // （复用 preloadCardAudio）+ 考点解析里能点读的词/短语；只取音频、不自动播
       preloadCardAudio(target);
-      collectLinkifiedSpeechTexts(target.derivatives).forEach(t => preloadAudioChain(t));
+      collectLinkifiedSpeechTexts(target.derivatives).forEach(t => preloadAudioChain(t, "lo"));
     }
 
     function nextQuizQuestion() {
       quizState.index++;
       renderQuizQuestion();
+      // v1.52：下一题的单词再确认一遍高档预加载——万一前面被删/被逐出缓存，提前补回来，
+      // 弹出来时读音已就绪；只补接下来 3 题的单词
+      for (let k = 1; k <= 3; k++) {
+        const nq = quizState.questions[quizState.index + k];
+        if (nq && nq.target && nq.target.word) preloadAudioChain(nq.target.word.trim(), "hi");
+      }
       // v1.33：点了“下一题”后，把新题目的卡片顶端平滑滚回屏幕最顶端（卡片顶端对齐屏幕顶端），不管之前页面滚到多下还是多上，点了下一题就对齐到那个位置，不用自己往回滚，直接安心作答
       // v1.34：滚回期间不让顶栏滑下来（顶栏如果已经收起来了就保持收起），免得顶栏盖住卡片顶端
       suppressHeaderShow = true;
