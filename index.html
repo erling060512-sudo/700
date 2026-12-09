@@ -3293,6 +3293,11 @@
       stopBatchSequence();
       batchController = { active: true, paused: false, abort: false, source };
 
+      // v1.49：分批建卡进行中时，连读开始前先把剩下的卡一次建完——连读循环按 id 找卡钉住，
+      // 没建好的卡钉不到；刷完再开始。单张模式没有分批，这里什么都不做。
+      if (source === "flash") flushFlashGridCards();
+      else if (source === "stubborn") flushStubbornGridCards();
+
       // v1.39：顺序连读时把当前卡片顶端钉在屏幕顶端（像测验那样）——先显示底部垫高块（页面不够长时卡片也顶得到顶端），再钉住
       batchPinTop = true;
       document.getElementById("batch-bottom-spacer").classList.remove("hidden");
@@ -4315,11 +4320,101 @@
       return list;
     }
 
+    // v1.49：双列卡片复用 + 分批建——点切换不再每次清空重建全部卡片（那是卡顿的根因：
+    // 切到双列要一次建几十上百张卡，同步阻塞主线程，点下去半天不出画面；空间是 React，
+    // 切换只改变了的部分、复用已建好的卡片 DOM，所以一点就切过去）。
+    // 缓存按词 id 存建好的卡片 DOM，附一份状态签名（掌握/错次/盲测揭示/错题本样式）；
+    // 签名没变就直接复用，变了只重建那一张。单张模式只建一张，不进缓存。
+    // 第一次建（缓存没命中）也分批：先同步建好第一屏 12 张，剩下的每帧追加 12 张，
+    // 点下去第一屏立刻出现。连读开始前先把剩下的刷完（连读循环按 id 找卡钉住）。
+    const GRID_FIRST_BATCH = 12;
+    const GRID_CHUNK = 12;
+    const flashGridCardCache = new Map(); // id -> { el, sig }
+    const stubbornGridCardCache = new Map();
+    const flashGridState = { token: 0, pending: null }; // pending: { list, idx, token } | null
+    const stubbornGridState = { token: 0, pending: null };
+
+    function gridCardSig(item, useBlind, isStubbornView) {
+      return (appState.masteredIds.includes(item.id) ? "M" : "-")
+        + "|" + (appState.wrongCounts[item.id] || 0)
+        + "|" + (useBlind ? "B" : "-")
+        + "|" + (useBlind && revealedBlindCardIds.has(item.id) ? "R" : "-")
+        + "|" + (isStubbornView ? "S" : "-");
+    }
+
+    function getGridCard(cache, item, opts, useBlind, isStubbornView) {
+      const sig = gridCardSig(item, useBlind, isStubbornView);
+      const hit = cache.get(item.id);
+      if (hit && hit.sig === sig) {
+        // 复用：去掉连读/发音时动态加的高亮类，避免旧状态带到新位置
+        hit.el.classList.remove("card-active-reading");
+        const speaking = hit.el.querySelectorAll(".speaking-now");
+        for (let i = 0; i < speaking.length; i++) speaking[i].classList.remove("speaking-now");
+        return hit.el;
+      }
+      const el = buildWordCardElement(item, opts);
+      cache.set(item.id, { el, sig });
+      return el;
+    }
+
+    function startGridChunks(state, grid, list, buildOne) {
+      const token = state.token;
+      const frag = document.createDocumentFragment();
+      const firstEnd = Math.min(GRID_FIRST_BATCH, list.length);
+      for (let i = 0; i < firstEnd; i++) frag.appendChild(buildOne(list[i]));
+      grid.appendChild(frag);
+      if (firstEnd >= list.length) { state.pending = null; return; }
+      state.pending = { list, idx: firstEnd, token };
+      requestAnimationFrame(() => appendGridChunk(state, grid, buildOne));
+    }
+
+    function appendGridChunk(state, grid, buildOne) {
+      const p = state.pending;
+      if (!p || p.token !== state.token) return; // 已被新一次渲染作废
+      const frag = document.createDocumentFragment();
+      const end = Math.min(p.idx + GRID_CHUNK, p.list.length);
+      for (; p.idx < end; p.idx++) frag.appendChild(buildOne(p.list[p.idx]));
+      grid.appendChild(frag);
+      observeFlashCardsForPreload(grid);
+      if (p.idx < p.list.length) {
+        requestAnimationFrame(() => appendGridChunk(state, grid, buildOne));
+      } else {
+        state.pending = null;
+      }
+    }
+
+    function flushGridChunks(state, grid, buildOne) {
+      const p = state.pending;
+      if (!p) return;
+      state.pending = null;
+      const frag = document.createDocumentFragment();
+      for (; p.idx < p.list.length; p.idx++) frag.appendChild(buildOne(p.list[p.idx]));
+      grid.appendChild(frag);
+      observeFlashCardsForPreload(grid);
+    }
+
+    function flushFlashGridCards() {
+      const grid = document.getElementById("flash-cards-grid");
+      if (!grid) return;
+      flushGridChunks(flashGridState, grid, (item) => getGridCard(flashGridCardCache, item, { disableBlind: false, isStubbornView: false }, blindMode, false));
+    }
+
+    function flushStubbornGridCards() {
+      const grid = document.getElementById("stubborn-cards-grid");
+      if (!grid) return;
+      const isStubbornView = stubbornSubTab !== "mastered";
+      const cardOpts = isStubbornView ? { disableBlind: true, isStubbornView: true } : { disableBlind: true };
+      flushGridChunks(stubbornGridState, grid, (item) => getGridCard(stubbornGridCardCache, item, cardOpts, false, isStubbornView));
+    }
+
     function renderFlashCards() {
       let list = getFilteredFlashWords();
       document.getElementById("flash-count").textContent = list.length;
 
       const grid = document.getElementById("flash-cards-grid");
+      // v1.49：新一次渲染进来，旧的分批追加就作废（搜一字、切一天、切视图都会走到这里）
+      flashGridState.token++;
+      flashGridState.pending = null;
       grid.innerHTML = "";
 
       if (list.length === 0) {
@@ -4368,13 +4463,11 @@
       }
 
       grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
-      const frag = document.createDocumentFragment();
-      list.forEach(item => {
-        frag.appendChild(buildWordCardElement(item, { disableBlind: false, isStubbornView: false }));
-      });
-      grid.appendChild(frag);
+      // v1.49：双列不再一次建完全部卡——先同步建好第一屏（缓存命中的直接复用），剩下的分批追加；
+      // 点切换时第一屏立刻出现，剩下的在后台一帧一批补上，不再阻塞主线程。
       // v1.13：两列模式只预加载当前看得见的卡（滚动进来再取）
       flashPreloadList = list;
+      startGridChunks(flashGridState, grid, list, (item) => getGridCard(flashGridCardCache, item, { disableBlind: false, isStubbornView: false }, blindMode, false));
       observeFlashCardsForPreload(grid);
     }
 
@@ -5142,6 +5235,9 @@
       document.getElementById("sb-high-risk").textContent = highRisk;
 
       const grid = document.getElementById("stubborn-cards-grid");
+      // v1.49：新一次渲染进来，旧的分批追加就作废（跟闪卡同一套）
+      stubbornGridState.token++;
+      stubbornGridState.pending = null;
       grid.innerHTML = "";
 
       if (list.length === 0) {
@@ -5186,15 +5282,12 @@
       }
 
       grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
-      const frag = document.createDocumentFragment();
-      list.forEach(item => {
-        frag.appendChild(buildWordCardElement(item, cardOpts));
-      });
-      grid.appendChild(frag);
+      // v1.49：跟闪卡双列同一套——先同步建好第一屏（缓存命中直接复用），剩下的分批追加
       // v1.25：两列模式只预加载当前看得见的卡（滚动进来再取；跟闪卡两列模式同一套
       // 做法，共用同一个 observer 和预加载列表，每次渲染都会重新绑定，只观察当前
       // 显示的那个页签的卡）
       flashPreloadList = list;
+      startGridChunks(stubbornGridState, grid, list, (item) => getGridCard(stubbornGridCardCache, item, cardOpts, false, !!cardOpts.isStubbornView));
       observeFlashCardsForPreload(grid);
     }
 
