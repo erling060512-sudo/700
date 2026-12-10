@@ -1,1 +1,10 @@
-{"apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk", "apkFileName": "ZSB700.apk", "apkVersionCode": 4, "apkVersionName": "1.62", "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md", "releaseNotes": "v1.62：专门针对手机移动端的一次更新（电脑端完全不动）。手机顶栏改悬浮液态玻璃原子岛：下滑收成只显示“专升本700词”的小药丸，点按展开，分类改浅蓝椭圆胶囊；深色默认跟随系统；菜单新增帧率显示开关；修更新日志点开闪退（桥接函数与弹窗函数同名递归）。本次由青灵打包，签名与上一版不同，需卸载旧版后安装并导入存档。", "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html", "webVersion": "1.62"}
+{
+  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk",
+  "apkFileName": "ZSB700.apk",
+  "apkVersionCode": 5,
+  "apkVersionName": "1.63",
+  "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
+  "releaseNotes": "v1.63：更新日志打开只显示最近 3 条、往下拉逐批加载；检查更新/更新日志/关于改玻璃风格弹窗；展开岛顶部空隙收紧；双层更新——启动自动检查，网页热更新不用重装、APK 包体下载后系统安装，同签名可覆盖安装。",
+  "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
+  "webVersion": "1.63"
+}

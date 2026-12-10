@@ -7,6 +7,13 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import android.view.Gravity
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -26,6 +33,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -91,6 +99,7 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_THEME = "zsb700_theme"
         private const val PREFS = "zsb700_app"
         private const val PREF_WEB_VERSION = "web_version"
+        private const val PREF_DISMISSED_UPDATE = "dismissed_update"
         private const val REQ_INSTALL_UNKNOWN_SOURCES = 1001
     }
 
@@ -103,6 +112,7 @@ class MainActivity : AppCompatActivity() {
     private var cancelDownload = false
     private var splashHidden = false
     private var headerInjectAttempts = 0
+    private var updateCheckRunning = false
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -302,6 +312,9 @@ class MainActivity : AppCompatActivity() {
         })
 
         loadWeb()
+        // v1.63 双层更新：启动后自动查一次（网页热更新 + 包体更新合并一个弹窗）；
+        // 离线/失败/已是最新都静默，不打扰；点过“以后再说”的同一版本不再自动弹。
+        webView.postDelayed({ checkForUpdates(manual = false) }, 3000)
         // 兜底：万一首屏回调一直不来，3 秒后也把启动页收掉，别把用户关在启动页外面。
         // v1.61 从 5 秒改成 3 秒：正常情况首屏回调早就收了启动页，这里只是防卡死。
         webView.postDelayed({ hideSplash() }, 3000)
@@ -377,6 +390,9 @@ class MainActivity : AppCompatActivity() {
     // 按这个留内边距（不留黑边，内容只是不被系统栏盖住）；②在“备份/导入”按钮旁边
     // 加三个同款按钮（检查更新 / 更新日志 / 关于），它们长在 #main-header 的 DOM 里，
     // 顶栏收起来就跟着收起来。返回 true 表示三个按钮已装好。
+    // v1.63：手机端顶栏已是悬浮玻璃岛（top 已含 safe-area），岛内再加一层状态栏
+    // 内边距会让展开后上方文字离岛边框太远、不美观，注入样式在 <1024px 取消这层；
+    // 电脑宽度的顶栏仍保留状态栏内边距。
     // v1.61 两处修正：①高度用 dp（上面两个 *Dp()），不用物理像素；②内边距不加在
     // #main-header 自己身上——它自己的底色是白色（bg-white），内边距那块会露白，
     // 就是录屏里那条白带；改加到它里面第一层 div（蓝色渐变那层）上，蓝底从屏幕
@@ -397,6 +413,7 @@ class MainActivity : AppCompatActivity() {
                   st.textContent = '#main-header>div:first-child{padding-top:var(--zsb700-statusbar,0px)}'
                     + '#expand-header-fab{top:calc(0.75rem + var(--zsb700-statusbar,0px)) !important}'
                     + '#toast-box{top:calc(1rem + var(--zsb700-statusbar,0px))}'
+                    + '@media (max-width:1023.98px){#main-header>div:first-child{padding-top:0}}'
                     + 'main{padding-bottom:calc(1.75rem + var(--zsb700-navbar,0px)) !important}';
                   document.head.appendChild(st);
                 }
@@ -425,6 +442,9 @@ class MainActivity : AppCompatActivity() {
                 row.appendChild(mkBtn('📋 更新日志', 'showChangelog'));
                 row.appendChild(mkBtn('ℹ️ 关于', 'showAbout'));
                 window.__zsb700HeaderInstalled = true;
+                // v1.63：三按钮注入撑高了岛，立刻回调网页重量 spacer，
+                // 岛底与内容贴合不重叠（此前量测时机早于注入会压住内容卡）
+                if (window.__zsb700IslandMeasure) window.__zsb700IslandMeasure();
                 return true;
               } catch(e){ return false; }
             })();
@@ -489,6 +509,146 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ---------- v1.63 玻璃风格弹窗（与网页玻璃岛同风格） ----------
+    //
+    // 检查更新 / 更新日志 / 关于共用：浅蓝半透明渐变底 + 大圆角 + 白色描边 +
+    // 顶部高光感，按钮胶囊化；深色跟随系统（isNightMode）换深蓝玻璃。
+    // 原生弹窗没有 backdrop-filter，用半透明渐变 + 描边模拟液态玻璃质感。
+    private class GlassButton(
+        val label: String,
+        val primary: Boolean,
+        val action: (AlertDialog) -> Unit
+    )
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun glassTitleColor(): Int =
+        if (isNightMode()) Color.parseColor("#EAF3FF") else Color.parseColor("#0B2A52")
+
+    private fun glassBodyColor(): Int =
+        if (isNightMode()) Color.parseColor("#DBEAFE") else Color.parseColor("#1D4066")
+
+    private fun glassBackground(): GradientDrawable {
+        val colors = if (isNightMode()) {
+            intArrayOf(
+                Color.parseColor("#E61E3A6E"),
+                Color.parseColor("#E60F2346"),
+                Color.parseColor("#E617325F")
+            )
+        } else {
+            intArrayOf(
+                Color.parseColor("#F2FFFFFF"),
+                Color.parseColor("#E8DBEAFE"),
+                Color.parseColor("#E0BFDBFE")
+            )
+        }
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+            cornerRadius = dp(28).toFloat()
+            setStroke(
+                dp(1),
+                if (isNightMode()) Color.parseColor("#7393C5FD")
+                else Color.parseColor("#F2FFFFFF")
+            )
+        }
+    }
+
+    private fun capsuleBackground(primary: Boolean): GradientDrawable {
+        val colors = when {
+            primary -> intArrayOf(
+                Color.parseColor("#3B82F6"), Color.parseColor("#2563EB")
+            )
+            isNightMode() -> intArrayOf(
+                Color.parseColor("#CC1E408C"), Color.parseColor("#CC1E408C")
+            )
+            else -> intArrayOf(
+                Color.parseColor("#F0DBEAFE"), Color.parseColor("#F0DBEAFE")
+            )
+        }
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+            cornerRadius = dp(999).toFloat()
+            setStroke(
+                dp(1),
+                if (isNightMode()) Color.parseColor("#5993C5FD")
+                else Color.parseColor("#D9FFFFFF")
+            )
+        }
+    }
+
+    private fun glassMessage(text: String): TextView = TextView(this).apply {
+        this.text = text
+        textSize = 14.5f
+        setTextColor(glassBodyColor())
+        setLineSpacing(0f, 1.35f)
+    }
+
+    // 统一玻璃弹窗：标题 + 内容 View + 纵排胶囊按钮（主按钮实蓝、次按钮浅蓝）。
+    // 弹不出（Activity 已退出）返回 null，调用处按需 Toast 兜底，跟 showDialogSafely 同规矩。
+    private fun showGlassDialog(
+        title: String,
+        content: View,
+        buttons: List<GlassButton>,
+        cancelable: Boolean = true
+    ): AlertDialog? {
+        if (!canShowDialog()) return null
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassBackground()
+            setPadding(dp(22), dp(20), dp(22), dp(18))
+        }
+        root.addView(TextView(this).apply {
+            text = title
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(glassTitleColor())
+        })
+        root.addView(
+            content,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+        )
+        val dialog = AlertDialog.Builder(this)
+            .setView(root)
+            .setCancelable(cancelable)
+            .create()
+        buttons.forEachIndexed { i, gb ->
+            val btn = Button(this).apply {
+                text = gb.label
+                isAllCaps = false
+                textSize = 14.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(
+                    if (gb.primary) Color.WHITE
+                    else if (isNightMode()) Color.parseColor("#EAF3FF")
+                    else Color.parseColor("#17457E")
+                )
+                background = capsuleBackground(gb.primary)
+                stateListAnimator = null
+                setOnClickListener { gb.action(dialog) }
+            }
+            root.addView(
+                btn,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(46)
+                ).apply { topMargin = dp(if (i == 0) 16 else 8) }
+            )
+        }
+        return try {
+            dialog.show()
+            dialog.window?.apply {
+                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                setDimAmount(0.35f)
+                val attrs = attributes
+                attrs.width = (resources.displayMetrics.widthPixels * 0.92).toInt()
+                attributes = attrs
+            }
+            dialog
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun showAboutDialog() {
         val msg = "专升本700词 · 网课配套背单词系统\n" +
             "网页 v${currentWebVersion()} · APK v${BuildConfig.VERSION_NAME}\n\n" +
@@ -496,11 +656,11 @@ class MainActivity : AppCompatActivity() {
             "作者：TaiYing\n" +
             "项目：github.com/erling060512-sudo/700\n" +
             "学习进度存在本机，卸载或清除数据前请先用页面内备份导出。"
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.about))
-            .setMessage(msg)
-            .setPositiveButton("好的", null)
-            .let { showDialogSafely(it) }
+        showGlassDialog(
+            getString(R.string.about),
+            glassMessage(msg),
+            listOf(GlassButton("好的", true) { it.dismiss() })
+        )
     }
 
 
@@ -596,8 +756,21 @@ class MainActivity : AppCompatActivity() {
         return 0
     }
 
-    private fun checkForUpdates() {
-        toast("正在检查更新…")
+    // v1.63 双层更新（对齐小说阅读器：网页热更新 + 包体更新）：
+    // 手动点“检查更新”与启动自动检查走同一条链路、合并成一个玻璃弹窗，
+    // 分清两层状态：🌐 网页内容（热更新，拉新版 index.html 直接应用、不用重装、
+    // 进度不动）与 📦 APK 包体（直链下载 ZSB700.apk 调起系统安装，同签名覆盖装）。
+    // 自动检查（manual=false）离线/失败/已是最新一律静默；点过“以后再说”的
+    // 同一版本不再自动弹，手动检查照常显示。
+    private fun checkForUpdates() = checkForUpdates(manual = true)
+
+    private fun checkForUpdates(manual: Boolean) {
+        if (updateCheckRunning) {
+            if (manual) toast("正在检查更新…")
+            return
+        }
+        updateCheckRunning = true
+        if (manual) toast("正在检查更新…")
         Thread {
             var version: JSONObject? = null
             for (url in VERSION_JSON_URLS) {
@@ -612,8 +785,9 @@ class MainActivity : AppCompatActivity() {
             // 闭包里直接对可变的 var 做判空后 smart cast，Kotlin 编译不过。
             val currentVersion = version
             runOnUiThread {
+                updateCheckRunning = false
                 if (currentVersion == null) {
-                    toast("检查失败：请联网后再试")
+                    if (manual) toast("检查失败：请联网后再试")
                     return@runOnUiThread
                 }
                 val webVersion = currentVersion.optString("webVersion", currentWebVersion())
@@ -621,52 +795,69 @@ class MainActivity : AppCompatActivity() {
                 val apkName = currentVersion.optString("apkVersionName", BuildConfig.VERSION_NAME)
                 val webNewer = compareVersion(webVersion, currentWebVersion()) > 0
                 val apkNewer = apkCode > BuildConfig.VERSION_CODE
+                // 两层状态分开写清：各自当前版 → 新版 / 已是最新
+                val content = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                }
+                fun statusRow(text: String) {
+                    content.addView(glassMessage(text).apply {
+                        textSize = 15f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(glassTitleColor())
+                    })
+                }
+                statusRow(
+                    if (webNewer) "🌐 网页内容：v${currentWebVersion()} → v$webVersion（有新版，热更新不用重装）"
+                    else "🌐 网页内容：v${currentWebVersion()}（已是最新）"
+                )
+                statusRow(
+                    if (apkNewer) "📦 APK 包体：v${BuildConfig.VERSION_NAME} → v$apkName（有新版，下载后系统安装）"
+                    else "📦 APK 包体：v${BuildConfig.VERSION_NAME}（已是最新）"
+                )
                 if (!webNewer && !apkNewer) {
-                    // v1.61：弹窗走 showDialogSafely——后台取完版本才弹窗，用户可能已经
-                    // 退出了，直接 show() 会闪退（跟更新日志一个毛病）；弹不出就 Toast 告诉一声。
-                    if (!showDialogSafely(
-                            AlertDialog.Builder(this)
-                                .setTitle("已是最新版")
-                                .setMessage("网页内容：v${currentWebVersion()}\nAPK：v${BuildConfig.VERSION_NAME}")
-                                .setPositiveButton("好的", null)
+                    if (manual) {
+                        val shown = showGlassDialog(
+                            "已是最新版", content,
+                            listOf(GlassButton("好的", true) { it.dismiss() })
                         )
-                    ) {
-                        toast("已是最新版")
+                        if (shown == null) toast("已是最新版")
                     }
                     return@runOnUiThread
                 }
-                val msg = StringBuilder()
-                if (webNewer) {
-                    msg.append("网页内容：v${currentWebVersion()} → v$webVersion\n")
-                    msg.append("下载后下次打开就是新版，不用重装 APK。\n")
-                }
-                if (apkNewer) {
-                    msg.append("APK 包体：v${BuildConfig.VERSION_NAME} → v$apkName\n")
-                    msg.append("下载后调起系统安装。\n")
+                val dismissKey = "$webVersion|$apkCode"
+                if (!manual &&
+                    getSharedPreferences(PREFS, MODE_PRIVATE)
+                        .getString(PREF_DISMISSED_UPDATE, null) == dismissKey
+                ) {
+                    return@runOnUiThread
                 }
                 val notes = currentVersion.optString("releaseNotes", "")
-                if (notes.isNotEmpty()) msg.append("\n$notes")
-                val builder = AlertDialog.Builder(this)
-                    .setTitle("发现新版")
-                    .setMessage(msg.toString().trim())
+                if (notes.isNotEmpty()) {
+                    content.addView(
+                        glassMessage(notes),
+                        LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = dp(12) }
+                    )
+                }
+                val buttons = mutableListOf<GlassButton>()
                 if (webNewer) {
-                    builder.setPositiveButton("更新网页内容") { _, _ ->
-                        startWebUpdate(currentVersion)
-                    }
+                    buttons.add(GlassButton("🌐 热更新网页内容", true) {
+                        it.dismiss(); startWebUpdate(currentVersion)
+                    })
                 }
                 if (apkNewer) {
-                    if (webNewer) {
-                        builder.setNeutralButton("更新 APK") { _, _ ->
-                            startApkUpdate(currentVersion)
-                        }
-                    } else {
-                        builder.setPositiveButton("更新 APK") { _, _ ->
-                            startApkUpdate(currentVersion)
-                        }
-                    }
+                    buttons.add(GlassButton("📦 下载并安装新版 APK", !webNewer) {
+                        it.dismiss(); startApkUpdate(currentVersion)
+                    })
                 }
-                builder.setNegativeButton("以后再说", null)
-                if (!showDialogSafely(builder)) {
+                buttons.add(GlassButton("以后再说", false) {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                        .putString(PREF_DISMISSED_UPDATE, dismissKey).apply()
+                    it.dismiss()
+                })
+                if (showGlassDialog("发现新版", content, buttons) == null && manual) {
                     toast("发现新版，请稍后在 App 内更新")
                 }
             }
@@ -775,24 +966,14 @@ class MainActivity : AppCompatActivity() {
             max = 100
             isIndeterminate = true
         }
-        val container = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(48, 32, 48, 16)
-            addView(
-                progressBar,
-                ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
-        }
         cancelDownload = false
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("正在下载 APK v$apkName")
-            .setView(container)
-            .setNegativeButton("取消") { _, _ -> cancelDownload = true }
-            .setCancelable(false)
-            .show()
+        // v1.63：下载进度也走玻璃弹窗，与检查更新同风格
+        val dialog = showGlassDialog(
+            "正在下载 APK v$apkName",
+            progressBar,
+            listOf(GlassButton("取消", false) { cancelDownload = true; it.dismiss() }),
+            cancelable = false
+        )
         Thread {
             var file: File? = null
             var error: String? = null
@@ -849,7 +1030,7 @@ class MainActivity : AppCompatActivity() {
                 // v1.61：下载完用户可能已经关了弹窗、退出了 App，dismiss 也包一层，
                 // 别在这一步闪退。
                 try {
-                    dialog.dismiss()
+                    dialog?.dismiss()
                 } catch (_: Exception) {
                 }
                 if (downloadError != null) {
@@ -885,32 +1066,43 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------- 更新日志：拉 raw CHANGELOG.md，离线显示内置那份 ----------
-    //
-    // v1.61 重写，修“点更新日志闪退”：以前是后台拉完日志才弹窗，raw.githubusercontent
-    // 在国内常要等好几秒甚至 8 秒以上，用户等半天切走后、弹窗正好撞上 Activity 已退出，
-    // show() 抛 BadTokenException 直接闪退。现在点一下立刻弹窗（这时 Activity 一定
-    // 还活着），先显示“正在加载…”，拉完再把文字填进去；拉失败就显示内置那份。
-    // 另外两点：①拉日志的超时改短（5 秒连不上、8 秒读不完就走内置，不干等）；
-    // ②对话框里的长文本只显示最近 3 万字（最新版本在最上面，都在里面），68KB 全文
-    // 塞进一个弹窗又重又卡，旧记录本来也很少翻；③不做成可选中的文本了（以前
-    // setTextIsSelectable(true) 让弹窗里的 TextView 多一套选择/光标逻辑，没必要）。
+
+    // v1.63 重写：①懒加载——CHANGELOG 按版本条目（## vX.Y）切分，打开只渲染
+    // 最近 3 条，往下拉接近底部再逐批加 3 条，需要多少加载多少，不一次全渲染
+    // （日志只会越来越长）；底部常驻“已显示 X / 共 Y 条”，关掉重开回到最近 3 条。
+    // ②玻璃风格弹窗（showGlassDialog），每条版本一张浅蓝小卡，标题行加粗放大。
+    // 拉取链路不变：点开立刻弹窗先显示加载中，在线拉 raw、失败走内置。
     private fun showChangelog() {
-        val textView = TextView(this).apply {
-            textSize = 13f
-            typeface = Typeface.MONOSPACE
-            setPadding(32, 16, 32, 16)
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val loading = glassMessage("正在加载更新日志…")
+        list.addView(loading)
+        val scroll = ScrollView(this).apply {
+            addView(list)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                minOf(dp(560), (resources.displayMetrics.heightPixels * 0.62).toInt())
+            )
         }
-        textView.text = "正在加载更新日志…"
-        val scroll = ScrollView(this).apply { addView(textView) }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("更新日志")
-            .setView(scroll)
-            .setPositiveButton("关闭", null)
-            .create()
-        if (!canShowDialog()) return
-        try {
-            dialog.show()
-        } catch (_: Exception) {
+        val footer = TextView(this).apply {
+            textSize = 12.5f
+            gravity = Gravity.CENTER
+            setTextColor(glassBodyColor())
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(scroll)
+            addView(
+                footer,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+            )
+        }
+        val dialog = showGlassDialog(
+            "更新日志", content,
+            listOf(GlassButton("关闭", true) { it.dismiss() })
+        ) ?: run {
             toast("更新日志打开失败")
             return
         }
@@ -929,19 +1121,90 @@ class MainActivity : AppCompatActivity() {
                 text = try {
                     assets.open("CHANGELOG.md").bufferedReader().use { it.readText() }
                 } catch (_: Exception) {
-                    "更新日志加载失败，请联网后再试。"
+                    null
                 }
             }
-            val body: String = text ?: "更新日志加载失败，请联网后再试。"
-            val shown = body.take(30000) +
-                if (body.length > 30000) "\n\n（只显示最近的记录，完整日志见项目 CHANGELOG.md）" else ""
+            val body = text
             val showOffline = !online
             runOnUiThread {
-                // 用户可能已经关了弹窗、甚至退出了 App，填文字前再确认一次。
                 if (!canShowDialog() || !dialog.isShowing) return@runOnUiThread
                 try {
-                    textView.text = shown
-                    dialog.setTitle(if (showOffline) "更新日志（内置版，离线）" else "更新日志")
+                    list.removeView(loading)
+                    if (body == null) {
+                        list.addView(glassMessage("更新日志加载失败，请联网后再试。"))
+                        footer.text = ""
+                        return@runOnUiThread
+                    }
+                    // 按版本标题切条目，条目内容不截断；标题前的说明文字不算一条
+                    val entries = body.split(Regex("(?m)^(?=## )"))
+                        .map { it.trim() }
+                        .filter { it.startsWith("## ") }
+                    val shownEntries = if (entries.isEmpty()) listOf(body.trim()) else entries
+                    var shownCount = 0
+                    fun renderNextBatch() {
+                        val end = minOf(shownCount + 3, shownEntries.size)
+                        while (shownCount < end) {
+                            val entry = shownEntries[shownCount]
+                            val card = TextView(this).apply {
+                                textSize = 13.5f
+                                setTextColor(glassBodyColor())
+                                setLineSpacing(0f, 1.35f)
+                                setPadding(dp(14), dp(12), dp(14), dp(12))
+                                background = GradientDrawable().apply {
+                                    cornerRadius = dp(18).toFloat()
+                                    setColor(
+                                        if (isNightMode()) Color.parseColor("#592563EB")
+                                        else Color.parseColor("#8CFFFFFF")
+                                    )
+                                    setStroke(
+                                        dp(1),
+                                        if (isNightMode()) Color.parseColor("#4093C5FD")
+                                        else Color.parseColor("#BFFFFFFF")
+                                    )
+                                }
+                                // 首行版本标题加粗放大，正文照原文不截断
+                                val firstLineEnd = entry.indexOf('\n')
+                                    .let { if (it < 0) entry.length else it }
+                                text = SpannableString(entry).apply {
+                                    setSpan(
+                                        StyleSpan(Typeface.BOLD), 0, firstLineEnd,
+                                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                    )
+                                    setSpan(
+                                        RelativeSizeSpan(1.18f), 0, firstLineEnd,
+                                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                                    )
+                                }
+                            }
+                            list.addView(
+                                card,
+                                LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT
+                                ).apply { if (shownCount > 0) topMargin = dp(10) }
+                            )
+                            shownCount++
+                        }
+                        footer.text = if (shownCount >= shownEntries.size) {
+                            "已显示全部 ${shownEntries.size} 条"
+                        } else {
+                            "已显示 $shownCount / 共 ${shownEntries.size} 条 · 继续往下拉加载更多"
+                        }
+                    }
+                    renderNextBatch()
+                    scroll.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+                        val child = scroll.getChildAt(0) ?: return@setOnScrollChangeListener
+                        val nearBottom =
+                            scrollY + scroll.height >= child.height - dp(240)
+                        if (nearBottom && shownCount < shownEntries.size) {
+                            renderNextBatch()
+                        }
+                    }
+                    if (showOffline) {
+                        // 标题在玻璃弹窗根布局第一个子 View
+                        val root = content.parent as? LinearLayout
+                        (root?.getChildAt(0) as? TextView)?.text = "更新日志（内置版，离线）"
+                    }
                 } catch (_: Exception) {
                 }
             }
@@ -960,16 +1223,7 @@ class MainActivity : AppCompatActivity() {
     // v1.61：弹窗前先确认 Activity 还活着。后台取完数据再弹窗时（比如更新日志
     // 在线拉 CHANGELOG.md，国内网络慢要等好几秒），用户可能已经按返回退出了，
     // 这时再 show() 会抛 BadTokenException 直接闪退——“更新日志闪退”就是这么来的。
-    // 所有弹窗都走 showDialogSafely，弹不出就回 false，调用处改用 Toast 告诉用户。
+    // v1.63 起所有弹窗都走 showGlassDialog（内部先过这一关），弹不出返回 null，
+    // 调用处改用 Toast 告诉用户。
     private fun canShowDialog(): Boolean = !isFinishing && !isDestroyed
-
-    private fun showDialogSafely(builder: AlertDialog.Builder): Boolean {
-        if (!canShowDialog()) return false
-        return try {
-            builder.show()
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
 }
