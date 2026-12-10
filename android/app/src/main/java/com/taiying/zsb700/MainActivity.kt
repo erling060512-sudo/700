@@ -1165,7 +1165,8 @@ class MainActivity : AppCompatActivity() {
                                 // 首行版本标题加粗放大，正文照原文不截断
                                 val firstLineEnd = entry.indexOf('\n')
                                     .let { if (it < 0) entry.length else it }
-                                text = SpannableString(entry).apply {
+                                // 用 setText 而非 text = ：外层有同名 var text: String? 会遮蔽 TextView 属性
+                                setText(SpannableString(entry).apply {
                                     setSpan(
                                         StyleSpan(Typeface.BOLD), 0, firstLineEnd,
                                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -1174,7 +1175,7 @@ class MainActivity : AppCompatActivity() {
                                         RelativeSizeSpan(1.18f), 0, firstLineEnd,
                                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                                     )
-                                }
+                                })
                             }
                             list.addView(
                                 card,
