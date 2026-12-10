@@ -1,0 +1,77 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.taiying.zsb700'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.taiying.zsb700"
+        minSdk 24
+        targetSdk 34
+        // APK 版本：跟着 CHANGELOG 的版本号走，v1.59 起步。
+        // 每次发新 APK：versionCode +1，versionName 改成新版本号，
+        // 并同步改仓库根目录 version.json 里的 apkVersionCode / apkVersionName。
+        versionCode 1
+        versionName "1.59"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+        debug {
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+// 构建前先把网页资源组装进 assets/（见 tools/prepare-web-assets.py）。
+// index.html、tailwind.js 太大推不进仓库，所以构建时从仓库根目录原文件现组装。
+tasks.register("prepareWebAssets", Exec) {
+    description = "Assemble web assets (index.html, CHANGELOG.md, version.txt, tailwind.js) into assets/."
+    inputs.file("${rootDir}/../index.html")
+    inputs.file("${rootDir}/../CHANGELOG.md")
+    inputs.file("${rootDir}/../version.json")
+    inputs.file("tools/prepare-web-assets.py")
+    outputs.dir("app/src/main/assets")
+    commandLine "python3", "tools/prepare-web-assets.py"
+    workingDir rootDir
+}
+
+// 构建前先从 app-icon.webp.b64 生成 launcher icon（见 tools/generate-icons.py）。
+// 图标是二进制，push 上不了仓库，所以只存 base64 文本，构建时现解现转。
+tasks.register("generateLauncherIcons", Exec) {
+    description = "Generate launcher icons from app-icon.webp.b64 (space calendar icon)."
+    inputs.file("${rootDir}/../app-icon.webp.b64")
+    inputs.file("tools/generate-icons.py")
+    outputs.dir("app/src/main/res/mipmap-mdpi")
+    outputs.dir("app/src/main/res/mipmap-hdpi")
+    outputs.dir("app/src/main/res/mipmap-xhdpi")
+    outputs.dir("app/src/main/res/mipmap-xxhdpi")
+    outputs.dir("app/src/main/res/mipmap-xxxhdpi")
+    outputs.dir("app/src/main/res/drawable-nodpi")
+    commandLine "python3", "tools/generate-icons.py"
+    workingDir rootDir
+}
+tasks.named("preBuild").configure {
+    dependsOn("prepareWebAssets", "generateLauncherIcons")
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core-ktx:1.13.1'
+}
