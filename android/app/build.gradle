@@ -11,11 +11,11 @@ android {
         applicationId "com.taiying.zsb700"
         minSdk 24
         targetSdk 34
-        // APK 版本：跟着 CHANGELOG 的版本号走，v1.59 起步。
+        // APK 版本：跟着 CHANGELOG 的版本号走，v1.60 起步。
         // 每次发新 APK：versionCode +1，versionName 改成新版本号，
         // 并同步改仓库根目录 version.json 里的 apkVersionCode / apkVersionName。
-        versionCode 1
-        versionName "1.59"
+        versionCode 2
+        versionName "1.60"
     }
 
     buildFeatures {

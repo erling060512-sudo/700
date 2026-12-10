@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -12,6 +14,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
@@ -23,6 +26,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
@@ -31,6 +35,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONObject
 import org.json.JSONTokener
 import java.io.File
@@ -39,7 +45,16 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 专升本700词 · 安卓壳（v1.59 起步）。
+ * 专升本700词 · 安卓壳（v1.60 起步）。
+ *
+ * 全屏沉浸：没有原生顶栏，WebView 从屏幕最顶铺到最底（edge-to-edge，
+ * 状态栏/导航栏透明，不留黑边）；启动页盖在上面（日历图标 + 应用名 + 加载转圈），
+ * 网页加载完再淡入，不白屏。启动页底色跟随系统深色/浅色，跟网页底色对得上。
+ *
+ * 检查更新 / 更新日志 / 关于：不在原生栏里，运行时注入到网页自己的顶栏里
+ * （跟“备份/导入”按钮一个样式），网页顶栏收起来它们就跟着收起来；
+ * 注入不上时右下角会出现一个“菜单”按钮当兜底，功能不丢。
+ *
  *
  * 离线优先：内置 assets/index.html（v1.58 网页），离线打开直接用。
  * 样式不依赖在线 Tailwind CDN：WebView 拦截 cdn.tailwindcss.com 的请求，
@@ -75,13 +90,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var webView: WebView
-    private lateinit var versionLabel: TextView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingInstallFile: File? = null
     private var pendingRestore = false
     private var backupProgress: String? = null
     private var backupTheme: String? = null
     private var cancelDownload = false
+    private var splashHidden = false
+    private var headerInjectAttempts = 0
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -144,11 +160,22 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // v1.60 全屏沉浸：WebView 从屏幕最顶铺到最底，状态栏/导航栏透明、不留黑边；
+        // 网页顶部的蓝色渐变会透到状态栏下面，状态栏图标用白色才看得清。
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            // 导航栏下面是网页底色：浅色底用深色手势条、深色底用浅色手势条
+            isAppearanceLightNavigationBars = !isNightMode()
+        }
         setContentView(R.layout.activity_main)
         webView = findViewById(R.id.webview)
-        versionLabel = findViewById(R.id.version_label)
-        findViewById<Button>(R.id.btn_check_update).setOnClickListener { checkForUpdates() }
-        findViewById<Button>(R.id.btn_changelog).setOnClickListener { showChangelog() }
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -167,6 +194,8 @@ class MainActivity : AppCompatActivity() {
             loadWithOverviewMode = true
         }
         webView.addJavascriptInterface(BackupBridge(), "ZSB700Bridge")
+        // v1.60：注入到网页顶栏的那三个按钮（检查更新 / 更新日志 / 关于）走这个桥接调原生逻辑
+        webView.addJavascriptInterface(AppBridge(), "ZSB700App")
         webView.webViewClient = object : WebViewClient() {
             // 离线样式：Tailwind Play CDN 脚本走内置的同一份，页面本身不用改
             override fun shouldInterceptRequest(
@@ -192,6 +221,9 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 if (url != null && url.startsWith("file://")) {
                     view?.evaluateJavascript(bridgeJs, null)
+                    headerInjectAttempts = 0
+                    injectAppUi()
+                    hideSplash()
                     if (pendingRestore) {
                         pendingRestore = false
                         restoreProgressIfMissing()
@@ -245,8 +277,9 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        updateVersionLabel()
         loadWeb()
+        // 兜底：万一页面加载回调一直不来，5 秒后也把启动页收掉，别把用户关在启动页外面。
+        webView.postDelayed({ hideSplash() }, 5000)
     }
 
     // ---------- 网页加载 ----------
@@ -275,9 +308,158 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateVersionLabel() {
-        versionLabel.text = "网页 v${currentWebVersion()} · APK v${BuildConfig.VERSION_NAME}"
+    // ---------- v1.60：启动页 / 全屏 / 融入网页顶栏 ----------
+
+    private fun isNightMode(): Boolean {
+        return (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
     }
+
+    private fun statusBarHeight(): Int {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id > 0) resources.getDimensionPixelSize(id) else 0
+    }
+
+    private fun navigationBarHeight(): Int {
+        val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        return if (id > 0) resources.getDimensionPixelSize(id) else 0
+    }
+
+    // 启动页：网页加载完淡出；5 秒兜底在 onCreate 里，回调不来也不会卡住。
+    private fun hideSplash() {
+        if (splashHidden) return
+        splashHidden = true
+        val splash = findViewById<View>(R.id.splash_view)
+        splash.animate().alpha(0f).setDuration(300).withEndAction {
+            splash.visibility = View.GONE
+        }.start()
+    }
+
+    // 注入网页顶栏的 JS：①把状态栏/导航栏高度告诉页面，顶栏、悬浮按钮和底部内容
+    // 按这个留内边距（不留黑边，内容只是不被系统栏盖住）；②在“备份/导入”按钮旁边
+    // 加三个同款按钮（检查更新 / 更新日志 / 关于），它们长在 #main-header 的 DOM 里，
+    // 顶栏收起来就跟着收起来。返回 true 表示三个按钮已装好。
+    private val appUiJs: String
+        get() = """
+            (function(){
+              try {
+                var navPx = ${navigationBarHeight()};
+                var root = document.documentElement;
+                root.style.setProperty('--zsb700-statusbar', '${statusBarHeight()}px');
+                root.style.setProperty('--zsb700-navbar', navPx + 'px');
+                var st = document.getElementById('zsb700-app-style');
+                if (!st) {
+                  st = document.createElement('style');
+                  st.id = 'zsb700-app-style';
+                  st.textContent = '#main-header{padding-top:var(--zsb700-statusbar,0px)}'
+                    + '#expand-header-fab{top:calc(0.75rem + var(--zsb700-statusbar,0px)) !important}'
+                    + '#toast-box{top:calc(1rem + var(--zsb700-statusbar,0px))}'
+                    + 'main{padding-bottom:calc(1.75rem + var(--zsb700-navbar,0px)) !important}';
+                  document.head.appendChild(st);
+                }
+                ['quiz-next-bottom-bar','bank-confirm-pill','batch-floating-bar'].forEach(function(id){
+                  var el = document.getElementById(id);
+                  if (el) el.style.bottom = 'calc(1rem + ' + navPx + 'px)';
+                });
+                if (window.__zsb700HeaderInstalled) return true;
+                var anchor = document.querySelector('button[onclick="openBackupModal()"]');
+                var header = document.getElementById('main-header');
+                if (!anchor || !header || !anchor.parentElement) return false;
+                var row = anchor.parentElement;
+                function mkBtn(label, action){
+                  var b = document.createElement('button');
+                  b.type = 'button';
+                  b.className = anchor.className;
+                  var s = document.createElement('span');
+                  s.textContent = label;
+                  b.appendChild(s);
+                  b.addEventListener('click', function(){
+                    try { window.ZSB700App[action](); } catch(e){}
+                  });
+                  return b;
+                }
+                row.appendChild(mkBtn('🔄 检查更新', 'checkUpdate'));
+                row.appendChild(mkBtn('📋 更新日志', 'showChangelog'));
+                row.appendChild(mkBtn('ℹ️ 关于', 'showAbout'));
+                window.__zsb700HeaderInstalled = true;
+                return true;
+              } catch(e){ return false; }
+            })();
+        """.trimIndent()
+
+    // 顶栏刚出来时可能还没渲染好，失败就隔一会儿再试，最多 3 次；
+    // 3 次都装不上就亮出右下角“菜单”按钮当兜底，功能不丢。
+    private fun injectAppUi() {
+        headerInjectAttempts++
+        webView.evaluateJavascript(appUiJs) { result ->
+            if (result == "true") {
+                findViewById<View>(R.id.btn_app_menu).visibility = View.GONE
+            } else if (headerInjectAttempts < 3) {
+                webView.postDelayed(
+                    { injectAppUi() },
+                    if (headerInjectAttempts == 1) 800L else 2000L
+                )
+            } else {
+                showFallbackMenuButton()
+            }
+        }
+    }
+
+    private fun showFallbackMenuButton() {
+        val btn = findViewById<Button>(R.id.btn_app_menu)
+        val params = btn.layoutParams as ViewGroup.MarginLayoutParams
+        params.bottomMargin =
+            (24 * resources.displayMetrics.density).toInt() + navigationBarHeight()
+        btn.layoutParams = params
+        btn.visibility = View.VISIBLE
+        btn.setOnClickListener { v ->
+            PopupMenu(this, v).apply {
+                menu.add(getString(R.string.check_update)).setOnMenuItemClickListener {
+                    checkForUpdates(); true
+                }
+                menu.add(getString(R.string.changelog)).setOnMenuItemClickListener {
+                    showChangelog(); true
+                }
+                menu.add(getString(R.string.about)).setOnMenuItemClickListener {
+                    showAboutDialog(); true
+                }
+                show()
+            }
+        }
+    }
+
+    // 注入到网页顶栏的三个按钮调原生逻辑（JS 桥接跑在后台线程，先切回主线程）。
+    inner class AppBridge {
+        @JavascriptInterface
+        fun checkUpdate() {
+            runOnUiThread { checkForUpdates() }
+        }
+
+        @JavascriptInterface
+        fun showChangelog() {
+            runOnUiThread { showChangelog() }
+        }
+
+        @JavascriptInterface
+        fun showAbout() {
+            runOnUiThread { showAboutDialog() }
+        }
+    }
+
+    private fun showAboutDialog() {
+        val msg = "专升本700词 · 网课配套背单词系统\n" +
+            "网页 v${currentWebVersion()} · APK v${BuildConfig.VERSION_NAME}\n\n" +
+            "700 词 · 26 天通关，面向零基础考生。\n" +
+            "作者：TaiYing\n" +
+            "项目：github.com/erling060512-sudo/700\n" +
+            "学习进度存在本机，卸载或清除数据前请先用页面内备份导出。"
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.about))
+            .setMessage(msg)
+            .setPositiveButton("好的", null)
+            .show()
+    }
+
 
     // ---------- 备份桥接：页面导出 JSON 时原生保存 ----------
 
@@ -493,7 +675,6 @@ class MainActivity : AppCompatActivity() {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putString(PREF_WEB_VERSION, webVersion).apply()
             pendingRestore = true
-            updateVersionLabel()
             loadWeb()
             toast("网页已更新到 v$webVersion，下次打开就是新版")
         } catch (e: Exception) {

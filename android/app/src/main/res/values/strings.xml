@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">专升本700词</string>
+    <string name="app_subtitle">网课配套背单词系统</string>
     <string name="check_update">检查更新</string>
     <string name="changelog">更新日志</string>
+    <string name="about">关于</string>
+    <string name="app_menu">菜单</string>
 </resources>

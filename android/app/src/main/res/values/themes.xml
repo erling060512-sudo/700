@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ZSB700" parent="Theme.AppCompat.Light.NoActionBar">
+    <!-- v1.60：跟随系统深色/浅色（启动页底色才对得上网页），无 ActionBar，全屏铺满到刘海区 -->
+    <style name="Theme.ZSB700" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryDark">@color/primary_dark</item>
         <item name="colorAccent">@color/primary</item>
         <item name="android:windowBackground">@color/page_background</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 </resources>

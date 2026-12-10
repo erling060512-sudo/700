@@ -15,12 +15,16 @@
 - `tools/generate-icons.py` —— 构建前从仓库根目录 `app-icon.webp.b64` 生成 launcher icon（空间的日历图标）。
 - `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` —— 自适应图标壳，前景是日历图、背景是浅蓝灰（`colors.xml` 里的 `ic_launcher_background`）。
 
-## 本地构建
+## 本地构建（v1.60 起只走本地编，不走 GitHub Actions）
+
+前提（只第一次要）：装 JDK 17（`sudo apt-get install -y openjdk-17-jdk`）和
+Android SDK（cmdline-tools，装 platform-tools、platforms;android-34、
+build-tools;34.0.0），设好 `ANDROID_HOME`（指向 SDK 目录，如 `~/Android/sdk`）。
 
 ```bash
 pip install pillow   # 只第一次要，生成图标用
 cd android
-gradle :app:assembleDebug   # 或用 Android Studio 打开 android/ 点运行
+gradle :app:assembleDebug   # 本地装的 Gradle 8.7；仓库里只有 wrapper 配置，没有 gradlew 脚本
 # 产物：app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -32,9 +36,9 @@ Gradle 8.7 + JDK 17 + AGP 8.5.2，minSdk 24（Android 7.0）、targetSdk 34。
 1. `app/build.gradle` 里 `versionCode +1`、`versionName` 改成新版本号（如 `1.60`）。
 2. 仓库根目录 `version.json` 同步改 `apkVersionCode` / `apkVersionName`（`apkFileName` 永远是 `ZSB700.apk`，不要改名，直链靠它）。
 3. `CHANGELOG.md` 按格式加一条，署名按规矩来。
-4. 推到 main 后，在 Actions 页手动触发本 workflow 并勾选 `publish_release`，
-   或直接打 tag：`git tag apk-v1.60 && git push origin apk-v1.60`。
-   Release 会自动建好，APK 挂在上面，直链是
+4. 本地编出 APK（见上面“本地构建”），在 Releases 页新建 Release
+   （tag `apk-v1.60`、标题“专升本700词 安卓 APK v1.60”），把编好的 `ZSB700.apk`
+   传上去。直链是
    `https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk`。
    注意：`index.html`、`tailwind.js` 太大，GitHub connector 的单次调用传不上去，
    所以它们不直接进仓库，构建时 `prepare-web-assets.py` 从仓库根目录原文件现组装；

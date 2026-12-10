@@ -4,6 +4,9 @@
     <color name="primary">#1E3A8A</color>
     <color name="primary_dark">#172C6B</color>
     <color name="page_background">#F8FAFC</color>
+    <!-- 启动页标题/副标题色（浅色模式） -->
+    <color name="splash_title">#1E3A8A</color>
+    <color name="splash_subtitle">#64748B</color>
     <!-- 自适应图标背景：跟日历图标协调的浅蓝灰 -->
     <color name="ic_launcher_background">#E8EEF7</color>
 </resources>

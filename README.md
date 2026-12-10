@@ -39,21 +39,22 @@
 
 ## 安卓 APK 下载安装
 
-App 是原生 WebView 壳 + 离线内置网页（当前内置 v1.58 网页），源码在 `android/`。
+App 是原生 WebView 壳 + 离线内置网页（当前内置 v1.58 网页），源码在 `android/`。v1.60 起是全屏沉浸模式：没有单独的原生顶栏，打开先是启动页（日历图标 + 专升本700词 + 加载转圈），网页加载完淡入，不白屏。
 
-**下载：** 去 [Releases 页](https://github.com/erling060512-sudo/700/releases)下载 `ZSB700.apk`，或点直链 [releases/latest/download/ZSB700.apk](https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk) 直接下。每次构建的产物也在 Actions 的 `ZSB700-apk` 里（要登录 GitHub 才能下）。
+**下载：** 去 [Releases 页](https://github.com/erling060512-sudo/700/releases)下载 `ZSB700.apk`，或点直链 [releases/latest/download/ZSB700.apk](https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk) 直接下。v1.60 起在本地编译、直接发 Releases，不走 GitHub Actions 编译。
 
 **安装：** Android 7.0 以上就行；打开 APK → 允许“安装未知应用” → 安装。APK 是 debug 签名，可直接安装，不是应用商店版。图标沿用空间的日历图标（蓝顶白底、灰色数字 12，呼应 26 天打卡计划）。
 
 **离线也能用：** 内置了 v1.58 网页，离线打开直接就是完整页面；样式走内置的 Tailwind 脚本，不会裸奔；发音离线时走页面已有的本地语音兜底，在线时走有道真人声。
 
-**App 里两个按钮：**
+**App 里三个入口（都在网页自己的顶栏里，跟“备份/导入”按钮一个样式，顶栏收起来就跟着收起来）：**
 
 - **检查更新**（在线时点）：分两种，都不用去应用商店。
   - 网页内容更新：从 GitHub 拉最新 `index.html`，下载后下次打开就是新版，不用重装 APK；更新前 App 会先把学习进度读出来，换页后补写回去，进度不丢。
   - APK 包体更新：从 Releases 拉最新 `ZSB700.apk`，下载后调起系统安装。
   - 没新版就提示已是最新。
 - **更新日志**：显示各版本改了什么，在线拉最新的 `CHANGELOG.md`，离线显示内置的那份。
+- **关于**：显示网页和 APK 的版本号、作者和项目地址。
 
 **更新走直链，不怕限流：** 查新版读仓库根目录的 `version.json`（Pages → raw → jsDelivr 三选一），下 APK 走 `releases/latest/download/ZSB700.apk` 直链，下网页走 raw 直链，都不走 GitHub API，拉多少次都不会报限流。
 

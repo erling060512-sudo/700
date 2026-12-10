@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色模式：启动页底色跟网页深色底（#0F172A）对得上，标题/副标题换浅色 -->
+    <color name="page_background">#0F172A</color>
+    <color name="splash_title">#E2E8F0</color>
+    <color name="splash_subtitle">#94A3B8</color>
+</resources>
