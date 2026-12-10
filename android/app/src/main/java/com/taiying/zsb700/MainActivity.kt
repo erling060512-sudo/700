@@ -379,14 +379,17 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {
                 }
             }
+            // 先拷到不可变量里再进闭包：runOnUiThread 不是内联函数，
+            // 闭包里直接对可变的 var 做判空后 smart cast，Kotlin 编译不过。
+            val currentVersion = version
             runOnUiThread {
-                if (version == null) {
+                if (currentVersion == null) {
                     toast("检查失败：请联网后再试")
                     return@runOnUiThread
                 }
-                val webVersion = version.optString("webVersion", currentWebVersion())
-                val apkCode = version.optInt("apkVersionCode", BuildConfig.VERSION_CODE)
-                val apkName = version.optString("apkVersionName", BuildConfig.VERSION_NAME)
+                val webVersion = currentVersion.optString("webVersion", currentWebVersion())
+                val apkCode = currentVersion.optInt("apkVersionCode", BuildConfig.VERSION_CODE)
+                val apkName = currentVersion.optString("apkVersionName", BuildConfig.VERSION_NAME)
                 val webNewer = compareVersion(webVersion, currentWebVersion()) > 0
                 val apkNewer = apkCode > BuildConfig.VERSION_CODE
                 if (!webNewer && !apkNewer) {
@@ -406,24 +409,24 @@ class MainActivity : AppCompatActivity() {
                     msg.append("APK 包体：v${BuildConfig.VERSION_NAME} → v$apkName\n")
                     msg.append("下载后调起系统安装。\n")
                 }
-                val notes = version.optString("releaseNotes", "")
+                val notes = currentVersion.optString("releaseNotes", "")
                 if (notes.isNotEmpty()) msg.append("\n$notes")
                 val builder = AlertDialog.Builder(this)
                     .setTitle("发现新版")
                     .setMessage(msg.toString().trim())
                 if (webNewer) {
                     builder.setPositiveButton("更新网页内容") { _, _ ->
-                        startWebUpdate(version)
+                        startWebUpdate(currentVersion)
                     }
                 }
                 if (apkNewer) {
                     if (webNewer) {
                         builder.setNeutralButton("更新 APK") { _, _ ->
-                            startApkUpdate(version)
+                            startApkUpdate(currentVersion)
                         }
                     } else {
                         builder.setPositiveButton("更新 APK") { _, _ ->
-                            startApkUpdate(version)
+                            startApkUpdate(currentVersion)
                         }
                     }
                 }
@@ -603,11 +606,13 @@ class MainActivity : AppCompatActivity() {
                 error = "下载失败：${e.message}"
             }
             val downloaded = file
+            // 同上：error 是可变的 var，闭包里判空后不能 smart cast，先拷到不可变量里。
+            val downloadError = error
             runOnUiThread {
                 dialog.dismiss()
-                if (error != null) {
+                if (downloadError != null) {
                     downloaded?.delete()
-                    toast(error)
+                    toast(downloadError)
                 } else if (downloaded != null) {
                     installApk(downloaded)
                 }
