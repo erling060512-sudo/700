@@ -1,10 +1,10 @@
 {
   "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkVersionCode": 5,
-  "apkVersionName": "1.63",
+  "apkVersionCode": 6,
+  "apkVersionName": "1.64",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.63：更新日志打开只显示最近 3 条、往下拉逐批加载；检查更新/更新日志/关于改玻璃风格弹窗；展开岛顶部空隙收紧；双层更新——启动自动检查，网页热更新不用重装、APK 包体下载后系统安装，同签名可覆盖安装。",
+  "releaseNotes": "v1.64：修应用内更新安装冲突——以前每版 APK 是临时钥匙签名、签名各不相同，覆盖安装被系统拒绝；本版起改用固定签名钥匙。注意：因换成固定钥匙，本版仍需最后一次备份存档、卸载旧版后安装并导入存档；之后每一版同签名，应用内更新可直接覆盖安装，不用再卸载。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.63"
+  "webVersion": "1.64"
 }

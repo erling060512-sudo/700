@@ -14,17 +14,37 @@ android {
         // APK 版本：跟着 CHANGELOG 的版本号走，v1.61 起步。
         // 每次发新 APK：versionCode +1，versionName 改成新版本号，
         // 并同步改仓库根目录 version.json 里的 apkVersionCode / apkVersionName。
-        versionCode 5
-        versionName "1.63"
+        versionCode 6
+        versionName "1.64"
     }
 
     buildFeatures {
         buildConfig = true
     }
 
+    // 固定发布签名（v1.64 起）：以前仓库没有 signingConfig，Actions 每次
+    // assembleDebug 现生成一把临时调试钥匙，每版签名都不同，应用内更新
+    // 覆盖安装报“与现有软件冲突”。现在 release 包统一用固定钥匙签名，
+    // 钥匙与密码只通过环境变量传入（CI 里来自 GitHub Secrets），不进仓库。
+    // 本地没有环境变量时不配签名，assembleDebug 照常能构建。
+    signingConfigs {
+        release {
+            def ksPath = System.getenv("ZSB700_KEYSTORE_PATH")
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv("ZSB700_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ZSB700_KEY_ALIAS")
+                keyPassword System.getenv("ZSB700_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (System.getenv("ZSB700_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.release
+            }
         }
         debug {
         }
