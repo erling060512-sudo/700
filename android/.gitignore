@@ -1,0 +1,22 @@
+# Android 构建产物与生成物（不进仓库）
+build/
+.gradle/
+local.properties
+*.iml
+# 网页资源由 tools/prepare-web-assets.py 在构建时组装（index.html、tailwind.js 太大推不进仓库）
+app/src/main/assets/index.html
+app/src/main/assets/tailwind.js
+app/src/main/assets/CHANGELOG.md
+app/src/main/assets/version.txt
+# launcher icon 由 tools/generate-icons.py 在构建时从 app-icon.webp.b64 生成
+app/src/main/res/mipmap-mdpi/ic_launcher.png
+app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+app/src/main/res/mipmap-hdpi/ic_launcher.png
+app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+app/src/main/res/mipmap-xhdpi/ic_launcher.png
+app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
