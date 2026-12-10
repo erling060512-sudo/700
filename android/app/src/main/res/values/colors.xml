@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 跟网页主色一致的深蓝 -->
+    <color name="primary">#1E3A8A</color>
+    <color name="primary_dark">#172C6B</color>
+    <color name="page_background">#F8FAFC</color>
+    <!-- 自适应图标背景：跟日历图标协调的浅蓝灰 -->
+    <color name="ic_launcher_background">#E8EEF7</color>
+</resources>
