@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <title>专升本700词 · 网课配套背单词系统（零基础26天通关版）</title>
+  <!-- v1.58：发音预连接——有道真人音优先，提前把连接建好，第一次点读少等一次握手 -->
+  <link rel="preconnect" href="https://dict.youdao.com" />
+  <link rel="preconnect" href="https://fanyi.baidu.com" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     // v1.40：深色模式——先按本地选择或系统偏好给 html 加 dark 类，避免先闪一下浅色
@@ -2739,7 +2742,8 @@
           return;
         }
         stopAllAudio();
-        abortPendingPreloads(cleanText); // v1.46：点读优先——点了发音就先停掉后台预加载，把网络让给当前这一条；v1.52 只停低档，高档单词预加载和正在取的这一条留着
+        abortPendingPreloads(cleanText);
+        dropQueuedPreloadsFor(cleanText); // v1.58：点到的词插队立即取，不等排队 // v1.46：点读优先——点了发音就先停掉后台预加载，把网络让给当前这一条；v1.52 只停低档，高档单词预加载和正在取的这一条留着
         pendingSpeakResolve = resolve; // v1.38：在 stopAllAudio 之后再登记（它会先放行上一个未完成的发音）
         if (btnEl) btnEl.classList.add("speaking-now");
 
@@ -2911,27 +2915,48 @@
             return;
           }
           if (cached && cached.status === "failed") { tryRung(i + 1); return; }
+          if (cached && cached.status === "failed" && Date.now() - (cached.failedAt || 0) > AUDIO_FAILED_RETRY_MS) {
+            audioPreloadCache.delete(rung.key); // v1.58：失败过期，重新在线取这一路（有道优先）
+            rung.fetch(() => tryRung(i + 1));
+            return;
+          }
           if (cached && cached.status === "pending") {
-            // v1.52：预加载正在取，等它一会儿（最多 1.2 秒），别重复再取一条——
-            // 快取好了就直接放，比重新在线取（等 2.5 秒熔断）快得多；等不到再在线取
-            const t0 = Date.now();
-            const iv = setInterval(() => {
-              if (pendingSpeakResolve !== resolve) { clearInterval(iv); return; } // 这次发音已被打断/结束
-              const cur = audioPreloadCache.get(rung.key);
-              if (!cur || cur.status !== "pending") {
-                clearInterval(iv);
-                if (cur && cur.status === "ready") {
-                  playReadyAudio(cur.audio, cur, rung.key, () => { cur.status = "failed"; tryRung(i + 1); });
-                } else {
-                  tryRung(i + 1);
-                }
-                return;
+            // v1.58：预加载正在取这一条，直接播它——浏览器取到能出声就自动放，
+            // 不再轮询等 1.2 秒、等不到又重复取一条一样的；2.5 秒还没出声才熔断降级。
+            // 不覆盖预加载自己的 oncanplay/onerror（它还要结算并发计数、失败续取下一路）
+            const audio = cached.audio;
+            currentAudioObj = audio;
+            currentAudioCacheKey = rung.key;
+            audio.playbackRate = isSlow ? 0.55 : 1.0;
+            updateEngineBadge(cached.source === "baidu" ? "🔵 百度翻译语音" : `🟢 有道真人在线发音 (${accentLabel(cached.type)})`, false);
+            let started = false;
+            let handled = false;
+            const timeoutId = setTimeout(() => {
+              if (!started && !handled && pendingSpeakResolve === resolve) {
+                handled = true;
+                cached.status = "failed";
+                cached.failedAt = Date.now();
+                try { audio.pause(); } catch (e) {}
+                fallbackLocalTTS();
               }
-              if (Date.now() - t0 >= 1200) {
-                clearInterval(iv);
-                rung.fetch(() => tryRung(i + 1));
-              }
-            }, 50);
+            }, 2500);
+            audio.addEventListener("playing", () => {
+              started = true;
+              clearTimeout(timeoutId);
+              if (cached.status === "pending") cached.status = "ready";
+            }, { once: true });
+            audio.addEventListener("ended", () => { if (started) finish(); }, { once: true });
+            const onPendingError = () => {
+              if (started || handled) return;
+              handled = true;
+              clearTimeout(timeoutId);
+              cached.status = "failed";
+              cached.failedAt = Date.now();
+              tryRung(i + 1);
+            };
+            audio.addEventListener("error", onPendingError, { once: true });
+            const pp = audio.play();
+            if (pp && typeof pp.catch === "function") pp.catch(onPendingError);
             return;
           }
           // 没预加载到：在线取这一路，2.5 秒熔断
@@ -3005,7 +3030,8 @@
     // v1.14：预加载按发音链走（有道所选口音 → 有道另一口音 → 百度），每一路记在自己的键下。
     // =========================================================================
     const audioPreloadCache = new Map(); // key -> { status: "pending"|"ready"|"failed", audio, type, source }
-    const AUDIO_CACHE_MAX = 60;
+    const AUDIO_CACHE_MAX = 180; // v1.58：60→180，双列滚动一屏十几张卡加短语，60 条很快被挤掉、滚回去要重取
+    const AUDIO_FAILED_RETRY_MS = 30000; // v1.58：取失败只记 30 秒，过期可重试，避免一次网络抖动整场降级
 
     function youdaoUrl(text, type) {
       return `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=${type}`;
@@ -3054,7 +3080,11 @@
       const p = prio === "hi" ? "hi" : "lo";
       const prefType = appState.accent === "UK" ? 1 : 2;
       const key = prefType + "|" + text;
-      const existing = audioPreloadCache.get(key);
+      let existing = audioPreloadCache.get(key);
+      if (existing && existing.status === "failed" && Date.now() - (existing.failedAt || 0) > AUDIO_FAILED_RETRY_MS) {
+        audioPreloadCache.delete(key); // v1.58：失败过期了，重新取有道真人音
+        existing = null;
+      }
       if (existing) {
         // 已处理过：低档的可升档（同一份文本后来被当成单词要自动读），高档的不动
         if (p === "hi" && existing.prio !== "hi") {
@@ -3139,11 +3169,40 @@
         return;
       }
       const job = { text, step, prio };
-      if (prio === "hi") preloadQueueHi.push(job);
+      if (prio === "hi") {
+        preloadQueueHi.push(job);
+        // v1.58：高档队太长说明划得太快，队首多半是已经划过去的卡，丢最旧的别堵当前卡
+        while (preloadQueueHi.length > 48) preloadQueueHi.shift();
+      }
       else {
         if (preloadQueueLo.length >= PRELOAD_LO_QUEUE_MAX) preloadQueueLo.shift();
         preloadQueueLo.push(job);
       }
+    }
+
+    // v1.58：把某个词排队中的预加载挪到队首（鼠标悬停/按下卡片时用，点下去之前先取它）
+    function prioritizeQueuedPreloadsFor(text) {
+      const t = (text || "").trim();
+      if (!t) return;
+      const mine = preloadQueueHi.filter(j => j.text === t);
+      if (mine.length) {
+        preloadQueueHi = mine.concat(preloadQueueHi.filter(j => j.text !== t));
+      }
+      // 低档队里有这个词的短语也升到高档队首后面
+      const loMine = preloadQueueLo.filter(j => j.text === t);
+      if (loMine.length) {
+        preloadQueueLo = preloadQueueLo.filter(j => j.text !== t);
+        loMine.forEach(j => { j.prio = "hi"; });
+        preloadQueueHi = loMine.concat(preloadQueueHi);
+      }
+    }
+
+    // v1.58：点读时把这个词排队中的预加载删掉——马上就在线取它，不让排队任务之后重复取
+    function dropQueuedPreloadsFor(text) {
+      const t = (text || "").trim();
+      if (!t) return;
+      preloadQueueHi = preloadQueueHi.filter(j => j.text !== t);
+      preloadQueueLo = preloadQueueLo.filter(j => j.text !== t);
     }
 
     function preloadRung(text, step, prio) {
@@ -3189,15 +3248,18 @@
         if (audioPreloadCache.get(key) !== entry) { settle(); return; } // v1.46：已被点读打断删掉，不续取
         if (entry.status !== "pending") { settle(); return; }
         entry.status = "failed";
+        entry.failedAt = Date.now(); // v1.58：记失败时间，30 秒后可重试
         settle();
         if (step < 2) preloadRung(text, step + 1, p);
       };
-      audio.oncanplaythrough = () => {
+      const markReady = () => {
         if (audioPreloadCache.get(key) !== entry) { settle(); return; } // v1.46：已被点读打断删掉
         if (entry.status !== "pending") { settle(); return; }
-        entry.status = "ready";
+        entry.status = "ready"; // v1.58：能出声（canplay）就算取好，不等整段下完（canplaythrough）
         settle();
       };
+      audio.oncanplay = markReady;
+      audio.oncanplaythrough = markReady;
       audio.onerror = advance;
       // v1.46：2.5 秒还没结果就记失败并进下一路——有道对个别短语返 500 时不要等 8 秒，尽快走到百度兜底
       setTimeout(advance, 2500);
@@ -3256,19 +3318,31 @@
       }
       if (!flashPreloadObserver) {
         flashPreloadObserver = new IntersectionObserver((entries) => {
-          entries.forEach(en => {
-            if (en.isIntersecting) {
+          // v1.58：离屏幕近的卡先取，远的排后面，别让一屏外的卡堵住当前卡
+          entries
+            .filter(en => en.isIntersecting)
+            .sort((a, b) => Math.abs(a.boundingClientRect.top) - Math.abs(b.boundingClientRect.top))
+            .forEach(en => {
               const idx = Number(en.target.dataset.flashIdx || 0);
               preloadCardAudio(flashPreloadList[idx]);
               flashPreloadObserver.unobserve(en.target);
-            }
-          });
-        }, { rootMargin: "200px" });
+            });
+        }, { rootMargin: "1200px" }); // v1.58：200px→1200px，约提前一屏多开始取，滚到时已取好
       }
       flashPreloadObserver.disconnect();
       Array.from(grid.children).forEach((el, i) => {
         el.dataset.flashIdx = i;
         flashPreloadObserver.observe(el);
+        // v1.58：鼠标悬停/按下卡片时把这张卡的单词提到预加载队首，点发音前先取它
+        const boost = () => {
+          const item = flashPreloadList[Number(el.dataset.flashIdx || 0)];
+          if (item && item.word) {
+            preloadAudioChain(item.word.trim(), "hi");
+            prioritizeQueuedPreloadsFor(item.word.trim());
+          }
+        };
+        el.onmouseenter = boost;
+        el.onpointerdown = boost;
       });
     }
 
