@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- APK 安装包下载到 App 专属 Download 目录，经 FileProvider 分享给安装器 -->
+    <external-files-path name="apk" path="Download/" />
+    <!-- 备份文件经 MediaStore 存公共 Downloads，不走这里；留作兜底 -->
+    <cache-path name="cache" path="." />
+</paths>
