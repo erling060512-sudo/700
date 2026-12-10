@@ -1,0 +1,680 @@
+package com.taiying.zsb700
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ContentValues
+import android.content.Intent
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.provider.Settings
+import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * 专升本700词 · 安卓壳（v1.59 起步）。
+ *
+ * 离线优先：内置 assets/index.html（v1.58 网页），离线打开直接用。
+ * 样式不依赖在线 Tailwind CDN：WebView 拦截 cdn.tailwindcss.com 的请求，
+ * 用 assets/tailwind.js（同一份 Play CDN 脚本）本地返回，index.html 本身一字未改。
+ * 发音离线时走页面已有的本地语音兜底，在线时走有道真人声（页面自己的发音链）。
+ *
+ * 应用内更新（全部走静态文件直链，不走 GitHub API，不怕限流）：
+ *  - 查新版：GET version.json（Pages → raw → jsDelivr 三选一）。
+ *  - 网页内容更新：拉 raw index.html，校验通过后存到 App 内部存储，下次打开就是新版，不用重装 APK。
+ *  - APK 包体更新：Releases 直链 https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk，
+ *    应用内下载后调起系统安装（Android 8+ 走“允许安装未知应用”授权）。
+ *  - 更新日志：拉 raw CHANGELOG.md，离线时显示内置的 assets/CHANGELOG.md。
+ *
+ * 学习进度存在 WebView 的 localStorage 里，key 与浏览器版相同（zsb700_progress_schema_v3），
+ * 网页更新前后用“更新前备份、更新后补写”的办法保住进度；卸载或清除 App 数据会丢进度，先用页面内备份导出。
+ */
+class MainActivity : AppCompatActivity() {
+
+    companion object {
+        // 查新版：静态文件直链，不走 GitHub API（会限流 403）。
+        private val VERSION_JSON_URLS = listOf(
+            "https://erling060512-sudo.github.io/700/version.json",
+            "https://raw.githubusercontent.com/erling060512-sudo/700/main/version.json",
+            "https://cdn.jsdelivr.net/gh/erling060512-sudo/700@main/version.json"
+        )
+        private const val CHANGELOG_URL =
+            "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md"
+        private const val KEY_PROGRESS = "zsb700_progress_schema_v3"
+        private const val KEY_THEME = "zsb700_theme"
+        private const val PREFS = "zsb700_app"
+        private const val PREF_WEB_VERSION = "web_version"
+        private const val REQ_INSTALL_UNKNOWN_SOURCES = 1001
+    }
+
+    private lateinit var webView: WebView
+    private lateinit var versionLabel: TextView
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingInstallFile: File? = null
+    private var pendingRestore = false
+    private var backupProgress: String? = null
+    private var backupTheme: String? = null
+    private var cancelDownload = false
+
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val cb = filePathCallback
+            filePathCallback = null
+            if (result.resultCode == Activity.RESULT_OK) {
+                val uri = result.data?.data
+                cb?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+            } else {
+                cb?.onReceiveValue(null)
+            }
+        }
+
+    private val installPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                packageManager.canRequestPackageInstalls()
+            ) {
+                pendingInstallFile?.let { installApk(it) }
+            } else {
+                toast("未允许安装未知应用，本次不安装")
+            }
+            pendingInstallFile = null
+        }
+
+    // 页面里备份导出用 Blob + a[download]，WebView 的 DownloadManager 接不住 blob:，
+    // 所以在页面里留一个钩子：createObjectURL 时把 Blob 对象存下来，点下载时直接读它、
+    // 经 ZSB700Bridge 交给原生保存。index.html 本身一字未改，只是运行时注入这段桥接。
+    private val bridgeJs = """
+        (function(){
+          if (window.__zsb700BridgeInstalled) return;
+          window.__zsb700BridgeInstalled = true;
+          try {
+            var origCreate = URL.createObjectURL.bind(URL);
+            URL.createObjectURL = function(blob){
+              try { window.__zsb700LastBlob = blob; } catch(e){}
+              return origCreate(blob);
+            };
+            var origClick = HTMLAnchorElement.prototype.click;
+            HTMLAnchorElement.prototype.click = function(){
+              var a = this;
+              try {
+                var href = a.getAttribute('href') || '';
+                var dl = a.getAttribute('download');
+                if (dl && href.indexOf('blob:') === 0 && window.__zsb700LastBlob) {
+                  var blob = window.__zsb700LastBlob;
+                  var fr = new FileReader();
+                  fr.onload = function(){ try { ZSB700Bridge.saveFile(fr.result, dl); } catch(e){} };
+                  fr.onerror = function(){ origClick.call(a); };
+                  fr.readAsDataURL(blob);
+                  return;
+                }
+              } catch(e){}
+              return origClick.call(a);
+            };
+          } catch(e){}
+        })();
+    """.trimIndent()
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        webView = findViewById(R.id.webview)
+        versionLabel = findViewById(R.id.version_label)
+        findViewById<Button>(R.id.btn_check_update).setOnClickListener { checkForUpdates() }
+        findViewById<Button>(R.id.btn_changelog).setOnClickListener { showChangelog() }
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            allowFileAccess = true
+            allowContentAccess = true
+            // 内置页与更新后的页都是 file://，要允许它们拉在线的发音与样式
+            allowFileAccessFromFileURLs = true
+            allowUniversalAccessFromFileURLs = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            // 顺序连读要自动出声，不能等用户手势
+            mediaPlaybackRequiresUserGesture = false
+            cacheMode = WebSettings.LOAD_DEFAULT
+            useWideViewPort = true
+            loadWithOverviewMode = true
+        }
+        webView.addJavascriptInterface(BackupBridge(), "ZSB700Bridge")
+        webView.webViewClient = object : WebViewClient() {
+            // 离线样式：Tailwind Play CDN 脚本走内置的同一份，页面本身不用改
+            override fun shouldInterceptRequest(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): WebResourceResponse? {
+                val url = request?.url?.toString() ?: return null
+                if (url.startsWith("https://cdn.tailwindcss.com")) {
+                    return try {
+                        WebResourceResponse(
+                            "application/javascript",
+                            "UTF-8",
+                            assets.open("tailwind.js")
+                        )
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+                return null
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (url != null && url.startsWith("file://")) {
+                    view?.evaluateJavascript(bridgeJs, null)
+                    if (pendingRestore) {
+                        pendingRestore = false
+                        restoreProgressIfMissing()
+                    }
+                }
+            }
+        }
+        webView.webChromeClient = object : WebChromeClient() {
+            // 备份导入：页面里的 <input type=file> 选文件
+            override fun onShowFileChooser(
+                view: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                fileChooserLauncher.launch(Intent.createChooser(intent, "选择备份文件"))
+                return true
+            }
+        }
+        // 普通 http(s) 下载（如页面里以后有外链文件）走系统下载器
+        webView.setDownloadListener { url, _, contentDisposition, mimetype, _ ->
+            try {
+                val fileName = URLUtil.guessFileName(url, contentDisposition, mimetype)
+                val req = android.app.DownloadManager.Request(Uri.parse(url))
+                    .setTitle(fileName)
+                    .setNotificationVisibility(
+                        android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                    )
+                    .setDestinationInExternalPublicDir(
+                        Environment.DIRECTORY_DOWNLOADS,
+                        "ZSB700/$fileName"
+                    )
+                (getSystemService(DOWNLOAD_SERVICE) as android.app.DownloadManager).enqueue(req)
+                toast("开始下载：$fileName")
+            } catch (e: Exception) {
+                toast("下载失败：${e.message}")
+            }
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) webView.goBack() else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
+        updateVersionLabel()
+        loadWeb()
+    }
+
+    // ---------- 网页加载 ----------
+
+    private fun bundledWebVersion(): String {
+        return try {
+            assets.open("version.txt").bufferedReader().use { it.readText().trim() }
+        } catch (e: Exception) {
+            "1.58"
+        }
+    }
+
+    private fun currentWebVersion(): String {
+        return getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString(PREF_WEB_VERSION, null) ?: bundledWebVersion()
+    }
+
+    private fun updatedWebFile(): File = File(File(filesDir, "zsb700"), "index.html")
+
+    private fun loadWeb() {
+        val updated = updatedWebFile()
+        if (updated.exists()) {
+            webView.loadUrl("file://" + updated.absolutePath)
+        } else {
+            webView.loadUrl("file:///android_asset/index.html")
+        }
+    }
+
+    private fun updateVersionLabel() {
+        versionLabel.text = "网页 v${currentWebVersion()} · APK v${BuildConfig.VERSION_NAME}"
+    }
+
+    // ---------- 备份桥接：页面导出 JSON 时原生保存 ----------
+
+    inner class BackupBridge {
+        @JavascriptInterface
+        fun saveFile(dataUrl: String, fileName: String) {
+            val comma = dataUrl.indexOf(',')
+            if (comma < 0) {
+                runOnUiThread { toast("导出失败：数据格式不对") }
+                return
+            }
+            val bytes = try {
+                Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT)
+            } catch (e: Exception) {
+                runOnUiThread { toast("导出失败：解码出错") }
+                return
+            }
+            val where = saveBackupFile(fileName, bytes)
+            runOnUiThread {
+                if (where != null) toast("备份已保存到：$where") else toast("备份保存失败")
+            }
+        }
+    }
+
+    private fun saveBackupFile(fileName: String, bytes: ByteArray): String? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                    put(MediaStore.Downloads.RELATIVE_PATH, "Download/ZSB700")
+                }
+                val uri = contentResolver.insert(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    values
+                ) ?: return null
+                contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return null
+                "下载/ZSB700/$fileName"
+            } else {
+                val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                    ?: return null
+                dir.mkdirs()
+                val out = File(dir, fileName)
+                FileOutputStream(out).use { it.write(bytes) }
+                out.absolutePath
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    // ---------- 更新：查新版（直链 version.json） ----------
+
+    private fun fetchText(urlStr: String): String? {
+        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 15000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "ZSB700-Android/${BuildConfig.VERSION_NAME}")
+            requestMethod = "GET"
+        }
+        if (conn.responseCode !in 200..299) return null
+        return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }
+
+    private fun fetchBytes(urlStr: String): ByteArray? {
+        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 30000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "ZSB700-Android/${BuildConfig.VERSION_NAME}")
+            requestMethod = "GET"
+        }
+        if (conn.responseCode !in 200..299) return null
+        return conn.inputStream.use { it.readBytes() }
+    }
+
+    private fun compareVersion(a: String, b: String): Int {
+        val pa = a.trim().trimStart('v').split(".")
+        val pb = b.trim().trimStart('v').split(".")
+        val n = maxOf(pa.size, pb.size)
+        for (i in 0 until n) {
+            val x = pa.getOrNull(i)?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+            val y = pb.getOrNull(i)?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+            if (x != y) return x.compareTo(y)
+        }
+        return 0
+    }
+
+    private fun checkForUpdates() {
+        toast("正在检查更新…")
+        Thread {
+            var version: JSONObject? = null
+            for (url in VERSION_JSON_URLS) {
+                try {
+                    val text = fetchText(url) ?: continue
+                    version = JSONObject(text)
+                    break
+                } catch (_: Exception) {
+                }
+            }
+            runOnUiThread {
+                if (version == null) {
+                    toast("检查失败：请联网后再试")
+                    return@runOnUiThread
+                }
+                val webVersion = version.optString("webVersion", currentWebVersion())
+                val apkCode = version.optInt("apkVersionCode", BuildConfig.VERSION_CODE)
+                val apkName = version.optString("apkVersionName", BuildConfig.VERSION_NAME)
+                val webNewer = compareVersion(webVersion, currentWebVersion()) > 0
+                val apkNewer = apkCode > BuildConfig.VERSION_CODE
+                if (!webNewer && !apkNewer) {
+                    AlertDialog.Builder(this)
+                        .setTitle("已是最新版")
+                        .setMessage("网页内容：v${currentWebVersion()}\nAPK：v${BuildConfig.VERSION_NAME}")
+                        .setPositiveButton("好的", null)
+                        .show()
+                    return@runOnUiThread
+                }
+                val msg = StringBuilder()
+                if (webNewer) {
+                    msg.append("网页内容：v${currentWebVersion()} → v$webVersion\n")
+                    msg.append("下载后下次打开就是新版，不用重装 APK。\n")
+                }
+                if (apkNewer) {
+                    msg.append("APK 包体：v${BuildConfig.VERSION_NAME} → v$apkName\n")
+                    msg.append("下载后调起系统安装。\n")
+                }
+                val notes = version.optString("releaseNotes", "")
+                if (notes.isNotEmpty()) msg.append("\n$notes")
+                val builder = AlertDialog.Builder(this)
+                    .setTitle("发现新版")
+                    .setMessage(msg.toString().trim())
+                if (webNewer) {
+                    builder.setPositiveButton("更新网页内容") { _, _ ->
+                        startWebUpdate(version)
+                    }
+                }
+                if (apkNewer) {
+                    if (webNewer) {
+                        builder.setNeutralButton("更新 APK") { _, _ ->
+                            startApkUpdate(version)
+                        }
+                    } else {
+                        builder.setPositiveButton("更新 APK") { _, _ ->
+                            startApkUpdate(version)
+                        }
+                    }
+                }
+                builder.setNegativeButton("以后再说", null).show()
+            }
+        }.start()
+    }
+
+    // ---------- 网页内容更新：拉 raw index.html，保住进度再换 ----------
+
+    private fun startWebUpdate(version: JSONObject) {
+        val webVersion = version.optString("webVersion", "")
+        val url = version.optString("webDownloadUrl", "")
+        if (webVersion.isEmpty() || url.isEmpty()) {
+            toast("更新信息不完整，请稍后再试")
+            return
+        }
+        toast("正在下载网页新版 v$webVersion…")
+        Thread {
+            val bytes = try {
+                fetchBytes(url)
+            } catch (_: Exception) {
+                null
+            }
+            runOnUiThread {
+                if (bytes == null || bytes.isEmpty()) {
+                    toast("下载失败：请联网后再试")
+                    return@runOnUiThread
+                }
+                val text = try {
+                    String(bytes, Charsets.UTF_8)
+                } catch (_: Exception) {
+                    toast("下载的文件不是有效文本")
+                    return@runOnUiThread
+                }
+                if (!text.contains(KEY_PROGRESS) || !text.contains("专升本700词")) {
+                    toast("下载的文件校验没通过（不是 700 词页面），未更新")
+                    return@runOnUiThread
+                }
+                // 先把当前进度读出来，换页后要是新页里没有就补写回去
+                webView.evaluateJavascript(
+                    "(function(){try{return JSON.stringify({p:localStorage.getItem('$KEY_PROGRESS'),t:localStorage.getItem('$KEY_THEME')});}catch(e){return 'null';}})()"
+                ) { value ->
+                    try {
+                        if (value != null && value != "null") {
+                            val decoded = JSONTokener(value).nextValue() as? String
+                            val obj = decoded?.let { JSONObject(it) }
+                            backupProgress = obj?.optString("p")?.takeIf { it.isNotEmpty() }
+                            backupTheme = obj?.optString("t")?.takeIf { it.isNotEmpty() }
+                        }
+                    } catch (_: Exception) {
+                    }
+                    applyWebUpdate(bytes, webVersion)
+                }
+            }
+        }.start()
+    }
+
+    private fun applyWebUpdate(bytes: ByteArray, webVersion: String) {
+        try {
+            val file = updatedWebFile()
+            file.parentFile?.mkdirs()
+            FileOutputStream(file).use { it.write(bytes) }
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(PREF_WEB_VERSION, webVersion).apply()
+            pendingRestore = true
+            updateVersionLabel()
+            loadWeb()
+            toast("网页已更新到 v$webVersion，下次打开就是新版")
+        } catch (e: Exception) {
+            toast("保存新版网页失败：${e.message}")
+        }
+    }
+
+    private fun restoreProgressIfMissing() {
+        val p = backupProgress
+        val t = backupTheme
+        backupProgress = null
+        backupTheme = null
+        if (p == null && t == null) return
+        val js = StringBuilder("(function(){try{")
+        if (p != null) {
+            js.append(
+                "if(!localStorage.getItem('$KEY_PROGRESS'))" +
+                    "localStorage.setItem('$KEY_PROGRESS',${JSONObject.quote(p)});"
+            )
+        }
+        if (t != null) {
+            js.append(
+                "if(!localStorage.getItem('$KEY_THEME'))" +
+                    "localStorage.setItem('$KEY_THEME',${JSONObject.quote(t)});"
+            )
+        }
+        js.append("}catch(e){}})();")
+        webView.evaluateJavascript(js.toString(), null)
+    }
+
+    // ---------- APK 包体更新：Releases 直链下载，调起安装 ----------
+
+    private fun startApkUpdate(version: JSONObject) {
+        val apkName = version.optString("apkVersionName", "")
+        val apkFile = version.optString("apkFileName", "ZSB700.apk")
+        val url = version.optString("apkDownloadUrl", "")
+        if (apkName.isEmpty() || url.isEmpty()) {
+            toast("更新信息不完整，请稍后再试")
+            return
+        }
+        val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            isIndeterminate = true
+        }
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(48, 32, 48, 16)
+            addView(
+                progressBar,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        cancelDownload = false
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("正在下载 APK v$apkName")
+            .setView(container)
+            .setNegativeButton("取消") { _, _ -> cancelDownload = true }
+            .setCancelable(false)
+            .show()
+        Thread {
+            var file: File? = null
+            var error: String? = null
+            try {
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 60000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "ZSB700-Android/${BuildConfig.VERSION_NAME}")
+                    requestMethod = "GET"
+                }
+                if (conn.responseCode !in 200..299) {
+                    error = "下载失败（HTTP ${conn.responseCode}）"
+                } else {
+                    val total = conn.contentLength
+                    val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                        ?: throw IllegalStateException("拿不到下载目录")
+                    dir.mkdirs()
+                    file = File(dir, apkFile)
+                    var done = 0L
+                    conn.inputStream.use { input ->
+                        FileOutputStream(file).use { output ->
+                            val buf = ByteArray(8192)
+                            while (true) {
+                                if (cancelDownload) {
+                                    error = "已取消下载"
+                                    break
+                                }
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                output.write(buf, 0, n)
+                                done += n
+                                if (total > 0) {
+                                    val pct = (done * 100 / total).toInt()
+                                    runOnUiThread {
+                                        progressBar.isIndeterminate = false
+                                        progressBar.progress = pct
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (error == null && file != null && file.length() < 1_000_000) {
+                        error = "下载的文件太小，可能不是完整 APK"
+                    }
+                }
+            } catch (e: Exception) {
+                error = "下载失败：${e.message}"
+            }
+            val downloaded = file
+            runOnUiThread {
+                dialog.dismiss()
+                if (error != null) {
+                    downloaded?.delete()
+                    toast(error)
+                } else if (downloaded != null) {
+                    installApk(downloaded)
+                }
+            }
+        }.start()
+    }
+
+    private fun installApk(file: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            pendingInstallFile = file
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName")
+            )
+            installPermissionLauncher.launch(intent)
+            toast("请先允许“安装未知应用”，返回后会自动继续安装")
+            return
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(intent)
+    }
+
+    // ---------- 更新日志：拉 raw CHANGELOG.md，离线显示内置那份 ----------
+
+    private fun showChangelog() {
+        toast("正在加载更新日志…")
+        Thread {
+            var online = false
+            var text = try {
+                fetchText(CHANGELOG_URL)?.also { online = true }
+            } catch (_: Exception) {
+                null
+            }
+            if (text == null) {
+                text = try {
+                    assets.open("CHANGELOG.md").bufferedReader().use { it.readText() }
+                } catch (_: Exception) {
+                    "更新日志加载失败，请联网后再试。"
+                }
+            }
+            val showOffline = !online
+            runOnUiThread {
+                val textView = TextView(this).apply {
+                    setText(text)
+                    typeface = Typeface.MONOSPACE
+                    textSize = 13f
+                    setTextIsSelectable(true)
+                    setPadding(32, 16, 32, 16)
+                }
+                val scroll = ScrollView(this).apply { addView(textView) }
+                AlertDialog.Builder(this)
+                    .setTitle(if (showOffline) "更新日志（内置版，离线）" else "更新日志")
+                    .setView(scroll)
+                    .setPositiveButton("关闭", null)
+                    .show()
+            }
+        }.start()
+    }
+
+    private fun toast(msg: String) {
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    }
+}
