@@ -6,6 +6,8 @@
 >
 > 在线使用：**https://erling060512-sudo.github.io/700/** （点击进入直接用）
 >
+> 安卓 APK：**[Releases 下载 ZSB700.apk](https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk)**（直链，点开就下；去 [Releases 页](https://github.com/erling060512-sudo/700/releases)也能下）
+>
 > 更新日志：**[CHANGELOG.md](CHANGELOG.md)**（每次改动都记在这里）
 >
 > 专升本网课配套的背单词系统，面向零基础考生，按《统招专升本高频词汇》编排，**700** 词、26 天通关。
@@ -34,6 +36,30 @@
 
 - 单文件 HTML + Tailwind CDN，有道在线真人语音发音。
 - 需要联网加载样式与发音接口。
+
+## 安卓 APK 下载安装
+
+App 是原生 WebView 壳 + 离线内置网页（当前内置 v1.58 网页），源码在 `android/`。
+
+**下载：** 去 [Releases 页](https://github.com/erling060512-sudo/700/releases)下载 `ZSB700.apk`，或点直链 [releases/latest/download/ZSB700.apk](https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk) 直接下。每次构建的产物也在 Actions 的 `ZSB700-apk` 里（要登录 GitHub 才能下）。
+
+**安装：** Android 7.0 以上就行；打开 APK → 允许“安装未知应用” → 安装。APK 是 debug 签名，可直接安装，不是应用商店版。图标沿用空间的日历图标（蓝顶白底、灰色数字 12，呼应 26 天打卡计划）。
+
+**离线也能用：** 内置了 v1.58 网页，离线打开直接就是完整页面；样式走内置的 Tailwind 脚本，不会裸奔；发音离线时走页面已有的本地语音兜底，在线时走有道真人声。
+
+**App 里两个按钮：**
+
+- **检查更新**（在线时点）：分两种，都不用去应用商店。
+  - 网页内容更新：从 GitHub 拉最新 `index.html`，下载后下次打开就是新版，不用重装 APK；更新前 App 会先把学习进度读出来，换页后补写回去，进度不丢。
+  - APK 包体更新：从 Releases 拉最新 `ZSB700.apk`，下载后调起系统安装。
+  - 没新版就提示已是最新。
+- **更新日志**：显示各版本改了什么，在线拉最新的 `CHANGELOG.md`，离线显示内置的那份。
+
+**更新走直链，不怕限流：** 查新版读仓库根目录的 `version.json`（Pages → raw → jsDelivr 三选一），下 APK 走 `releases/latest/download/ZSB700.apk` 直链，下网页走 raw 直链，都不走 GitHub API，拉多少次都不会报限流。
+
+**进度存在哪：** 存在 App 本地（WebView 的 localStorage，key 与浏览器版相同，都是 `zsb700_progress_schema_v3`）。App 内进度与浏览器不互通，换设备用页面内的“备份/导入”导出 JSON 或复制存档码迁移；卸载或清除 App 数据会丢进度，先备份。
+
+**更新办法：** 网页更新不用重装 APK，App 内点“检查更新”就行；APK 本身有新版时，去 Releases 下新的，或在 App 内更新。
 
 ## 作者
 
