@@ -46,8 +46,8 @@ tasks.register("prepareWebAssets", Exec) {
     inputs.file("${rootDir}/../index.html")
     inputs.file("${rootDir}/../CHANGELOG.md")
     inputs.file("${rootDir}/../version.json")
-    inputs.file("tools/prepare-web-assets.py")
-    outputs.dir("app/src/main/assets")
+    inputs.file("${rootDir}/tools/prepare-web-assets.py")
+    outputs.dir("src/main/assets")
     commandLine "python3", "tools/prepare-web-assets.py"
     workingDir rootDir
 }
@@ -57,13 +57,13 @@ tasks.register("prepareWebAssets", Exec) {
 tasks.register("generateLauncherIcons", Exec) {
     description = "Generate launcher icons from app-icon.webp.b64 (space calendar icon)."
     inputs.file("${rootDir}/../app-icon.webp.b64")
-    inputs.file("tools/generate-icons.py")
-    outputs.dir("app/src/main/res/mipmap-mdpi")
-    outputs.dir("app/src/main/res/mipmap-hdpi")
-    outputs.dir("app/src/main/res/mipmap-xhdpi")
-    outputs.dir("app/src/main/res/mipmap-xxhdpi")
-    outputs.dir("app/src/main/res/mipmap-xxxhdpi")
-    outputs.dir("app/src/main/res/drawable-nodpi")
+    inputs.file("${rootDir}/tools/generate-icons.py")
+    outputs.dir("src/main/res/mipmap-mdpi")
+    outputs.dir("src/main/res/mipmap-hdpi")
+    outputs.dir("src/main/res/mipmap-xhdpi")
+    outputs.dir("src/main/res/mipmap-xxhdpi")
+    outputs.dir("src/main/res/mipmap-xxxhdpi")
+    outputs.dir("src/main/res/drawable-nodpi")
     commandLine "python3", "tools/generate-icons.py"
     workingDir rootDir
 }
