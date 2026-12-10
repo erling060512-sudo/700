@@ -1,0 +1,111 @@
+# 专升本700词 · 安卓 APK 自动构建与发布
+#
+# 触发：
+#  - push 到 main（改了 android/、version.json、app-icon.webp.b64 或本文件时）：只构建，产物挂在 Actions 上。
+#  - push tag apk-v*（如 apk-v1.59）：构建 + 自动发 Release，APK 文件名固定为 ZSB700.apk。
+#  - 手动触发（Actions 页点 Run workflow），勾选 publish_release：构建 + 创建 tag apk-v<versionName> 并发 Release。
+#
+# APK 文件名固定为 ZSB700.apk（version.json 和 README 里写同一个名字），
+# 这样 App 内更新用的直链 https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk
+# 永远有效，不用每次改名。发 Release 用仓库自带的 GITHUB_TOKEN，不影响 App 端限流
+#（App 端查更新、拉包全走静态文件直链，不走 GitHub API）。
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'version.json'
+      - 'app-icon.webp.b64'
+      - '.github/workflows/build-apk.yml'
+    tags:
+      - 'apk-v*'
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: '发布 Release（创建 tag apk-v<versionName> 并上传 APK）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      # 生成 launcher icon 要用 Pillow（tools/generate-icons.py）
+      - name: Install Pillow for launcher icons
+        run: pip install pillow
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      # 文件名固定为 ZSB700.apk：直链 releases/latest/download/ZSB700.apk 靠它
+      - name: Rename APK to fixed name
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk ZSB700.apk
+          ls -lh ZSB700.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZSB700-apk
+          path: ZSB700.apk
+          retention-days: 30
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/apk-v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ZSB700-apk
+
+      - name: Resolve tag and version
+        id: ver
+        run: |
+          APK_VERSION=$(python3 -c "import json; print(json.load(open('version.json'))['apkVersionName'])")
+          echo "apk_version=$APK_VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.ref }}" == refs/tags/apk-v* ]]; then
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=apk-v$APK_VERSION" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: 专升本700词 安卓 APK v${{ steps.ver.outputs.apk_version }}
+          body: |
+            专升本700词 安卓 APK v${{ steps.ver.outputs.apk_version }}（debug 签名，可直接安装，非应用商店版）。
+
+            下载 ZSB700.apk，Android 7.0 以上打开安装即可；首次安装要允许“安装未知应用”。
+            离线可直接打开使用（内置网页）；在线时 App 内“检查更新”可更新网页内容与 APK 包体，“更新日志”查看各版本改动。
+            学习进度存在 App 本地，卸载或清除数据前先用页面内备份导出。
+          files: ZSB700.apk
+          fail_on_unmatched_files: true
+          generate_release_notes: false
