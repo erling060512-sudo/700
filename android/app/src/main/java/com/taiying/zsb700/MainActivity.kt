@@ -480,7 +480,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun showChangelog() {
-            runOnUiThread { showChangelog() }
+            runOnUiThread { this@MainActivity.showChangelog() }
         }
 
         @JavascriptInterface

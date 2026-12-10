@@ -10,11 +10,18 @@
   <link rel="preconnect" href="https://fanyi.baidu.com" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    // v1.40：深色模式——先按本地选择或系统偏好给 html 加 dark 类，避免先闪一下浅色
+    // 检查版：深色三档（跟随系统默认 → 浅色 → 深色）。旧 zsb700_theme
+    // 手动值迁移回跟随系统，不再永久覆盖系统（泰英定）；先给 html 加
+    // dark 类避免先闪一下浅色。
     (function () {
       try {
-        var saved = localStorage.getItem("zsb700_theme");
-        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var mode = localStorage.getItem("zsb700_theme_mode");
+        if (mode !== "auto" && mode !== "light" && mode !== "dark") {
+          mode = "auto";
+          localStorage.setItem("zsb700_theme_mode", "auto");
+          localStorage.removeItem("zsb700_theme");
+        }
+        var dark = mode === "dark" || (mode === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
         if (dark) document.documentElement.classList.add("dark");
       } catch (e) {}
     })();
@@ -205,6 +212,201 @@
     /* v1.46：反应力测验选项先模糊——新题出来四个选项整块蒙版模糊（一个大矩形），先看单词想好中文意思，
        电脑鼠标悬停、手机点一下才显示；只模糊选项，不动单词和计时 */
     .quiz-options-blurred { filter: blur(8px); pointer-events: none; user-select: none; }
+
+    /* ============================================================
+       检查版（未发布）：手机端玻璃岛顶栏。仅 <1024px 生效，电脑端原样。
+       学习为主的强调层级：选中分类胶囊最实最醒目 > 进度数字/进度条
+       > 标题/徽章/美音英音/备份/深色等工具项（更小更淡）。
+       顶栏改 fixed 覆盖层：收起形变不改变文档流，滑动不回弹；
+       内容区顶部留白由 --island-space 控制，手动/跳转收起时同步收缩。
+       ============================================================ */
+    .island-fps-btn { display: none; }
+    #island-fps-badge { display: none; }
+    #island-title-layer { display: none; }
+    @media (max-width: 1023.98px) {
+      html { overflow-anchor: none; }
+      .island-fps-btn { display: inline-flex; align-items: center; }
+      .island-fps-btn.fps-on { background: rgba(96,165,250,0.85) !important; color: #ffffff !important; }
+      #island-fps-badge {
+        position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 60;
+        pointer-events: none; padding: 5px 12px; border-radius: 999px;
+        font-size: 12px; font-weight: 800; color: #12325e; font-variant-numeric: tabular-nums;
+        background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(219,234,254,0.85));
+        -webkit-backdrop-filter: blur(10px) saturate(1.35); backdrop-filter: blur(10px) saturate(1.35);
+        border: 1px solid rgba(255,255,255,0.9);
+        box-shadow: 0 8px 22px rgba(37,99,235,0.22), inset 0 1px 0 rgba(255,255,255,0.95);
+      }
+      #island-fps-badge.show { display: block; }
+      html.dark #island-fps-badge { color: #eaf3ff; background: linear-gradient(135deg, rgba(30,58,110,0.88), rgba(15,35,70,0.85)); border-color: rgba(147,197,253,0.4); }
+      #expand-header-fab { display: none !important; }
+      body > main { padding-top: var(--island-space, 320px) !important; transition: padding-top 0.44s cubic-bezier(0.32, 1.10, 0.36, 1); }
+
+      #main-header {
+        position: fixed;
+        top: calc(10px + env(safe-area-inset-top, 0px));
+        left: 50%;
+        transform: translateX(-50%);
+        width: calc(100% - 20px);
+        z-index: 40;
+        border-radius: 30px;
+        overflow: hidden;
+        background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(219,234,254,0.84) 55%, rgba(191,219,254,0.8));
+        -webkit-backdrop-filter: blur(12px) saturate(1.35);
+        backdrop-filter: blur(12px) saturate(1.35);
+        border: 1px solid rgba(255,255,255,0.95);
+        /* 阴影恒定零模糊半径：FLIP 大倍率缩放时带模糊的阴影逐帧重绘是收起掉帧主因（实测），凸起感靠边框+顶部高光层 */
+        box-shadow: 0 3px 0 rgba(37,99,235,0.10), inset 0 1px 0 rgba(255,255,255,0.95);
+        transform: translate3d(-50%, 0, 0);
+        transform-origin: 50% 0;
+        /* 对齐小说阅读器灵动岛：尺寸瞬时切换 + WAAPI FLIP transform 弹簧缩放，
+           不动画 width/height/max-height（逐帧重排是掉帧与重影来源） */
+        transition: transform 0.18s cubic-bezier(0.32, 1.28, 0.36, 1);
+      }
+      /* 材质全程恒定（小说版 v2.0.9 教训）：展开/收起/形变/滚动中同一套
+         浅蓝玻璃 + 恒定 blur(12px) saturate(1.35)，动画全程不开关模糊、
+         不切换底色，否则模糊/清晰之间跳闪。帧率靠 FLIP 只动 transform、
+         标题独立层不参与拉伸、will-change 只在形变期加来保。 */
+      #main-header.island-morphing { will-change: transform; overflow: hidden; }
+      /* 形变全程标题始终可见（泰英定）：独立固定标题层在岛外，不参与
+         FLIP 拉伸，位置随岛中心平滑移动；展开内容可淡出交接，但任何
+         一帧都不能是整岛无字的空壳。只动 transform/opacity。 */
+      #island-title-layer {
+        position: fixed; left: 0; top: 0; z-index: 41; pointer-events: none;
+        font-size: 14.5px; line-height: 1; font-weight: 800; letter-spacing: 0.5px;
+        color: #0b2a52; white-space: nowrap; opacity: 0; visibility: hidden;
+        text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+      }
+      #island-title-layer.show { display: block; opacity: 1; visibility: visible; }
+      html.dark #island-title-layer { color: #eaf3ff; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
+      #main-header h1 { transition: opacity 0.16s cubic-bezier(0.25, 0.8, 0.25, 1); }
+      #main-header.island-morphing h1,
+      #main-header.island-content-hide .island-fold {
+        opacity: 0 !important; transition: opacity 0.10s cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+      }
+      /* v1.62：展开内容在形变约六成时就开始淡入（见 islandSetMini 的
+         260ms 定时），落定即基本可见，不再顿一下才出文字 */
+      /* 借鉴液态玻璃项目的三层玻璃：顶部镜面高光层（只动渐变，不加模糊层，保帧率） */
+      #main-header::before {
+        content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+        background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.07) 38%, rgba(255,255,255,0) 62%);
+      }
+      html.dark #main-header::before { background: linear-gradient(180deg, rgba(191,219,254,0.20), rgba(191,219,254,0.04) 42%, rgba(191,219,254,0) 65%); }
+      /* 按压反馈：只动 transform（借鉴 Dynamic Island 的 whileTap 缩放） */
+      #main-header.island-mini:active { transform: translate3d(-50%, 0, 0) scale(0.97); }
+      #main-header .tab-btn:active, #main-header > div:first-child button:not(.tab-btn):active { transform: scale(0.975); }
+      #main-header .tab-btn, #main-header > div:first-child button:not(.tab-btn) { transition: transform 0.16s ease, background-color 0.2s ease, color 0.2s ease; }
+      /* 跟手准备态：刚离开顶部就轻微收缩 + 非标题内容先淡一档，随后弹簧收成药丸 */
+      /* 准备态只淡内容、不改宽度，避免滚动中逐帧重排 */
+      #main-header.island-prep .island-fold { opacity: 0.45; }
+      #main-header.header-hidden { transform: translate3d(-50%, 0, 0); }
+      /* 去掉深蓝块 + 白条分栏：同一块玻璃 */
+      #main-header > div:first-child { background: transparent !important; color: #0b2a52; }
+      #main-header nav { background: transparent !important; }
+      #main-header > div:first-child > div { padding: 13px 15px 4px; }
+      #main-header nav > div { padding: 8px 10px 12px; gap: 7px; }
+
+      /* 工具层弱化：标题更小更淡、徽章更小更淡 */
+      #main-header h1 { font-size: 15px; font-weight: 800; color: #0b2a52; margin-top: 6px; text-shadow: 0 1px 0 rgba(255,255,255,0.6); }
+      #main-header div:has(> h1) > div:first-child span { font-size: 10.5px; padding: 2px 8px; opacity: 1; font-weight: 800; }
+      #main-header div:has(> h1) > div:first-child span:first-child { background: rgba(251,191,36,0.95); color: #451a03; }
+      #engine-status-pill { background: rgba(209,250,229,0.9) !important; color: #064e3b !important; border-color: rgba(110,231,183,0.8) !important; }
+      /* 原“收起顶栏”按钮手机端去掉：下滑自动收成药丸 */
+      #main-header button[onclick="setHeaderCollapsed(true)"] { display: none !important; }
+
+      /* 美音/英音、备份、深色（含 APK 壳注入的检查更新/更新日志/关于）：浅蓝胶囊、弱化一档 */
+      #main-header > div:first-child button:not(.tab-btn) {
+        border-radius: 999px !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+        padding: 6px 12px !important;
+        background: rgba(219,234,254,0.94) !important;
+        color: #17457e !important;
+        border: 1px solid rgba(255,255,255,0.85) !important;
+      }
+      #main-header > div:first-child div:has(> #btn-accent-us) {
+        background: rgba(219,234,254,0.88) !important;
+        border: 1px solid rgba(255,255,255,0.8) !important;
+        border-radius: 999px !important;
+        padding: 3px !important;
+      }
+      #main-header #btn-accent-us.bg-amber-400,
+      #main-header #btn-accent-uk.bg-amber-400 { background: rgba(251,191,36,0.97) !important; color: #451a03 !important; }
+
+      /* 次强调：进度数字与进度条 */
+      #main-header > div:first-child > div > div:last-child { border-top: none !important; margin-top: 9px; padding-top: 0; color: #1d4066; font-size: 12.5px; font-weight: 600; text-shadow: 0 1px 0 rgba(255,255,255,0.55); }
+      #stat-days { color: #b45309 !important; font-size: 15px; }
+      #stat-mastered { color: #047857 !important; font-size: 15px; }
+      #stat-stubborn { color: #be123c !important; font-size: 15px; }
+      #stat-progress-pct { color: #b45309 !important; font-size: 13px; }
+      #stat-progress-bar { background: linear-gradient(90deg, #fbbf24, #34d399) !important; }
+      #main-header div:has(> #stat-progress-bar) { height: 10px; background: rgba(255,255,255,0.65) !important; }
+
+      /* 最强调：1-5 分类椭圆胶囊，浅蓝；选中态浅蓝里最深最实 + 加粗 */
+      #main-header .tab-btn {
+        flex: none !important;
+        min-width: 0 !important;
+        border: 1px solid rgba(255,255,255,0.9) !important;
+        border-radius: 999px !important;
+        background: rgba(219,234,254,0.94) !important;
+        color: #1d4e89 !important;
+        font-size: 12.5px !important;
+        font-weight: 700 !important;
+        padding: 9px 16px !important;
+      }
+      #main-header .tab-btn.font-extrabold {
+        background: rgba(59,130,246,0.96) !important;
+        color: #ffffff !important;
+        font-weight: 800 !important;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 10px rgba(59,130,246,0.3);
+      }
+
+      /* 收起成药丸：只完整显示“专升本700词” */
+      #main-header.island-mini { width: 182px; border-radius: 999px; cursor: pointer; }
+      #main-header .island-fold {
+        max-height: 160px; opacity: 1; visibility: visible; overflow: hidden;
+        /* 内容交接：展开内容形变期淡出、落定后 0.16s 淡入；标题由独立
+           层全程显示（见 #island-title-layer），不出现无字空壳 */
+        transition: opacity 0.16s cubic-bezier(0.25, 0.8, 0.25, 1);
+      }
+      #main-header.island-mini .island-fold {
+        max-height: 0 !important; opacity: 0; visibility: hidden;
+        margin-top: 0 !important; margin-bottom: 0 !important;
+        padding-top: 0 !important; padding-bottom: 0 !important;
+      }
+      #main-header.island-mini { height: 54px; }
+      #main-header.island-mini > div:first-child > div { padding: 0 8px; }
+      /* 标题绝对定位 + flex 双向居中，不受折叠区块残余间隙/padding 影响，上下正中 */
+      #main-header.island-mini h1 {
+        position: absolute; inset: 0; z-index: 3; margin: 0; font-size: 0; white-space: nowrap;
+        display: flex; align-items: center; justify-content: center; line-height: 1;
+      }
+      #main-header.island-mini h1::before { content: "专升本700词"; font-size: 14.5px; line-height: 1; font-weight: 800; color: #0b2a52; letter-spacing: 0.5px; }
+      @media (prefers-reduced-motion: reduce) {
+        #main-header, #main-header .island-fold, #main-header h1, body > main { transition-duration: 0.01s !important; }
+      }
+
+      /* 深色模式：深色玻璃，层级不变 */
+      html.dark #main-header {
+        background: linear-gradient(135deg, rgba(30,58,110,0.9), rgba(15,35,70,0.87) 55%, rgba(23,50,95,0.85));
+        border-color: rgba(147,197,253,0.45);
+        box-shadow: 0 3px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(191,219,254,0.35);
+      }
+      html.dark #main-header > div:first-child { color: #eaf3ff; }
+      html.dark #main-header h1 { color: #eaf3ff; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
+      html.dark #main-header.island-mini h1::before { color: #eaf3ff; }
+      html.dark #engine-status-pill { background: rgba(6,78,59,0.85) !important; color: #d1fae5 !important; border-color: rgba(52,211,153,0.4) !important; }
+      html.dark #main-header > div:first-child button:not(.tab-btn) { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
+      html.dark #main-header > div:first-child div:has(> #btn-accent-us) { background: rgba(15,35,70,0.8) !important; border-color: rgba(147,197,253,0.3) !important; }
+      html.dark #main-header #btn-accent-us.bg-amber-400,
+      html.dark #main-header #btn-accent-uk.bg-amber-400 { background: rgba(217,164,32,0.9) !important; color: #451a03 !important; }
+      html.dark #main-header > div:first-child > div > div:last-child { color: #dbeafe; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
+      html.dark #stat-days, html.dark #stat-progress-pct { color: #fcd34d !important; }
+      html.dark #stat-mastered { color: #6ee7b7 !important; }
+      html.dark #stat-stubborn { color: #fda4af !important; }
+      html.dark #main-header div:has(> #stat-progress-bar) { background: rgba(255,255,255,0.18) !important; }
+      html.dark #main-header .tab-btn { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
+      html.dark #main-header .tab-btn.font-extrabold { background: rgba(59,130,246,0.9) !important; color: #ffffff !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#f8fafc] text-[#1e293b] pb-24">
@@ -297,10 +499,13 @@
               <span>💾 备份/导入</span>
             </button>
 
-            <!-- v1.40：深色模式手动切换（跟随系统是默认，点了就记在本地） -->
-            <button onclick="toggleTheme()" id="btn-theme-toggle" title="切换深色/浅色模式" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition">
-              🌙 深色
+            <!-- 检查版：深色三档循环 跟随系统 → 浅色 → 深色，按钮显示当前档 -->
+            <button onclick="toggleTheme()" id="btn-theme-toggle" title="深色模式：跟随系统 / 浅色 / 深色，点按切换" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition">
+              🌗 跟随系统
             </button>
+
+            <!-- 检查版：帧率开关（仅手机端显示，电脑端隐藏保持原样） -->
+            <button onclick="toggleIslandFps()" id="btn-island-fps" title="显示实时帧率，判断滑动流畅度" class="island-fps-btn">帧率</button>
 
             <button onclick="setHeaderCollapsed(true)" class="hidden lg:flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 hover:text-white text-xs font-bold border border-white/15 items-center gap-1 transition">
               <span>收起顶栏</span>
@@ -2599,7 +2804,28 @@
           const headerEl = document.getElementById("main-header");
           const fabEl = document.getElementById("expand-header-fab");
 
-          if (!headerCollapsed) {
+          if (islandMobile()) {
+            // 检查版玻璃岛三态状态机（泰英定）：
+            //  auto          按 scrollTop 阈值自动收放（>12 准备、>36 收药丸、<10 展开，迟滞防横跳）
+            //  manual-open   中途点药丸展开：再发生累计 ≥12px 滚动位移（任一方向）立即收回并回 auto
+            //  manual-closed 点岛空白/页面空白收起：保持药丸，累计滚动 ≥12px 后回 auto 按阈值走
+            // 跳转收起（headerCollapsed）不走自动逻辑，点药丸才展开（原语义保留）。
+            if (!headerCollapsed) {
+              if (islandMode === "manual-open") {
+                if (Math.abs(currentY - islandManualBaseY) >= 12) {
+                  islandMode = "auto";
+                  if (currentY >= 10) islandSetMini(headerEl, true);
+                }
+              } else if (islandMode === "manual-closed") {
+                if (Math.abs(currentY - islandManualBaseY) >= 12) {
+                  islandMode = "auto";
+                  islandAutoApply(headerEl, currentY);
+                }
+              } else {
+                islandAutoApply(headerEl, currentY);
+              }
+            }
+          } else if (!headerCollapsed) {
             if (currentY > 80 && currentY > lastScrollY + 8) {
               headerEl.classList.add("header-hidden");
               fabEl.classList.remove("hidden");
@@ -2623,12 +2849,247 @@
       const headerEl = document.getElementById("main-header");
       const mainEl = document.querySelector("main");
       if (!headerEl || !mainEl) return;
+      if (islandMobile()) {
+        // 玻璃岛是 fixed 覆盖层：留白由 islandSetMini 按接近顶部/中途规则管理，
+        // 这里不直接改留白，避免中途展开/收起推页面
+        mainEl.style.marginTop = "0px";
+        return;
+      }
       if (headerCollapsed) {
         mainEl.style.marginTop = `-${headerEl.offsetHeight}px`;
       } else {
         mainEl.style.marginTop = "0px";
       }
     }
+
+    // ---- 检查版玻璃岛（手机端） ----
+    const islandMq = window.matchMedia("(max-width: 1023.98px)");
+    let islandExpandedSpace = 320;
+    let islandSpace = 320; // 当前内容区顶部留白（px）
+    let islandMode = "auto"; // auto | manual-open | manual-closed
+    let islandManualBaseY = 0;
+    let islandAnim = null, islandToken = 0, islandTitleAnim = null;
+    function islandSetSpace(px) {
+      islandSpace = px;
+      document.documentElement.style.setProperty("--island-space", px + "px");
+    }
+    // 对齐小说阅读器灵动岛动态（createIsland，v2.0.5/v2.0.7/v2.0.9）：
+    // 尺寸瞬时切换 + WAAPI FLIP 真实尺寸比 transform 缩放，440ms、
+    // cubic-bezier(.32,1.10,.36,1) 轻微过冲；展开内容形变期淡出交接、
+    // 标题独立层全程可见随岛移动；水平中心锚定，dx 钳 ±60、dy 钳 ±90
+    // 防快滑起点飞出屏幕；材质全程恒定，动画期不开关模糊。
+    // 接近顶部贴合：scrollY < 展开/药丸留白差 时，留白与岛同曲线同步
+    // 收缩/展开，内容平滑上拉/下移贴合岛底，不留空白；中途/贴底
+    // 留白不动，岛纯覆盖层，页面锚点纹丝不动。
+    // 形变全程标题层：独立固定元素，不在岛内、不参与 FLIP 拉伸，
+    // 从旧标题位置平滑移动到新标题位置（同曲线同长），任何一帧
+    // 岛上都有“专升本700词”，不出现无字空壳（泰英定）。
+    function islandTitleLayer() {
+      let el = document.getElementById("island-title-layer");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "island-title-layer";
+        el.textContent = "专升本700词";
+        el.setAttribute("aria-hidden", "true");
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+    function islandTitleCenter(headerEl, mini, layerW) {
+      const hr = headerEl.getBoundingClientRect();
+      if (mini) return { x: hr.left + hr.width / 2, y: hr.top + hr.height / 2 };
+      const h1 = headerEl.querySelector("h1");
+      const r = h1 ? h1.getBoundingClientRect() : hr;
+      return { x: r.left + layerW / 2, y: r.top + r.height / 2 };
+    }
+    function islandSetMini(headerEl, mini) {
+      if (headerEl.classList.contains("island-mini") === mini) return;
+      const wasMini = headerEl.classList.contains("island-mini");
+      const firstRect = headerEl.getBoundingClientRect();
+      const layer = islandTitleLayer();
+      layer.classList.add("show");
+      const layerW = layer.offsetWidth;
+      const titleFrom = islandTitleCenter(headerEl, wasMini, layerW);
+      if (islandAnim) { islandAnim.cancel(); islandAnim = null; }
+      if (islandTitleAnim) { islandTitleAnim.cancel(); islandTitleAnim = null; }
+      headerEl.classList.remove("island-prep");
+      headerEl.classList.toggle("island-mini", mini);
+      const y = window.scrollY;
+      const delta = Math.max(0, islandExpandedSpace - islandMiniSpace());
+      if (mini) {
+        if (y < delta) islandSetSpace(Math.min(islandSpace, islandMiniSpace() + y)); // 只收缩不回涨：已贴合过的不再推页面
+      } else if (y < 10) {
+        islandSetSpace(islandExpandedSpace);
+      }
+      const lastRect = headerEl.getBoundingClientRect();
+      const titleTo = islandTitleCenter(headerEl, mini, layerW);
+      const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+      const dx = clamp((firstRect.left + firstRect.width / 2) - (lastRect.left + lastRect.width / 2), 60);
+      const dy = clamp(firstRect.top - lastRect.top, 90);
+      const sx = lastRect.width ? firstRect.width / lastRect.width : 1;
+      const sy = lastRect.height ? firstRect.height / lastRect.height : 1;
+      const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced || !headerEl.animate ||
+          (Math.abs(sx - 1) <= .01 && Math.abs(sy - 1) <= .01 && Math.abs(dx) <= 1 && Math.abs(dy) <= 1)) {
+        headerEl.classList.remove("island-morphing");
+        headerEl.classList.remove("island-content-hide");
+        layer.classList.remove("show");
+        if (!mini) requestAnimationFrame(islandMeasure);
+        return;
+      }
+      const myToken = ++islandToken;
+      headerEl.classList.add("island-morphing");
+      headerEl.classList.add("island-content-hide");
+      if (!mini) {
+        // 展开：形变 440ms 的约 59%（260ms）时内容开始 0.16s 淡入，
+        // 落定即基本可见，消除“展开了顿一下才出文字”（泰英实测）
+        setTimeout(() => { if (myToken === islandToken) headerEl.classList.remove("island-content-hide"); }, 260);
+      }
+      const easing = "cubic-bezier(.32,1.10,.36,1)";
+      islandAnim = headerEl.animate([
+        { transform: `translate(calc(-50% + ${dx.toFixed(1)}px), ${dy.toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` },
+        { transform: "translate(-50%, 0px) scale(1, 1)" }
+      ], { duration: 440, easing });
+      // 标题层同曲线移动：收起时从展开标题处滑到药丸正中，展开时反之；
+      // 全程 opacity 1，只动 transform，不拉糊、不消失。
+      islandTitleAnim = layer.animate([
+        { transform: `translate(${titleFrom.x.toFixed(1)}px, ${titleFrom.y.toFixed(1)}px) translate(-50%, -50%)`, opacity: 1 },
+        { transform: `translate(${titleTo.x.toFixed(1)}px, ${titleTo.y.toFixed(1)}px) translate(-50%, -50%)`, opacity: 1 }
+      ], { duration: 440, easing, fill: "forwards" });
+      const done = () => {
+        if (myToken !== islandToken) return;
+        islandAnim = null;
+        headerEl.classList.remove("island-morphing");
+        headerEl.classList.remove("island-content-hide");
+        // 落定后真实标题已淡入（药丸 ::before / 展开长标题），标题层
+        // 短淡出交接，避免与真实标题重影；淡出期间标题仍在，不空壳。
+        const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" });
+        fade.onfinish = () => { if (myToken === islandToken) { layer.classList.remove("show"); fade.cancel(); if (islandTitleAnim) { islandTitleAnim.cancel(); islandTitleAnim = null; } } };
+        if (!mini) islandMeasure();
+      };
+      islandAnim.onfinish = done;
+      islandAnim.oncancel = done;
+    }
+    function islandAutoApply(headerEl, currentY) {
+      if (currentY < 10) {
+        islandSetMini(headerEl, false);
+        headerEl.classList.remove("island-prep");
+      } else if (currentY > 36) {
+        islandSetMini(headerEl, true);
+      } else if (currentY > 12 && !headerEl.classList.contains("island-mini")) {
+        headerEl.classList.add("island-prep");
+      } else if (currentY <= 12) {
+        headerEl.classList.remove("island-prep");
+      }
+    }
+    // 手动收起：纯覆盖层，内容区留白恒定不变，页面内容纹丝不动（泰英定）
+    function islandManualClose(headerEl) {
+      if (headerEl.classList.contains("island-mini")) return;
+      islandMode = "manual-closed";
+      islandManualBaseY = window.scrollY;
+      islandSetMini(headerEl, true);
+    }
+    function islandMobile() { return islandMq.matches; }
+    function islandMiniSpace() { return 72; }
+    function islandMeasure() {
+      const headerEl = document.getElementById("main-header");
+      // 形变期不量测（小说版边距缓存同理：滚动/形变中强制布局是顿挫来源）
+      if (!headerEl || !islandMobile() || headerEl.classList.contains("island-mini") || headerEl.classList.contains("island-morphing")) return;
+      islandExpandedSpace = headerEl.offsetHeight + 22;
+      // 接近顶部展开态留白跟随实测高贴合；中途展开是覆盖层，留白不动
+      if (!headerCollapsed && window.scrollY < 10) islandSetSpace(islandExpandedSpace);
+    }
+    function islandInit() {
+      const headerEl = document.getElementById("main-header");
+      if (!headerEl) return;
+      // 给要折叠的区块打标记（徽章行、工具行、进度行、分类导航），不改 DOM 结构，APK 注入锚点不变
+      const titleBlock = headerEl.querySelector("h1")?.parentElement;
+      if (titleBlock?.firstElementChild) titleBlock.firstElementChild.classList.add("island-fold");
+      const toolsRow = document.getElementById("btn-accent-us")?.closest("div.flex-wrap");
+      if (toolsRow) toolsRow.classList.add("island-fold");
+      const statsRow = document.getElementById("stat-days")?.closest("div.border-t");
+      if (statsRow) statsRow.classList.add("island-fold");
+      const nav = headerEl.querySelector("nav");
+      if (nav) nav.classList.add("island-fold");
+      // 点药丸展开（进 manual-open，基准记当前 scrollTop，展开动画自身不触发滚动位移判定）；
+      // 展开态点岛的非按钮区域（标题/空白）手动收起；点按钮不误触、正常执行。
+      headerEl.addEventListener("click", (e) => {
+        if (!islandMobile()) return;
+        if (e.target.closest("button, a, input, select, textarea, label")) return;
+        if (headerEl.classList.contains("island-mini")) {
+          if (headerCollapsed) setHeaderCollapsed(false);
+          else islandSetMini(headerEl, false);
+          islandMode = window.scrollY < 10 ? "auto" : "manual-open";
+          islandManualBaseY = window.scrollY;
+        } else {
+          islandManualClose(headerEl);
+        }
+      });
+      // 点页面空白处收起：岛外、非交互元素、非弹窗内才收
+      document.addEventListener("click", (e) => {
+        if (!islandMobile() || headerEl.classList.contains("island-mini")) return;
+        if (headerEl.contains(e.target)) return;
+        if (e.target.closest("button, a, input, select, textarea, label, #backup-modal, #word-popup-modal")) return;
+        islandManualClose(headerEl);
+      });
+      islandMeasure();
+      // 字体/Tailwind 后到、APK 注入按钮后高度会变，展开态下重新量留白
+      setTimeout(islandMeasure, 350);
+      setTimeout(islandMeasure, 1200);
+      if (window.ResizeObserver) new ResizeObserver(() => islandMeasure()).observe(headerEl);
+    }
+    // 检查版帧率牌：rAF 实测，约每 0.5 秒刷新；默认关，开关记独立 key，不进学习存档
+    let islandFpsOn = false, islandFpsRaf = 0, islandFpsFrames = 0, islandFpsLast = 0;
+    function islandFpsBadge() {
+      let b = document.getElementById("island-fps-badge");
+      if (!b) { b = document.createElement("div"); b.id = "island-fps-badge"; b.textContent = "-- FPS"; document.body.appendChild(b); }
+      return b;
+    }
+    function islandFpsTick(t) {
+      if (!islandFpsOn) return;
+      islandFpsFrames++;
+      if (!islandFpsLast) islandFpsLast = t;
+      if (t - islandFpsLast >= 500) {
+        const fps = Math.round(islandFpsFrames * 1000 / (t - islandFpsLast));
+        islandFpsBadge().textContent = fps + " FPS";
+        islandFpsFrames = 0; islandFpsLast = t;
+      }
+      islandFpsRaf = requestAnimationFrame(islandFpsTick);
+    }
+    function setIslandFps(on) {
+      islandFpsOn = !!on && islandMobile();
+      const btn = document.getElementById("btn-island-fps");
+      if (btn) btn.classList.toggle("fps-on", islandFpsOn);
+      islandFpsBadge().classList.toggle("show", islandFpsOn);
+      cancelAnimationFrame(islandFpsRaf);
+      if (islandFpsOn) { islandFpsFrames = 0; islandFpsLast = 0; islandFpsBadge().textContent = "-- FPS"; islandFpsRaf = requestAnimationFrame(islandFpsTick); }
+      try { localStorage.setItem("zsb700_island_fps", islandFpsOn ? "1" : "0"); } catch (e) {}
+    }
+    function toggleIslandFps() { setIslandFps(!islandFpsOn); }
+    document.addEventListener("DOMContentLoaded", () => {
+      islandInit();
+      try { if (localStorage.getItem("zsb700_island_fps") === "1") setIslandFps(true); } catch (e) {}
+    });
+    islandMq.addEventListener?.("change", () => {
+      const headerEl = document.getElementById("main-header");
+      const fabEl = document.getElementById("expand-header-fab");
+      const mainEl = document.querySelector("main");
+      if (!headerEl) return;
+      if (islandMobile()) {
+        headerEl.classList.remove("header-hidden");
+        fabEl?.classList.add("hidden");
+        if (headerCollapsed) headerEl.classList.add("island-mini");
+        islandMeasure();
+        applyHeaderCollapsedLayout();
+      } else {
+        headerEl.classList.remove("island-mini", "island-prep", "island-morphing");
+        if (islandAnim) { islandAnim.cancel(); islandAnim = null; }
+        document.documentElement.style.removeProperty("--island-space");
+        if (mainEl) mainEl.style.marginTop = "0px";
+        if (headerCollapsed) { headerEl.classList.add("header-hidden"); fabEl?.classList.remove("hidden"); }
+        applyHeaderCollapsedLayout();
+      }
+    });
     function setHeaderCollapsed(collapsed) {
       headerCollapsed = collapsed;
       const headerEl = document.getElementById("main-header");
@@ -2639,7 +3100,19 @@
         const mainEl = document.querySelector("main");
         if (mainEl) mainEl.classList.remove("header-no-anim");
       }
-      if (collapsed) {
+      if (islandMobile()) {
+        // 手机端：收起=收成药丸（不再整条藏起+展开菜单按钮），展开=恢复整岛，
+        // 形变走 islandSetMini 的 FLIP；跳转收起落点在顶部，留白直接收到药丸高贴合
+        headerEl.classList.remove("header-hidden");
+        fabEl.classList.add("hidden");
+        if (collapsed) {
+          islandSetMini(headerEl, true);
+          islandSetSpace(islandMiniSpace());
+          islandMode = "manual-closed"; islandManualBaseY = window.scrollY;
+        } else {
+          islandSetMini(headerEl, false);
+        }
+      } else if (collapsed) {
         headerEl.classList.add("header-hidden");
         fabEl.classList.remove("hidden");
       } else {
@@ -2650,6 +3123,7 @@
     }
     // 顶栏收起时窗口大小变了（顶栏换行高度变了），重新贴顶
     window.addEventListener("resize", () => {
+      if (islandMobile()) islandMeasure();
       if (headerCollapsed) applyHeaderCollapsedLayout();
     });
 
@@ -3713,26 +4187,30 @@
     // =========================================================================
     // 10. 标签页导航与全局仪表盘刷新
     // =========================================================================
-    // v1.40：深色模式——默认跟随系统（prefers-color-scheme），手动切换记在本地 zsb700_theme（dark/light），不进学习进度存档
+    // 检查版：深色三档循环——跟随系统（默认，实时监听系统变化）→ 浅色
+    // → 深色 → 跟随系统。档位记 zsb700_theme_mode，不进学习进度存档；
+    // 旧 zsb700_theme 手动值已在 head 脚本迁移回跟随系统。
+    function themeMode() {
+      let mode = null;
+      try { mode = localStorage.getItem("zsb700_theme_mode"); } catch (e) {}
+      return (mode === "light" || mode === "dark") ? mode : "auto";
+    }
     function applyTheme() {
-      let saved = null;
-      try { saved = localStorage.getItem("zsb700_theme"); } catch (e) {}
-      const dark = saved ? saved === "dark" : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      const mode = themeMode();
+      const dark = mode === "dark" || (mode === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.classList.toggle("dark", dark);
       const btn = document.getElementById("btn-theme-toggle");
-      if (btn) btn.textContent = dark ? "☀️ 浅色" : "🌙 深色";
+      if (btn) btn.textContent = mode === "auto" ? "🌗 跟随系统" : (mode === "light" ? "☀️ 浅色" : "🌙 深色");
     }
     function toggleTheme() {
-      const isDark = document.documentElement.classList.contains("dark");
-      try { localStorage.setItem("zsb700_theme", isDark ? "light" : "dark"); } catch (e) {}
+      const next = { auto: "light", light: "dark", dark: "auto" }[themeMode()];
+      try { localStorage.setItem("zsb700_theme_mode", next); localStorage.removeItem("zsb700_theme"); } catch (e) {}
       applyTheme();
     }
-    // 系统深色偏好变了、且用户没手动选过，就跟着变
+    // 跟随系统档：系统深色偏好变了立刻跟着变；手动档不受系统影响
     if (window.matchMedia) {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-        let saved = null;
-        try { saved = localStorage.getItem("zsb700_theme"); } catch (e) {}
-        if (!saved) applyTheme();
+        if (themeMode() === "auto") applyTheme();
       });
     }
 
