@@ -39,7 +39,7 @@
 
 ## 安卓 APK 下载安装
 
-App 是原生 WebView 壳 + 离线内置网页（当前内置 v1.58 网页），源码在 `android/`。v1.60 起是全屏沉浸模式：没有单独的原生顶栏，打开先是启动页（日历图标 + 专升本700词 + 加载转圈），网页加载完淡入，不白屏。
+App 是原生 WebView 壳 + 离线内置网页（当前内置 v1.58 网页），源码在 `android/`。v1.61（当前版）是全屏沉浸模式：没有单独的原生顶栏，打开先是启动页（日历图标 + 专升本700词 + 加载转圈），首屏画出来就淡入，不白屏；顶栏贴到屏幕最顶，没有白条，滑动不重影。
 
 **下载：** 去 [Releases 页](https://github.com/erling060512-sudo/700/releases)下载 `ZSB700.apk`，或点直链 [releases/latest/download/ZSB700.apk](https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk) 直接下。v1.60 起在本地编译、直接发 Releases，不走 GitHub Actions 编译。
 

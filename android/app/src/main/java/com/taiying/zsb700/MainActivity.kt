@@ -45,11 +45,16 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 专升本700词 · 安卓壳（v1.60 起步）。
+ * 专升本700词 · 安卓壳（v1.61）。
  *
  * 全屏沉浸：没有原生顶栏，WebView 从屏幕最顶铺到最底（edge-to-edge，
  * 状态栏/导航栏透明，不留黑边）；启动页盖在上面（日历图标 + 应用名 + 加载转圈），
- * 网页加载完再淡入，不白屏。启动页底色跟随系统深色/浅色，跟网页底色对得上。
+ * 首屏画出来就淡入，不白屏。启动页底色跟随系统深色/浅色，跟网页底色对得上。
+ * v1.61 教训：CSS 里的 px 是 dp（密度无关），物理像素不能直接当 CSS px 用——
+ * v1.60 就是这么把顶栏顶出一条 420 物理像素的白带、把“展开菜单”按钮顶到屏幕
+ * 中间的；状态栏/导航栏高度先除以 density 再注入。顶栏的内边距也不能加在
+ * #main-header 自己身上（它自己的底色是白色，内边距那块会露白），要加在里面
+ * 那个蓝色渐变的第一层 div 上，蓝底从屏幕最顶一直铺下来。
  *
  * 检查更新 / 更新日志 / 关于：不在原生栏里，运行时注入到网页自己的顶栏里
  * （跟“备份/导入”按钮一个样式），网页顶栏收起来它们就跟着收起来；
@@ -176,6 +181,11 @@ class MainActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_main)
         webView = findViewById(R.id.webview)
+        // v1.61：启动页淡出到首屏画出来之间，有一瞬露出的是 WebView 自身的底色，
+        // 默认是白色；先把它设成跟网页底色一样的颜色，过渡不闪白。
+        webView.setBackgroundColor(
+            resources.getColor(R.color.page_background, theme)
+        )
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -217,11 +227,25 @@ class MainActivity : AppCompatActivity() {
                 return null
             }
 
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                super.onPageCommitVisible(view, url)
+                // v1.61：启动页不等 onPageFinished——页面 813 张卡全量渲染 + 发音预加载
+                // 会拖住 load 事件好几秒（发音预加载的音频是 load 事件要等的子资源，
+                // 在国内慢网下尤其久），启动页就一直盖着，人只能干等。首屏画出来
+                // 就淡入、把顶栏按钮也装上，预加载在后面继续跑，不挡人看页面。
+                // onPageFinished 还是会再跑一次当兜底（注入本身是幂等的）。
+                if (url != null && url.startsWith("file://")) {
+                    view?.evaluateJavascript(bridgeJs, null)
+                    headerInjectAttempts = 0
+                    injectAppUi()
+                    hideSplash()
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 if (url != null && url.startsWith("file://")) {
                     view?.evaluateJavascript(bridgeJs, null)
-                    headerInjectAttempts = 0
                     injectAppUi()
                     hideSplash()
                     if (pendingRestore) {
@@ -278,8 +302,9 @@ class MainActivity : AppCompatActivity() {
         })
 
         loadWeb()
-        // 兜底：万一页面加载回调一直不来，5 秒后也把启动页收掉，别把用户关在启动页外面。
-        webView.postDelayed({ hideSplash() }, 5000)
+        // 兜底：万一首屏回调一直不来，3 秒后也把启动页收掉，别把用户关在启动页外面。
+        // v1.61 从 5 秒改成 3 秒：正常情况首屏回调早就收了启动页，这里只是防卡死。
+        webView.postDelayed({ hideSplash() }, 3000)
     }
 
     // ---------- 网页加载 ----------
@@ -325,6 +350,19 @@ class MainActivity : AppCompatActivity() {
         return if (id > 0) resources.getDimensionPixelSize(id) else 0
     }
 
+    // v1.61：上面两个量出来的是物理像素，CSS 里的 px 却是 dp（密度无关）——
+    // 物理像素直接当 CSS px 用，在这台 vivo（约 2.75 倍密度）上会被放大近 3 倍。
+    // v1.60 的白条就是这么来的：状态栏约 150 物理像素被当成 150 CSS px 注入，
+    // 渲染出来约 420 物理像素。先除以 density 再注入，下面兜底菜单的原生边距
+    // 用的才是物理像素，那边不改。
+    private fun statusBarHeightDp(): Int {
+        return (statusBarHeight() / resources.displayMetrics.density).toInt()
+    }
+
+    private fun navigationBarHeightDp(): Int {
+        return (navigationBarHeight() / resources.displayMetrics.density).toInt()
+    }
+
     // 启动页：网页加载完淡出；5 秒兜底在 onCreate 里，回调不来也不会卡住。
     private fun hideSplash() {
         if (splashHidden) return
@@ -339,19 +377,24 @@ class MainActivity : AppCompatActivity() {
     // 按这个留内边距（不留黑边，内容只是不被系统栏盖住）；②在“备份/导入”按钮旁边
     // 加三个同款按钮（检查更新 / 更新日志 / 关于），它们长在 #main-header 的 DOM 里，
     // 顶栏收起来就跟着收起来。返回 true 表示三个按钮已装好。
+    // v1.61 两处修正：①高度用 dp（上面两个 *Dp()），不用物理像素；②内边距不加在
+    // #main-header 自己身上——它自己的底色是白色（bg-white），内边距那块会露白，
+    // 就是录屏里那条白带；改加到它里面第一层 div（蓝色渐变那层）上，蓝底从屏幕
+    // 最顶一直铺下来，内容刚好落在状态栏下面。悬浮按钮和底部内边距也一起改成 dp，
+    // 不然“展开菜单”按钮会被顶到屏幕中间、悬浮条浮得老高。
     private val appUiJs: String
         get() = """
             (function(){
               try {
-                var navPx = ${navigationBarHeight()};
+                var navDp = ${navigationBarHeightDp()};
                 var root = document.documentElement;
-                root.style.setProperty('--zsb700-statusbar', '${statusBarHeight()}px');
-                root.style.setProperty('--zsb700-navbar', navPx + 'px');
+                root.style.setProperty('--zsb700-statusbar', '${statusBarHeightDp()}px');
+                root.style.setProperty('--zsb700-navbar', navDp + 'px');
                 var st = document.getElementById('zsb700-app-style');
                 if (!st) {
                   st = document.createElement('style');
                   st.id = 'zsb700-app-style';
-                  st.textContent = '#main-header{padding-top:var(--zsb700-statusbar,0px)}'
+                  st.textContent = '#main-header>div:first-child{padding-top:var(--zsb700-statusbar,0px)}'
                     + '#expand-header-fab{top:calc(0.75rem + var(--zsb700-statusbar,0px)) !important}'
                     + '#toast-box{top:calc(1rem + var(--zsb700-statusbar,0px))}'
                     + 'main{padding-bottom:calc(1.75rem + var(--zsb700-navbar,0px)) !important}';
@@ -359,7 +402,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 ['quiz-next-bottom-bar','bank-confirm-pill','batch-floating-bar'].forEach(function(id){
                   var el = document.getElementById(id);
-                  if (el) el.style.bottom = 'calc(1rem + ' + navPx + 'px)';
+                  if (el) el.style.bottom = 'calc(1rem + ' + navDp + 'px)';
                 });
                 if (window.__zsb700HeaderInstalled) return true;
                 var anchor = document.querySelector('button[onclick="openBackupModal()"]');
@@ -457,7 +500,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(getString(R.string.about))
             .setMessage(msg)
             .setPositiveButton("好的", null)
-            .show()
+            .let { showDialogSafely(it) }
     }
 
 
@@ -513,10 +556,14 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- 更新：查新版（直链 version.json） ----------
 
-    private fun fetchText(urlStr: String): String? {
+    private fun fetchText(
+        urlStr: String,
+        connectTimeoutMs: Int = 8000,
+        readTimeoutMs: Int = 15000
+    ): String? {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8000
-            readTimeout = 15000
+            connectTimeout = connectTimeoutMs
+            readTimeout = readTimeoutMs
             instanceFollowRedirects = true
             setRequestProperty("User-Agent", "ZSB700-Android/${BuildConfig.VERSION_NAME}")
             requestMethod = "GET"
@@ -575,11 +622,17 @@ class MainActivity : AppCompatActivity() {
                 val webNewer = compareVersion(webVersion, currentWebVersion()) > 0
                 val apkNewer = apkCode > BuildConfig.VERSION_CODE
                 if (!webNewer && !apkNewer) {
-                    AlertDialog.Builder(this)
-                        .setTitle("已是最新版")
-                        .setMessage("网页内容：v${currentWebVersion()}\nAPK：v${BuildConfig.VERSION_NAME}")
-                        .setPositiveButton("好的", null)
-                        .show()
+                    // v1.61：弹窗走 showDialogSafely——后台取完版本才弹窗，用户可能已经
+                    // 退出了，直接 show() 会闪退（跟更新日志一个毛病）；弹不出就 Toast 告诉一声。
+                    if (!showDialogSafely(
+                            AlertDialog.Builder(this)
+                                .setTitle("已是最新版")
+                                .setMessage("网页内容：v${currentWebVersion()}\nAPK：v${BuildConfig.VERSION_NAME}")
+                                .setPositiveButton("好的", null)
+                        )
+                    ) {
+                        toast("已是最新版")
+                    }
                     return@runOnUiThread
                 }
                 val msg = StringBuilder()
@@ -612,7 +665,10 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-                builder.setNegativeButton("以后再说", null).show()
+                builder.setNegativeButton("以后再说", null)
+                if (!showDialogSafely(builder)) {
+                    toast("发现新版，请稍后在 App 内更新")
+                }
             }
         }.start()
     }
@@ -790,7 +846,12 @@ class MainActivity : AppCompatActivity() {
             // 同上：error 是可变的 var，闭包里判空后不能 smart cast，先拷到不可变量里。
             val downloadError = error
             runOnUiThread {
-                dialog.dismiss()
+                // v1.61：下载完用户可能已经关了弹窗、退出了 App，dismiss 也包一层，
+                // 别在这一步闪退。
+                try {
+                    dialog.dismiss()
+                } catch (_: Exception) {
+                }
                 if (downloadError != null) {
                     downloaded?.delete()
                     toast(downloadError)
@@ -824,13 +885,43 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------- 更新日志：拉 raw CHANGELOG.md，离线显示内置那份 ----------
-
+    //
+    // v1.61 重写，修“点更新日志闪退”：以前是后台拉完日志才弹窗，raw.githubusercontent
+    // 在国内常要等好几秒甚至 8 秒以上，用户等半天切走后、弹窗正好撞上 Activity 已退出，
+    // show() 抛 BadTokenException 直接闪退。现在点一下立刻弹窗（这时 Activity 一定
+    // 还活着），先显示“正在加载…”，拉完再把文字填进去；拉失败就显示内置那份。
+    // 另外两点：①拉日志的超时改短（5 秒连不上、8 秒读不完就走内置，不干等）；
+    // ②对话框里的长文本只显示最近 3 万字（最新版本在最上面，都在里面），68KB 全文
+    // 塞进一个弹窗又重又卡，旧记录本来也很少翻；③不做成可选中的文本了（以前
+    // setTextIsSelectable(true) 让弹窗里的 TextView 多一套选择/光标逻辑，没必要）。
     private fun showChangelog() {
-        toast("正在加载更新日志…")
+        val textView = TextView(this).apply {
+            textSize = 13f
+            typeface = Typeface.MONOSPACE
+            setPadding(32, 16, 32, 16)
+        }
+        textView.text = "正在加载更新日志…"
+        val scroll = ScrollView(this).apply { addView(textView) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("更新日志")
+            .setView(scroll)
+            .setPositiveButton("关闭", null)
+            .create()
+        if (!canShowDialog()) return
+        try {
+            dialog.show()
+        } catch (_: Exception) {
+            toast("更新日志打开失败")
+            return
+        }
         Thread {
             var online = false
             var text = try {
-                fetchText(CHANGELOG_URL)?.also { online = true }
+                fetchText(
+                    CHANGELOG_URL,
+                    connectTimeoutMs = 5000,
+                    readTimeoutMs = 8000
+                )?.also { online = true }
             } catch (_: Exception) {
                 null
             }
@@ -841,26 +932,44 @@ class MainActivity : AppCompatActivity() {
                     "更新日志加载失败，请联网后再试。"
                 }
             }
+            val body: String = text ?: "更新日志加载失败，请联网后再试。"
+            val shown = body.take(30000) +
+                if (body.length > 30000) "\n\n（只显示最近的记录，完整日志见项目 CHANGELOG.md）" else ""
             val showOffline = !online
             runOnUiThread {
-                val textView = TextView(this).apply {
-                    setText(text)
-                    typeface = Typeface.MONOSPACE
-                    textSize = 13f
-                    setTextIsSelectable(true)
-                    setPadding(32, 16, 32, 16)
+                // 用户可能已经关了弹窗、甚至退出了 App，填文字前再确认一次。
+                if (!canShowDialog() || !dialog.isShowing) return@runOnUiThread
+                try {
+                    textView.text = shown
+                    dialog.setTitle(if (showOffline) "更新日志（内置版，离线）" else "更新日志")
+                } catch (_: Exception) {
                 }
-                val scroll = ScrollView(this).apply { addView(textView) }
-                AlertDialog.Builder(this)
-                    .setTitle(if (showOffline) "更新日志（内置版，离线）" else "更新日志")
-                    .setView(scroll)
-                    .setPositiveButton("关闭", null)
-                    .show()
             }
         }.start()
     }
 
+    // v1.61：Toast 和弹窗只能在主线程碰。JS 桥接（ZSB700App / ZSB700Bridge）
+    // 跑在 WebView 的后台线程上，虽然调用处都包了 runOnUiThread，但只要有一处
+    // 漏包、Toast 就会在后台线程上抛“Can't create handler inside thread that
+    // has not called Looper.prepare()”直接闪退；所以 toast() 自己先保证切回主线程，
+    // 不管谁调都安全。
     private fun toast(msg: String) {
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+    }
+
+    // v1.61：弹窗前先确认 Activity 还活着。后台取完数据再弹窗时（比如更新日志
+    // 在线拉 CHANGELOG.md，国内网络慢要等好几秒），用户可能已经按返回退出了，
+    // 这时再 show() 会抛 BadTokenException 直接闪退——“更新日志闪退”就是这么来的。
+    // 所有弹窗都走 showDialogSafely，弹不出就回 false，调用处改用 Toast 告诉用户。
+    private fun canShowDialog(): Boolean = !isFinishing && !isDestroyed
+
+    private fun showDialogSafely(builder: AlertDialog.Builder): Boolean {
+        if (!canShowDialog()) return false
+        return try {
+            builder.show()
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 }

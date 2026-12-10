@@ -33,11 +33,11 @@ Gradle 8.7 + JDK 17 + AGP 8.5.2，minSdk 24（Android 7.0）、targetSdk 34。
 
 ## 发版（APK 新版）
 
-1. `app/build.gradle` 里 `versionCode +1`、`versionName` 改成新版本号（如 `1.60`）。
+1. `app/build.gradle` 里 `versionCode +1`、`versionName` 改成新版本号（如 `1.61`）。
 2. 仓库根目录 `version.json` 同步改 `apkVersionCode` / `apkVersionName`（`apkFileName` 永远是 `ZSB700.apk`，不要改名，直链靠它）。
 3. `CHANGELOG.md` 按格式加一条，署名按规矩来。
 4. 本地编出 APK（见上面“本地构建”），在 Releases 页新建 Release
-   （tag `apk-v1.60`、标题“专升本700词 安卓 APK v1.60”），把编好的 `ZSB700.apk`
+   （tag `apk-v1.61`、标题“专升本700词 安卓 APK v1.61”），把编好的 `ZSB700.apk`
    传上去。直链是
    `https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk`。
    注意：`index.html`、`tailwind.js` 太大，GitHub connector 的单次调用传不上去，
