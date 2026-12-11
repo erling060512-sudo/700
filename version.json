@@ -4,7 +4,7 @@
   "apkVersionCode": 20,
   "apkVersionName": "1.87",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.87：慢速滑动顶栏不收起修好（滚动收起/展开改按累计滑动距离触发，不看速度；点了收起锁定收起、只有点展开才展开）；更新日志滑动区下角改圆润（壳侧，装新 APK 才生效）。",
+  "releaseNotes": "v1.88：帧率牌修到紧挨着收起/展开胶囊（牌子改成胶囊的子元素锚定在胶囊身上，不再用 58px 硬编码 top）。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.87"
+  "webVersion": "1.88"
 }

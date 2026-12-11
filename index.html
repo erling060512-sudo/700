@@ -413,12 +413,24 @@
       .header-badges { row-gap: 4px; padding-right: 126px; }
       /* 进度条上下边距 10px→8px */
       #main-header > div:first-child > div:first-child > div:nth-child(2) { margin-top: 8px !important; padding-top: 8px !important; }
-      /* v1.85：帧率牌开着时，移到收起/展开胶囊正下方、挨着它一点点——
-         胶囊 top 12px + min-height 40px，下沿 52px（+安全区）；帧率牌顶
-         64px→58px，距胶囊下沿 6px，紧贴在胶囊正下方；right 仍是 12px，
-         与胶囊右对齐；同一条 env(safe-area-inset-top)，刘海区下两者相对
-         位置不变；展开态与收起态胶囊都在同一位置，帧率牌不用再分两种位置。 */
-      body.fps-on #fps-badge { top: calc(58px + env(safe-area-inset-top, 0px)) !important; }
+      /* v1.88：帧率牌锚定在收起/展开胶囊身上，不再用 top 算术——
+         v1.85 的 58px 是纸面算术，前提是胶囊顶 = 12px + 安全区、胶囊高
+         40px；但 App 里壳注入 #expand-header-fab{top:0.75rem !important}
+         （MainActivity.kt）把胶囊顶钉死在 12px、去掉了安全区那一项，
+         而牌子顶仍是 calc(58px + env(safe-area-inset-top))，两者不再共用
+         同一条基线，安全区只要不为 0，牌子就比胶囊下沿多出一个安全区的
+         距离，飘在胶囊下方几十 px 处，看着就是“没有挨着顶栏”；浏览器
+         里没有壳注入，两边共用同一条 env()，gap 正好 6px，所以 v1.85
+         在浏览器里“验证通过”，到 App 上就失效。58px 本身也是硬编码：
+         它假设胶囊高恒为 40px，但 40px 只在 Tailwind preflight 的
+         border-box 下才成立，CDN 没加载上时 content-box 下胶囊高是
+         58px，牌子顶 58px 正好压住胶囊下沿。修法：牌子改成胶囊的子元素
+         （见 fpsBadge()），这里用绝对定位锚定在胶囊身上——top 永远是
+         胶囊下沿 + 6px、right 与胶囊右对齐；壳的 !important、安全区、
+         border-box 与否、字体缩放都影响不到它；展开态与收起态胶囊是
+         同一个元素同一位置，牌子自然也在同一位置。v1.85 那条带
+         !important 的 top 规则必须删掉，不然它会压过这条锚定规则。 */
+      #expand-header-fab #fps-badge { position: absolute; top: calc(100% + 6px); right: 0; }
 
       /* 深色玻璃：颜色适配，深字换浅字 */
       html.dark #main-header {
@@ -2915,7 +2927,9 @@
     let fpsOn = false, fpsRaf = 0, fpsFrames = 0, fpsLast = 0;
     function fpsBadge() {
       let b = document.getElementById("fps-badge");
-      if (!b) { b = document.createElement("div"); b.id = "fps-badge"; b.textContent = "-- FPS"; document.body.appendChild(b); }
+      // v1.88：帧率牌挂进收起/展开胶囊里（位置见 CSS 锚定规则），永远
+      // 跟着胶囊走——胶囊下沿 + 6px、右对齐；找不到胶囊时才回退到 body。
+      if (!b) { b = document.createElement("div"); b.id = "fps-badge"; b.textContent = "-- FPS"; const fab = document.getElementById("expand-header-fab"); if (fab) fab.appendChild(b); else document.body.appendChild(b); }
       return b;
     }
     function fpsTick(t) {
@@ -3027,7 +3041,8 @@
       const headerEl = document.getElementById("main-header");
       const hidden = headerEl ? headerEl.classList.contains("header-hidden") : headerCollapsed;
       // v1.83：收起/展开是同一个胶囊（#expand-header-fab 常驻右上角），文案只换
-      // 这一处；FPS 牌避让改走 body.fps-on 的 CSS 规则（胶囊常驻后展开态也得让）。
+      // 这一处；v1.88：FPS 牌已挂进胶囊里锚定在胶囊身上，不再靠 body.fps-on
+      // 的 top 规则避让（那条规则已删，见 CSS）。
       document.querySelectorAll(".fab-label").forEach((el) => { el.textContent = hidden ? "展开菜单" : "收起顶栏"; });
       document.querySelectorAll(".fab-arrow").forEach((el) => { el.textContent = hidden ? "▼" : "▲"; });
     }
