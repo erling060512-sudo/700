@@ -2,6 +2,7 @@ package com.taiying.zsb700
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.ContentValues
 import android.content.Intent
 import android.content.res.Configuration
@@ -19,6 +20,8 @@ import android.text.style.StyleSpan
 import android.view.Gravity
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -83,8 +86,11 @@ import java.net.URL
  * 应用内更新（全部走静态文件直链，不走 GitHub API，不怕限流）：
  *  - 查新版：GET version.json（Pages → raw → jsDelivr 三选一）。
  *  - 网页内容更新：拉 raw index.html，校验通过后存到 App 内部存储，下次打开就是新版，不用重装 APK。
- *  - APK 包体更新：Releases 直链 https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk，
- *    应用内下载后调起系统安装（Android 8+ 走“允许安装未知应用”授权）。
+ *  - APK 包体更新：Releases 直链 https://github.com/erling060512-sudo/700/releases/download/apk-v<版本>/ZSB700.apk
+ *    （version.json 里写具体 tag 的直链，不再走 latest/download 多跳一次重定向），
+ *    系统 DownloadManager 下载（切后台、锁屏、来电话照样下；主链 GitHub 直链 +
+ *    备用 gh-proxy.com 镜像，3 秒探测选快的那条、15 秒无新字节自动切换），
+ *    下载完成回 App 后自动调起系统安装（Android 8+ 走“允许安装未知应用”授权）。
  *  - 更新日志：拉 raw CHANGELOG.md，离线时显示内置的 assets/CHANGELOG.md。
  *
  * 学习进度存在 WebView 的 localStorage 里，key 与浏览器版相同（zsb700_progress_schema_v3），
@@ -106,6 +112,8 @@ class MainActivity : AppCompatActivity() {
         private const val PREFS = "zsb700_app"
         private const val PREF_WEB_VERSION = "web_version"
         private const val PREF_DISMISSED_UPDATE = "dismissed_update"
+        private const val PREF_APK_DOWNLOAD_ID = "apk_download_id"
+        private const val PREF_APK_DOWNLOAD_FILE = "apk_download_file"
         private const val REQ_INSTALL_UNKNOWN_SOURCES = 1001
     }
 
@@ -116,6 +124,8 @@ class MainActivity : AppCompatActivity() {
     private var backupProgress: String? = null
     private var backupTheme: String? = null
     private var cancelDownload = false
+    private var apkDownloadId: Long = -1L
+    private var apkDownloadPollHandler: Handler? = null
     private var splashHidden = false
     private var headerInjectAttempts = 0
     private var updateCheckRunning = false
@@ -1040,14 +1050,55 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- APK 包体更新：Releases 直链下载，调起安装 ----------
 
+    // ---------- APK 包体更新：系统 DownloadManager 下载，调起安装 ----------
+    // v1.73：下载慢根因——① GitHub Releases 的 CDN 在国内常被限速/不稳，
+    // 单线程 HttpURLConnection + 8KB 缓冲把问题放大；②旧下载跑在 App
+    // 自己的前台线程里，切后台/锁屏/系统回收时会断。
+    // 修法：改走系统 DownloadManager（系统服务，切后台、锁屏、来电话都
+    // 照样下；断点续传、多连接都由系统管），App 内弹窗进度 + 系统通知
+    // 双通道；下载完成回 App 后自动调起安装。
+    // 选源（国内国外都支持，不硬编码地区）：先对主链和镜像各做一次
+    // 3 秒连通性探测（HEAD，取响应最快的那条当首选），探测都失败就按
+    // 主链→镜像的顺序试；下载中 15 秒没有新字节就自动切另一条源；
+    // 主备都失败才报下载失败。主链是 GitHub 直链（国外快），备用是
+    // gh-proxy.com 镜像（国内快，2026-12-11 实测：完整 2.94MB 包与直
+    // 链字节一致；ghproxy.cn 同期只有 3.4KB/s、mirror.ghproxy.com 不通，
+    // 不用这两家）。
+
+    // 备用镜像：把 GitHub 直链整个拼在 gh-proxy.com 后面即可。
+    private fun apkMirrorUrl(primaryUrl: String): String? {
+        if (!primaryUrl.startsWith("https://github.com/")) return null
+        return "https://gh-proxy.com/$primaryUrl"
+    }
+
+    // 3 秒连通性探测：返回耗时毫秒，失败返回 -1。只测连通，不下载正文。
+    private fun probeUrlMs(urlStr: String): Long {
+        val start = System.currentTimeMillis()
+        return try {
+            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 3000
+                readTimeout = 3000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "ZSB700-Android/${BuildConfig.VERSION_NAME}")
+                requestMethod = "HEAD"
+            }
+            val code = conn.responseCode
+            conn.disconnect()
+            if (code in 200..399) System.currentTimeMillis() - start else -1L
+        } catch (_: Exception) {
+            -1L
+        }
+    }
+
     private fun startApkUpdate(version: JSONObject) {
         val apkName = version.optString("apkVersionName", "")
         val apkFile = version.optString("apkFileName", "ZSB700.apk")
-        val url = version.optString("apkDownloadUrl", "")
-        if (apkName.isEmpty() || url.isEmpty()) {
+        val primaryUrl = version.optString("apkDownloadUrl", "")
+        if (apkName.isEmpty() || primaryUrl.isEmpty()) {
             toast("更新信息不完整，请稍后再试")
             return
         }
+        val mirrorUrl = apkMirrorUrl(primaryUrl)
         val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             isIndeterminate = true
@@ -1057,9 +1108,240 @@ class MainActivity : AppCompatActivity() {
         val dialog = showGlassDialog(
             "正在下载 APK v$apkName",
             progressBar,
-            listOf(GlassButton("取消", false) { cancelDownload = true; it.dismiss() }),
+            listOf(GlassButton("取消", false) {
+                cancelDownload = true
+                cancelApkDownload()
+                it.dismiss()
+            }),
             cancelable = false
         )
+        // 选源探测放后台线程做，别卡主线程；探完再按顺序下。
+        Thread {
+            val candidates = mutableListOf<String>()
+            val primaryMs = probeUrlMs(primaryUrl)
+            val mirrorMs = if (mirrorUrl != null) probeUrlMs(mirrorUrl) else -1L
+            when {
+                primaryMs >= 0 && mirrorMs >= 0 -> {
+                    if (mirrorMs < primaryMs) {
+                        mirrorUrl?.let { candidates.add(it) }
+                        candidates.add(primaryUrl)
+                    } else {
+                        candidates.add(primaryUrl)
+                        mirrorUrl?.let { candidates.add(it) }
+                    }
+                }
+                primaryMs >= 0 -> {
+                    candidates.add(primaryUrl)
+                    mirrorUrl?.let { candidates.add(it) }
+                }
+                mirrorMs >= 0 -> {
+                    mirrorUrl?.let { candidates.add(it) }
+                    candidates.add(primaryUrl)
+                }
+                else -> {
+                    candidates.add(primaryUrl)
+                    mirrorUrl?.let { candidates.add(it) }
+                }
+            }
+            runOnUiThread {
+                if (cancelDownload) return@runOnUiThread
+                tryApkDownload(candidates, 0, apkName, apkFile, progressBar, dialog)
+            }
+        }.start()
+    }
+
+    // 取消系统下载：正在下的那条删掉，轮询也停掉。
+    private fun cancelApkDownload() {
+        try {
+            apkDownloadPollHandler?.removeCallbacksAndMessages(null)
+            if (apkDownloadId >= 0) {
+                (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).remove(apkDownloadId)
+                apkDownloadId = -1L
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    // 用系统 DownloadManager 下第 index 条源；失败/15 秒无新字节就切下一条。
+    private fun tryApkDownload(
+        urls: List<String>,
+        index: Int,
+        apkName: String,
+        apkFile: String,
+        progressBar: ProgressBar,
+        dialog: AlertDialog?
+    ) {
+        if (cancelDownload) return
+        if (index >= urls.size) {
+            runOnUiThread {
+                try { dialog?.dismiss() } catch (_: Exception) {}
+                toast("下载失败：主链与备用镜像都下载失败，请稍后再试")
+            }
+            return
+        }
+        val url = urls[index]
+        val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        if (dir == null) {
+            runOnUiThread { toast("拿不到下载目录") }
+            return
+        }
+        dir.mkdirs()
+        val file = File(dir, apkFile)
+        if (file.exists()) file.delete()
+        val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val downloadId = try {
+            val req = DownloadManager.Request(Uri.parse(url))
+                .setTitle("专升本700词 v$apkName")
+                .setDescription("正在下载安装包，完成后自动提示安装")
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                .setDestinationUri(Uri.fromFile(file))
+            dm.enqueue(req)
+        } catch (e: Exception) {
+            -1L
+        }
+        if (downloadId < 0) {
+            // 系统下载器不可用（个别机型阉割）：切下一条源；都没了就走旧的
+            // HttpURLConnection 直下当最后兜底（64KB 缓冲）。
+            if (index + 1 < urls.size) {
+                tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+            } else {
+                downloadApkLegacy(url, apkFile, progressBar, dialog)
+            }
+            return
+        }
+        apkDownloadId = downloadId
+        // 记下来：下载中途 App 被系统回收/用户切走，回来在 onResume 里
+        // 查这条下载的状态，完成了就自动调起安装，不用重新下。
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putLong(PREF_APK_DOWNLOAD_ID, downloadId)
+            .putString(PREF_APK_DOWNLOAD_FILE, file.absolutePath)
+            .apply()
+        val handler = Handler(Looper.getMainLooper())
+        apkDownloadPollHandler = handler
+        var lastBytes = -1L
+        var lastProgressAt = System.currentTimeMillis()
+        val poll = object : Runnable {
+            override fun run() {
+                if (cancelDownload) {
+                    clearPendingApkDownload()
+                    return
+                }
+                val cursor = try {
+                    dm.query(DownloadManager.Query().setFilterById(downloadId))
+                } catch (_: Exception) { null }
+                if (cursor == null) {
+                    tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                    return
+                }
+                cursor.use {
+                    if (!it.moveToFirst()) {
+                        tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                        return
+                    }
+                    val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val done = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    when (status) {
+                        DownloadManager.STATUS_SUCCESSFUL -> {
+                            apkDownloadId = -1L
+                            if (file.exists() && file.length() >= 1_000_000) {
+                                clearPendingApkDownload()
+                                try { dialog?.dismiss() } catch (_: Exception) {}
+                                installApk(file)
+                            } else {
+                                file.delete()
+                                tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                            }
+                        }
+                        DownloadManager.STATUS_FAILED -> {
+                            apkDownloadId = -1L
+                            file.delete()
+                            if (index + 1 < urls.size) {
+                                toast("当前源下载失败，正在切换备用源…")
+                                tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                            } else {
+                                try { dialog?.dismiss() } catch (_: Exception) {}
+                                toast("下载失败：主链与备用镜像都下载失败，请稍后再试")
+                            }
+                        }
+                        else -> {
+                            // 真实进度：系统通知 + 弹窗进度双通道，别让进度条卡住不动。
+                            if (total > 0) {
+                                val pct = (done * 100 / total).toInt()
+                                progressBar.isIndeterminate = false
+                                progressBar.progress = pct
+                            }
+                            if (done != lastBytes) {
+                                lastBytes = done
+                                lastProgressAt = System.currentTimeMillis()
+                            } else if (System.currentTimeMillis() - lastProgressAt > 15_000) {
+                                // 15 秒没有新字节：这条源太慢/卡住，切下一条。
+                                dm.remove(downloadId)
+                                apkDownloadId = -1L
+                                file.delete()
+                                if (index + 1 < urls.size) {
+                                    toast("下载太慢，正在切换备用源…")
+                                    tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                                } else {
+                                    try { dialog?.dismiss() } catch (_: Exception) {}
+                                    toast("下载失败：主链与备用镜像都下载失败，请稍后再试")
+                                }
+                                return
+                            }
+                            handler.postDelayed(this, 250)
+                        }
+                    }
+                }
+            }
+        }
+        handler.post(poll)
+    }
+
+    private fun clearPendingApkDownload() {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .remove(PREF_APK_DOWNLOAD_ID)
+            .remove(PREF_APK_DOWNLOAD_FILE)
+            .apply()
+    }
+
+    // 回 App 时查挂起的 APK 下载：系统下载器在后台下完了就自动调起安装，
+    // 切后台/锁屏/来电话都不中断、不用重新下。
+    override fun onResume() {
+        super.onResume()
+        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+        val id = prefs.getLong(PREF_APK_DOWNLOAD_ID, -1L)
+        val path = prefs.getString(PREF_APK_DOWNLOAD_FILE, null) ?: return
+        if (id < 0) return
+        val file = File(path)
+        try {
+            val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            dm.query(DownloadManager.Query().setFilterById(id)).use {
+                if (it.moveToFirst()) {
+                    val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    if (status == DownloadManager.STATUS_SUCCESSFUL &&
+                        file.exists() && file.length() >= 1_000_000
+                    ) {
+                        clearPendingApkDownload()
+                        installApk(file)
+                    } else if (status == DownloadManager.STATUS_FAILED) {
+                        clearPendingApkDownload()
+                    }
+                } else {
+                    clearPendingApkDownload()
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    // 最后兜底：系统下载器不可用时，用旧的 HttpURLConnection 直下（64KB 缓冲）。
+    private fun downloadApkLegacy(
+        url: String,
+        apkFile: String,
+        progressBar: ProgressBar,
+        dialog: AlertDialog?
+    ) {
         Thread {
             var file: File? = null
             var error: String? = null
@@ -1082,12 +1364,9 @@ class MainActivity : AppCompatActivity() {
                     var done = 0L
                     conn.inputStream.use { input ->
                         FileOutputStream(file).use { output ->
-                            val buf = ByteArray(8192)
+                            val buf = ByteArray(65536)
                             while (true) {
-                                if (cancelDownload) {
-                                    error = "已取消下载"
-                                    break
-                                }
+                                if (cancelDownload) { error = "已取消下载"; break }
                                 val n = input.read(buf)
                                 if (n < 0) break
                                 output.write(buf, 0, n)
@@ -1110,15 +1389,9 @@ class MainActivity : AppCompatActivity() {
                 error = "下载失败：${e.message}"
             }
             val downloaded = file
-            // 同上：error 是可变的 var，闭包里判空后不能 smart cast，先拷到不可变量里。
             val downloadError = error
             runOnUiThread {
-                // v1.61：下载完用户可能已经关了弹窗、退出了 App，dismiss 也包一层，
-                // 别在这一步闪退。
-                try {
-                    dialog?.dismiss()
-                } catch (_: Exception) {
-                }
+                try { dialog?.dismiss() } catch (_: Exception) {}
                 if (downloadError != null) {
                     downloaded?.delete()
                     toast(downloadError)

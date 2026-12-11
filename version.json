@@ -1,10 +1,10 @@
 {
-  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk",
+  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v1.73/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkVersionCode": 14,
-  "apkVersionName": "1.72",
+  "apkVersionCode": 15,
+  "apkVersionName": "1.73",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.72：灵动岛取消 FLIP 形变，改淡入淡出+瞬切（四版形变修不好，换路子）。",
+  "releaseNotes": "v1.73：APK 下载改走系统 DownloadManager+双源测速切换（国内国外都快，切后台照样下）；灵动岛形变恢复（对照小说阅读器做法搬过来，v1.72 瞬切不对）；双列视图形变/滚动卡顿修。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.72"
+  "webVersion": "1.73"
 }

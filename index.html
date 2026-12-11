@@ -272,11 +272,12 @@
         width: calc(100% - 20px);
         z-index: 40;
         border-radius: 30px;
-        /* v1.70：玻璃材质从整岛移到空壳层 .island-shell；v1.72：取消 FLIP，
-           壳是静态玻璃背景，不再缩放、不再切实底。岛本身透明、无边框、
-           无阴影；overflow 改 visible，免得裁掉内容；尺寸随 island-mini
-           类瞬时切换，不动画 width/height/max-height（逐帧重排是掉帧与
-           重影来源），切换只有淡入淡出+瞬切。 */
+        /* v1.70：玻璃材质从整岛移到空壳层 .island-shell；v1.73：形变恢复，
+           尺寸由 island-mini 类定、形变由 WAAPI FLIP 做（transform +
+           border-radius，合成器动画），不动画 width/height/max-height
+           （逐帧重排是掉帧与重影来源）。岛本身透明、无边框、无阴影；
+           overflow 默认 visible，形变期 .island-morphing 改 hidden 裁掉
+           缩放中的内容残影。 */
         overflow: visible;
         background: transparent;
         border: 0;
@@ -313,23 +314,43 @@
          尤其不能给 >div:first-child 加 position:relative，否则药丸态 h1
          （absolute inset:0）的包含块会变成被折叠到 0 高的内容 div，标题错位。 */
       /* 材质边界切换（小说版 v2.0.9 教训的修正版）：稳态同一套浅蓝玻璃 +
-         恒定 blur(12px)；模糊只在滚动开始/停稳这两个边界切一次，切换
-         （淡入淡出+瞬切）中途恒定不开关，否则模糊/清晰之间跳闪。
-         v1.72：无 FLIP，帧率靠切换只动 opacity、不逐帧重排来保。 */
-      /* v1.72：取消 FLIP 形变——壳是静态玻璃背景，不再缩放、不再切实底、
-         不再加 will-change；切换只有淡入淡出+瞬切，形变期材质恒定。 */
-      /* v1.72：独立标题层已删——标题两态各一份（展开 h1 真实文字、药丸
-         h1::before/::after），切换时随折叠区淡入淡出，不再飞过去。 */
-      #main-header h1 { transition: opacity 0.12s ease-out; }
-      /* v1.72：取消 FLIP 形变——v1.67–v1.70 四版都修不好（每版都声称修好，
-         泰英真机录屏仍是两层岛内容错位重叠、帧率掉到 36–46FPS），继续调
-         淡入时序/图层是死胡同。换路子：收起先 150ms 淡出折叠区（岛仍是展开
-         尺寸，单层淡出），再瞬切成药丸；展开先瞬切成展开尺寸（折叠区
-         opacity 0 起步），再 180ms 淡入。内容只淡透明度，不缩放、不位移、
-         不 FLIP；同一时刻只有一层岛内容可见。 */
-      /* 收起淡出期（island-fold-fading，岛仍是展开尺寸）：折叠区 150ms 淡出，
-         淡出完 JS 再瞬切成药丸，淡出期 visibility 保持可见，文字不突然消失 */
-      #main-header.island-fold-fading .island-fold { opacity: 0; transition-duration: 0.15s; }
+         恒定 blur(12px)；模糊只在滚动开始/停稳这两个边界切一次。v1.73：
+         形变期壳切一次近不透明实底+关模糊（400ms 内），落定恢复玻璃，
+         中途恒定不开关，否则模糊/清晰之间跳闪；帧率靠形变只动
+         transform/opacity、不逐帧重排来保。 */
+      /* v1.73：灵动岛形变恢复——对照小说阅读器 createIsland（xiaoshuo
+         v2.0.5/v2.0.7/v2.0.9）搬过来。v1.72 砍掉 FLIP 改瞬切淡入淡出是不对的，
+         泰英明确动态效果必须保留。小说岛做法：外壳 FLIP 真实尺寸比缩放
+         （展开约205高↔药丸54，sy约3.8），440ms cubic-bezier(.32,1.10,.36,1)，
+         形变期两套内容 opacity 0 隐藏、文字不参与拉伸，外壳不透明实底，
+         落定后目标内容 160ms 淡入交接；材质恒定不切换；will-change 只在
+         形变期加；内容层 translateY 与岛同曲线同步；留白瞬间落定。
+         700 对照后独有的问题（逐项修）：①展开岛约300px↔药丸54，sy约5.5，
+         比小说岛 3.8 大，形变期内容必须藏干净（.island-morphing 下
+         .island-fold 与 h1 都 opacity 0），只留空壳形变；②700 曾有独立标题
+         层飞过去，小说岛没有——双标题是重影来源之一，本版不恢复标题层，
+         标题随目标内容淡入，全程单层；③700 曾在形变期切实底/切模糊来回换
+         材质，本版形变期只在壳上切一次近不透明实底+关模糊（400ms 内），
+         落定恢复玻璃，中途恒定；④700 曾有 opacity:0 !important 盖掉 WAAPI
+         淡入（v1.69 真根因），本版形变期隐藏只用 CSS 类管 opacity，WAAPI
+         只动 transform 与 border-radius，两者不打架；⑤700 留白 padding
+         过渡逐帧重排 813 张卡，本版留白瞬间落定+内容层 translateY 与岛
+         同曲线同步（照搬小说岛 v2.1.8）。
+         时长按泰英要求 400ms、过冲 1.06（小说岛 440ms/1.10 略收一点）。
+         双列视图（发音闪卡双列）重点：形变只动 transform/opacity，绝不动
+         布局；形变期壳关模糊换实底，不再每帧重算下面 813 张卡的模糊；
+         滚动时岛是 fixed 覆盖层、不参与重排，滚动模糊降级（body.
+         island-scrolling）与形变互斥，切换开始即清掉。 */
+      #main-header.island-morphing { will-change: transform; overflow: hidden; }
+      #main-header.island-morphing .island-fold,
+      #main-header.island-morphing h1 { opacity: 0 !important; transition: none !important; }
+      #main-header.island-morphing .island-shell {
+        -webkit-backdrop-filter: none; backdrop-filter: none;
+        background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(219,234,254,0.96) 55%, rgba(191,219,254,0.95));
+      }
+      html.dark #main-header.island-morphing .island-shell {
+        background: linear-gradient(135deg, rgba(30,58,110,0.97), rgba(15,35,70,0.96) 55%, rgba(23,50,95,0.95));
+      }
       /* 高光层已移到 .island-shell::before（见上），不在整岛上。 */
       /* 按压反馈：只动 transform（借鉴 Dynamic Island 的 whileTap 缩放） */
       #main-header.island-mini:active { transform: translate3d(-50%, 0, 0) scale(0.97); }
@@ -405,8 +426,9 @@
       #main-header.island-mini { width: 198px; border-radius: 999px; cursor: pointer; }
       #main-header .island-fold {
         max-height: 160px; opacity: 1; visibility: visible; overflow: hidden;
-        /* v1.72：展开淡入 180ms（island-mini 摘掉后 opacity 0→1 走这条过渡）；
-           收起淡出 150ms 由 .island-fold-fading 的 transition-duration 驱动 */
+        /* v1.73：落定交接淡入 180ms——形变期 .island-morphing 把折叠区压在
+           opacity 0，形变一落定摘掉该类，折叠区走这条过渡淡入（小说岛
+           160ms 淡入交接的做法）；收起时目标是药丸标题，折叠区不淡入。 */
         transition: opacity 0.18s ease-out;
       }
       #main-header.island-mini .island-fold {
@@ -2868,8 +2890,8 @@
           if (islandMobile()) {
             // v1.68：滚动中岛临时关模糊（body.island-scrolling，停稳 140ms 恢复），
             // 滚动每帧不再重算岛后 813 张卡的模糊；收起淡出期不切换材质
-            // （island-fold-fading 时不加这个类，切换开始时也会清掉它），免得切换中途闪一下。
-            if (!headerEl.classList.contains("island-fold-fading")) document.body.classList.add("island-scrolling");
+            // （island-morphing 形变期不加这个类，切换开始时也会清掉它），免得切换中途闪一下。
+            if (!headerEl.classList.contains("island-morphing")) document.body.classList.add("island-scrolling");
             if (islandScrollEndTimer) clearTimeout(islandScrollEndTimer);
             islandScrollEndTimer = setTimeout(() => document.body.classList.remove("island-scrolling"), 140);
             // 检查版玻璃岛三态状态机（泰英定）：
@@ -2935,52 +2957,53 @@
     let islandSpace = 320; // 当前内容区顶部留白（px）
     let islandMode = "auto"; // auto | manual-open | manual-closed
     let islandManualBaseY = 0;
-    // v1.72：取消 FLIP 形变——岛展开/收起不再做“由小变大”的形变动画。
-    // 切换只有两步：收起先 150ms 淡出折叠区（岛仍是展开尺寸，单层淡出），
-    // 再瞬切成药丸；展开先瞬切成展开尺寸（折叠区 opacity 0 起步），再 180ms
-    // 淡入。同一时刻 DOM 里只有一层岛内容可见，标题两态各一份，不再用
-    // 独立标题层飞过去；外壳（.island-shell）是静态玻璃背景，不参与动画。
-    let islandToken = 0, islandSwitchTimer = null;
-    const ISLAND_SWITCH_IN_MS = 180;  // 展开淡入
-    const ISLAND_SWITCH_OUT_MS = 150; // 收起淡出
-    // v1.68：自动切换冷却——顶部快滑时两次自动收放至少隔 200ms，防反复取消/重开
-    let lastIslandAutoSwitch = 0;
-    function islandSetSpace(px) {
-      islandSpace = px;
-      document.documentElement.style.setProperty("--island-space", px + "px");
+    // v1.73：形变恢复（见 islandSetMini）——v1.72 砍掉 FLIP 改瞬切淡入淡出
+    // 是不对的，泰英明确动态效果必须保留。对照小说阅读器 createIsland
+    // （xiaoshuo v2.0.5/v2.0.7/v2.0.9）搬过来：外壳 FLIP 真实尺寸比缩放，
+    // 400ms 弹簧，形变期内容藏起、落定淡入；标题两态各一份，不再用独立
+    // 标题层飞过去；外壳（.island-shell）是玻璃背景，形变期切一次实底。
+    let islandToken = 0;
+    const ISLAND_MORPH_MS = 400;  // v1.73：形变时长（小说岛 440ms 略收一点）
+    const ISLAND_MORPH_EASING = "cubic-bezier(.32,1.06,.36,1)"; // 过冲 1.06（小说岛 1.10 略收一点）
+    let islandAnim = null, islandBodyAnim = null;
+    function islandClearBodyShift() {
+      if (islandBodyAnim) { islandBodyAnim.cancel(); islandBodyAnim = null; }
+      const m = document.querySelector("body > main");
+      if (m) { m.style.transform = ""; m.style.willChange = ""; }
     }
-    // v1.72：取消 FLIP 形变（见 islandSetMini）。接近顶部贴合：scrollY <
-    // 展开/药丸留白差时，留白与岛同步瞬切，内容平滑上拉/下移贴合岛底，
-    // 不留空白；中途/贴底留白不动，岛纯覆盖层，页面锚点纹丝不动。
-    // 标题两态各一份，不再飞过去；切换只有淡入淡出+瞬切。
-    // v1.66：药丸发音路径状态——跟实际出声路径走（不是只看口音设置）：
-    // youdao 有道 / baidu 百度 / offline 本地离线机读 / none 本地语音不可用
-    // （Via/vivo 不暴露 speechSynthesis 时不算离线就绪，显示“无声”）；
-    // 首次打开未发过音前默认 youdao，与展开徽章“有道真人在线发音就绪”一致。
-    const AUDIO_ROUTE_LABELS = { youdao: "有道", baidu: "百度", offline: "离线", none: "无声" };
-    let currentAudioRoute = "youdao";
-    function setAudioRoute(route) {
-      if (!AUDIO_ROUTE_LABELS[route]) return;
-      currentAudioRoute = route;
-      const h = document.getElementById("main-header");
-      if (h) h.dataset.audioRoute = route;
-      // v1.72：独立标题层已删，药丸状态只靠 h1::after（CSS，按 data-audio-route 换 emoji），这里不用再同步标题层
-    }
-    // v1.72：取消 FLIP 形变（v1.67–v1.70 四版都修不好：每版都声称修好，
-    // 泰英真机录屏仍是两层岛内容错位重叠、帧率掉到 36–46FPS；继续调淡入
-    // 时序/图层是死胡同）。新切换：收起先 150ms 淡出折叠区（岛仍是展开
-    // 尺寸，单层淡出、无缩放无重影），再瞬切成药丸；展开先瞬切成展开尺寸
-    // （折叠区 opacity 0 起步），再 180ms 淡入。标题两态各一份（展开 h1
-    // 真实文字、药丸 h1::before/::after），切换时随折叠区淡入淡出，不再移动。
-    // 外壳（.island-shell）是静态玻璃背景，不参与任何动画；留白切换时关掉
-    // padding 过渡、与岛同步瞬切，不逐帧重排。
+    // v1.73：灵动岛形变恢复——对照小说阅读器 createIsland（xiaoshuo v2.0.5/
+    // v2.0.7/v2.0.9）搬过来。v1.72 砍掉 FLIP 改瞬切淡入淡出是不对的，泰英明确
+    // 动态效果必须保留。小说岛做法：外壳 FLIP 真实尺寸比缩放，440ms
+    // cubic-bezier(.32,1.10,.36,1)，形变期两套内容 opacity 0 隐藏、文字不参与
+    // 拉伸，外壳不透明实底，落定后目标内容 160ms 淡入交接；材质恒定不切换；
+    // will-change 只在形变期加；内容层 translateY 与岛同曲线同步；留白瞬间落定。
+    // 700 对照后独有的问题（逐项修）：①展开岛约300px↔药丸54，sy约5.5，比小说
+    // 岛 3.8 大——形变期内容必须藏干净（.island-morphing 下 .island-fold 与 h1
+    // 都 opacity 0），只留空壳形变；②700 曾有独立标题层飞过去，小说岛没有，
+    // 双标题是重影来源之一——本版不恢复标题层，标题随目标内容淡入，全程单层；
+    // ③700 曾在形变期切实底/切模糊来回换材质，本版形变期只在壳上切一次近不
+    // 透明实底+关模糊（400ms 内），落定恢复玻璃，中途恒定；④700 曾有
+    // opacity:0 !important 盖掉 WAAPI 淡入（v1.69 真根因），本版形变期隐藏只用
+    // CSS 类管 opacity，WAAPI 只动 transform 与 border-radius，两者不打架；
+    // ⑤700 留白 padding 过渡逐帧重排 813 张卡，本版留白瞬间落定+内容层
+    // translateY 与岛同曲线同步（照搬小说岛 v2.1.8）。
+    // 双列视图（发音闪卡双列）重点：形变只动 transform/opacity，绝不动布局；
+    // 形变期壳关模糊换实底，不再每帧重算下面 813 张卡的模糊；滚动时岛是 fixed
+    // 覆盖层、不参与重排；content-visibility 复核过是生效的（规则直接挂在
+    // #flash-cards-grid > div 上，卡片无行内样式覆盖，固有高 340px 保留），
+    // 本版不动它。真机以泰英在双列顶部上下快滑为准。
     function islandSetMini(headerEl, mini) {
       if (headerEl.classList.contains("island-mini") === mini) return;
       const myToken = ++islandToken;
-      if (islandSwitchTimer) { clearTimeout(islandSwitchTimer); islandSwitchTimer = null; }
-      // 上一次切换若是被打断的收起淡出，淡出类必须先摘掉，否则展开后折叠区
-      // 会一直被压在 opacity 0（收起路径下面会重新加上）
-      headerEl.classList.remove("island-fold-fading");
+      // 打断形变时先读当前内容层 transform（取消动画后就读不到了，小说岛同款顺序）
+      const mainElEarly = document.querySelector("body > main");
+      let bodyTyCur = 0;
+      if (mainElEarly && islandBodyAnim) {
+        const mm = getComputedStyle(mainElEarly).transform.match(/matrix\(([^)]+)\)/);
+        if (mm) bodyTyCur = parseFloat(mm[1].split(",")[5]) || 0;
+      }
+      if (islandAnim) { islandAnim.cancel(); islandAnim = null; }
+      if (islandBodyAnim) { islandBodyAnim.cancel(); islandBodyAnim = null; }
       headerEl.classList.remove("island-prep");
       // 切换期材质恒定：清掉滚动模糊降级，切换中途不开关模糊
       document.body.classList.remove("island-scrolling");
@@ -2995,40 +3018,68 @@
       } else if (y < 10) {
         spaceTarget = islandExpandedSpace;
       }
+      const mainEl = document.querySelector("body > main");
       const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) {
-        headerEl.classList.toggle("island-mini", mini);
-        if (spaceTarget !== null) islandSetSpace(spaceTarget);
+      // FLIP 第一步：记旧几何、旧圆角与内容层位置（小说岛 createIsland.setState 同款）
+      const firstRect = headerEl.getBoundingClientRect();
+      const rFrom = getComputedStyle(headerEl).borderTopLeftRadius;
+      const bodyTopBefore = mainEl ? mainEl.offsetTop : 0;
+      const scrollBefore = window.scrollY;
+      headerEl.style.transition = ""; headerEl.style.transform = "";
+      headerEl.classList.toggle("island-mini", mini);
+      if (spaceTarget !== null) islandSetSpace(spaceTarget);
+      const lastRect = headerEl.getBoundingClientRect();
+      const rTo = getComputedStyle(headerEl).borderTopLeftRadius;
+      // 留白瞬间落定（小说岛 v2.1.8）：内容层用 transform 与岛同曲线同步，
+      // 第一帧屏幕位置不变、随后全程贴岛底走、落定归零，不逐帧重排。
+      const layoutShift = mainEl ? (mainEl.offsetTop - bodyTopBefore) + (scrollBefore - window.scrollY) : 0;
+      const shiftFrom = bodyTyCur - layoutShift;
+      const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+      const dx = clamp((firstRect.left + firstRect.width / 2) - (lastRect.left + lastRect.width / 2), 60);
+      const dy = clamp(firstRect.top - lastRect.top, 90);
+      const sx = lastRect.width ? firstRect.width / lastRect.width : 1;
+      const sy = lastRect.height ? firstRect.height / lastRect.height : 1;
+      if (reduced || !headerEl.animate ||
+          (Math.abs(sx - 1) <= .01 && Math.abs(sy - 1) <= .01 && Math.abs(dx) <= 1 && Math.abs(dy) <= 1)) {
+        islandClearBodyShift();
+        headerEl.classList.remove("island-morphing");
+        document.body.classList.remove("island-animating");
         if (!mini) islandMeasure();
         return;
       }
-      // 切换全程关掉 main 的 padding 过渡（body.island-animating，见 CSS），
-      // 留白与岛同步瞬切，切换完再摘掉；切完前不留任何残留类
       document.body.classList.add("island-animating");
-      if (mini) {
-        // 收起：先淡出折叠区（岛仍是展开尺寸，同一时刻只有一层岛内容可见），
-        // 淡出完再瞬切成药丸；淡出靠 .island-fold-fading（150ms，见 CSS）
-        headerEl.classList.add("island-fold-fading");
-        islandSwitchTimer = setTimeout(() => {
-          if (myToken !== islandToken) return;
-          islandSwitchTimer = null;
-          headerEl.classList.add("island-mini");
-          headerEl.classList.remove("island-fold-fading");
-          if (spaceTarget !== null) islandSetSpace(spaceTarget);
-          document.body.classList.remove("island-animating");
-        }, ISLAND_SWITCH_OUT_MS);
-      } else {
-        // 展开：先瞬切成展开尺寸（折叠区从 opacity 0 起步），再 180ms 淡入；
-        // 淡入靠 .island-fold 的 CSS 过渡（opacity 0→1，见 CSS）
-        headerEl.classList.remove("island-mini");
-        if (spaceTarget !== null) islandSetSpace(spaceTarget);
-        islandSwitchTimer = setTimeout(() => {
-          if (myToken !== islandToken) return;
-          islandSwitchTimer = null;
-          document.body.classList.remove("island-animating");
-          islandMeasure();
-        }, ISLAND_SWITCH_IN_MS);
-      }
+      if (mainEl && Math.abs(shiftFrom) > .5 && mainEl.animate) {
+        mainEl.style.willChange = "transform";
+        islandBodyAnim = mainEl.animate(
+          [{ transform: `translateY(${shiftFrom.toFixed(1)}px)` },
+           { transform: "translateY(0px)" }],
+          { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING });
+        const done = () => { if (myToken === islandToken) islandClearBodyShift(); };
+        islandBodyAnim.onfinish = done; islandBodyAnim.oncancel = done;
+      } else islandClearBodyShift();
+      // 形变：外壳 FLIP 真实尺寸比缩放，圆角也跟着形变（药丸 999px↔展开
+      // 30px，免得形变头几帧药丸看着方）；形变期 .island-morphing 藏起两套
+      // 内容（只留空壳），落定摘掉该类、目标内容 180ms 淡入交接。
+      headerEl.classList.add("island-morphing");
+      const baseX = "-50%"; // 岛 left:50% 锚定水平中心，第一帧起中心对齐
+      const from = `translate(calc(${baseX} + ${dx.toFixed(1)}px),${dy.toFixed(1)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+      const to = `translate(calc(${baseX} + 0px),0px) scale(1,1)`;
+      islandAnim = headerEl.animate(
+        [{ transform: from, borderRadius: rFrom },
+         { transform: to, borderRadius: rTo }],
+        { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING });
+      islandAnim.onfinish = () => {
+        if (myToken !== islandToken) return;
+        islandAnim = null;
+        headerEl.classList.remove("island-morphing");
+        document.body.classList.remove("island-animating");
+        if (!mini) islandMeasure();
+      };
+      islandAnim.oncancel = () => {
+        if (myToken !== islandToken) return;
+        headerEl.classList.remove("island-morphing");
+        document.body.classList.remove("island-animating");
+      };
     }
     // v1.68：顶部临界加滞回——展开 <8px、收起 >48px，中间 8–48px 是死区，
     // 顶部上下快滑不再反复横跳；自动切换之间至少隔 200ms（lastIslandAutoSwitch
@@ -3065,7 +3116,7 @@
     function islandMeasure() {
       const headerEl = document.getElementById("main-header");
       // 切换期（收起淡出 150ms）不量测：滚动/切换中强制布局是顿挫来源
-      if (!headerEl || !islandMobile() || headerEl.classList.contains("island-mini") || headerEl.classList.contains("island-fold-fading")) return;
+      if (!headerEl || !islandMobile() || headerEl.classList.contains("island-mini") || headerEl.classList.contains("island-morphing")) return;
       islandExpandedSpace = Math.round(headerEl.getBoundingClientRect().bottom + 12);
       // 接近顶部展开态留白跟随实测高贴合；中途展开是覆盖层，留白不动
       if (!headerCollapsed && window.scrollY < 10) islandSetSpace(islandExpandedSpace);
@@ -3211,8 +3262,10 @@
         islandMeasure();
         applyHeaderCollapsedLayout();
       } else {
-        headerEl.classList.remove("island-mini", "island-prep", "island-fold-fading");
-        if (islandSwitchTimer) { clearTimeout(islandSwitchTimer); islandSwitchTimer = null; }
+        headerEl.classList.remove("island-mini", "island-prep", "island-morphing");
+        if (islandAnim) { islandAnim.cancel(); islandAnim = null; }
+        if (islandBodyAnim) { islandBodyAnim.cancel(); islandBodyAnim = null; }
+        islandClearBodyShift();
         document.body.classList.remove("island-animating");
         document.documentElement.style.removeProperty("--island-space");
         if (mainEl) mainEl.style.marginTop = "0px";
