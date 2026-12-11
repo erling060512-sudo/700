@@ -6,8 +6,9 @@
 #  - 手动触发（Actions 页点 Run workflow），勾选 publish_release：构建 + 创建 tag apk-v<versionName> 并发 Release。
 #
 # APK 文件名固定为 ZSB700.apk（version.json 和 README 里写同一个名字），
-# 这样 App 内更新用的直链 https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk
-# 永远有效，不用每次改名。发 Release 用仓库自带的 GITHUB_TOKEN，不影响 App 端限流
+# App 内更新用的直链是 version.json 里的 apkDownloadUrl，具体 tag 的直链
+# https://github.com/erling060512-sudo/700/releases/download/apk-v<版本>/ZSB700.apk，不再走 latest/download（多跳一次重定向，国内更慢）。
+# 下面的校验步骤会拦住 version.json 里直链与版本号对不上的提交。发 Release 用仓库自带的 GITHUB_TOKEN，不影响 App 端限流
 #（App 端查更新、拉包全走静态文件直链，不走 GitHub API）。
 name: Build APK
 
@@ -81,6 +82,20 @@ jobs:
           openssl enc -aes-256-cbc -pbkdf2 -d -a -in android/signing/keystore.enc.b64 -out "$RUNNER_TEMP/zsb700-release.keystore" -pass pass:"$ZSB700_KEYSTORE_PASSWORD"
           echo "ZSB700_KEYSTORE_PATH=$RUNNER_TEMP/zsb700-release.keystore" >> "$GITHUB_ENV"
           echo "ZSB700_KEY_ALIAS=zsb700" >> "$GITHUB_ENV"
+      # v1.73：拦住 version.json 直链与版本号对不上的提交——App 内更新
+      # 只认具体 tag 的直链，latest/download 多跳一次重定向、国内更慢。
+      - name: Verify version.json direct download link
+        run: |
+          python3 - << 'PYEOF'
+          import json, sys
+          v = json.load(open('version.json'))
+          want = f"https://github.com/erling060512-sudo/700/releases/download/apk-v{v['apkVersionName']}/ZSB700.apk"
+          got = v.get('apkDownloadUrl', '')
+          if got != want:
+              print(f"::error::apkDownloadUrl must be {want}, got {got}")
+              sys.exit(1)
+          print(f"apkDownloadUrl OK: {got}")
+          PYEOF
       - name: Build release APK
         env:
           ZSB700_KEYSTORE_PASSWORD: ${{ secrets.ZSB700_KEYSTORE_PASSWORD }}
@@ -88,7 +103,7 @@ jobs:
         working-directory: android
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
-      # 文件名固定为 ZSB700.apk：直链 releases/latest/download/ZSB700.apk 靠它
+      # 文件名固定为 ZSB700.apk：version.json 里的 tag 直链靠它
       - name: Rename APK to fixed name
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk ZSB700.apk
