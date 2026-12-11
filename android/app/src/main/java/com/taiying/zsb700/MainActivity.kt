@@ -864,9 +864,32 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {
                 }
             }
+            // v1.74：包没发出来就不显示 APK 更新——version.json 里的版本号
+            // 不是“包已存在”的证据。v1.73 就是教训：apkDownloadUrl 改成
+            // 具体 tag 直链后，Release 没发出来时直链是 404，App 却照常
+            // 显示“有新版 APK”、一点下载就失败（主链和 gh-proxy 镜像
+            // 都是 404，2026-12-11 实测）。所以 APK 更新只认探测结果：
+            // 先 HEAD 主链，404/超时再 HEAD 镜像，两条都通不过就当包
+            // 还没发布，更新里不显示 APK 更新、也不给下载按钮；网页热
+            // 更新不受影响（raw index.html 推上 main 就有）。
+            val apkCodeEarly = version?.optInt("apkVersionCode", BuildConfig.VERSION_CODE) ?: BuildConfig.VERSION_CODE
+            val apkAvailable: Boolean = if (version == null || apkCodeEarly <= BuildConfig.VERSION_CODE) {
+                false
+            } else {
+                val primaryUrl = version.optString("apkDownloadUrl", "")
+                if (primaryUrl.isEmpty()) {
+                    false
+                } else if (probeUrlMs(primaryUrl) >= 0) {
+                    true
+                } else {
+                    val mirrorUrl = apkMirrorUrl(primaryUrl)
+                    mirrorUrl != null && probeUrlMs(mirrorUrl) >= 0
+                }
+            }
             // 先拷到不可变量里再进闭包：runOnUiThread 不是内联函数，
             // 闭包里直接对可变的 var 做判空后 smart cast，Kotlin 编译不过。
             val currentVersion = version
+            val apkPublished = apkAvailable
             runOnUiThread {
                 updateCheckRunning = false
                 if (currentVersion == null) {
@@ -877,7 +900,10 @@ class MainActivity : AppCompatActivity() {
                 val apkCode = currentVersion.optInt("apkVersionCode", BuildConfig.VERSION_CODE)
                 val apkName = currentVersion.optString("apkVersionName", BuildConfig.VERSION_NAME)
                 val webNewer = compareVersion(webVersion, currentWebVersion()) > 0
+                // v1.74：APK 有新版且包真实存在（探测通过）才算可更新；
+                // 版本号比本地新、但包还没发布时，apkNewer 为真、apkUpdatable 为假。
                 val apkNewer = apkCode > BuildConfig.VERSION_CODE
+                val apkUpdatable = apkNewer && apkPublished
                 // 两层状态分开写清：各自当前版 → 新版 / 已是最新
                 val content = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -899,21 +925,35 @@ class MainActivity : AppCompatActivity() {
                     else "🌐 网页内容：v${currentWebVersion()}（已是最新）"
                 )
                 statusRow(
-                    if (apkNewer) "📦 APK 包体：v${BuildConfig.VERSION_NAME} → v$apkName（有新版，下载后系统安装）"
-                    else "📦 APK 包体：v${BuildConfig.VERSION_NAME}（已是最新）",
+                    if (webNewer) "🌐 网页内容：v${currentWebVersion()} → v$webVersion（有新版，热更新不用重装）"
+                    else "🌐 网页内容：v${currentWebVersion()}（已是最新）"
+                )
+                // v1.74：包还没发布时不写“有新版”，写明还没发布、稍后再试，
+                // 不给用户“能下”的错觉。
+                statusRow(
+                    when {
+                        apkUpdatable -> "📦 APK 包体：v${BuildConfig.VERSION_NAME} → v$apkName（有新版，下载后系统安装）"
+                        apkNewer -> "📦 APK 包体：v${BuildConfig.VERSION_NAME} → v$apkName（新版 APK 还没发布，稍后再试）"
+                        else -> "📦 APK 包体：v${BuildConfig.VERSION_NAME}（已是最新）"
+                    },
                     topGapDp = 8
                 )
-                if (!webNewer && !apkNewer) {
+                if (!webNewer && !apkUpdatable) {
                     if (manual) {
+                        // v1.74：网页已是最新、APK 版本号虽新但包还没发布时，
+                        // 不报“已是最新版”（会误导），如实说 APK 还没发布。
+                        val title = if (apkNewer) "新版 APK 还没发布" else "已是最新版"
                         val shown = showGlassDialog(
-                            "已是最新版", content,
+                            title, content,
                             listOf(GlassButton("好的", true) { it.dismiss() })
                         )
-                        if (shown == null) toast("已是最新版")
+                        if (shown == null) toast(title)
                     }
                     return@runOnUiThread
                 }
-                val dismissKey = "$webVersion|$apkCode"
+                // v1.74：未发布的 APK 版本号不进 dismissKey，不然自动检查
+                // 会把“包还没发布”当成用户点过“以后再说”而一直静默。
+                val dismissKey = "$webVersion|${if (apkUpdatable) apkCode else BuildConfig.VERSION_CODE}"
                 if (!manual &&
                     getSharedPreferences(PREFS, MODE_PRIVATE)
                         .getString(PREF_DISMISSED_UPDATE, null) == dismissKey
@@ -936,7 +976,7 @@ class MainActivity : AppCompatActivity() {
                         it.dismiss(); startWebUpdate(currentVersion)
                     })
                 }
-                if (apkNewer) {
+                if (apkUpdatable) {
                     buttons.add(GlassButton("📦 下载并安装新版 APK", !webNewer) {
                         it.dismiss(); startApkUpdate(currentVersion)
                     })
@@ -1138,9 +1178,15 @@ class MainActivity : AppCompatActivity() {
                     mirrorUrl?.let { candidates.add(it) }
                     candidates.add(primaryUrl)
                 }
+                // v1.74：主链和镜像都探测不到（404/超时）时，包就是还
+                // 没发布——直接报“还没发布”，别把两个 404 源都塞进
+                // DownloadManager 走一遍、最后才报含糊的“下载失败”。
                 else -> {
-                    candidates.add(primaryUrl)
-                    mirrorUrl?.let { candidates.add(it) }
+                    runOnUiThread {
+                        try { dialog?.dismiss() } catch (_: Exception) {}
+                        toast("新版 APK 还没发布，请稍后再试")
+                    }
+                    return@Thread
                 }
             }
             runOnUiThread {

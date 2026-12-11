@@ -2521,11 +2521,16 @@
 
     // 闪卡视图模式：不写入 appState、不参与存档导出/导入，
     // 存档格式（STORAGE_KEY / ZSB700_ 存档码 / JSON 备份）完全不受影响。
-    // v1.54：本次浏览器会话内记住上次选的单张/双列（sessionStorage；切页签、刷新都保留；
-    // 只有把浏览器从后台清掉重开，sessionStorage 失效，才回到默认单张）。
-    let flashViewMode = "single"; // v1.13：默认单张卡片 | "grid"（两列视图）| "single"（一次一张卡片）
+    // v1.74：第一次打开默认双列视图；之后记住上次的选择（localStorage，
+    // 键 zsb700_flash_view，与震动开关 zsb700_haptics、帧率开关同一类
+    // 本地偏好，不进学习存档；换设备不强制同步）。退出时是双列，下次
+    // 打开还是双列；退出时是单张，下次打开还是单张。电脑端和手机端
+    // 同一份网页代码，同一套逻辑。旧的 sessionStorage 值（v1.54，只
+    // 记本次会话）仍当迁移来源读一次：本地没有记录时才看它。
+    let flashViewMode = "grid"; // v1.74：默认双列视图 | "grid"（两列视图）| "single"（一次一张卡片）
     try {
-      const savedFlashView = sessionStorage.getItem("zsb700_flash_view");
+      const savedFlashView = localStorage.getItem("zsb700_flash_view")
+        || sessionStorage.getItem("zsb700_flash_view");
       if (savedFlashView === "grid" || savedFlashView === "single") flashViewMode = savedFlashView;
     } catch (e) {}
     let flashSingleIndex = 0;
@@ -5192,7 +5197,10 @@
     function setFlashViewMode(mode) {
       if (mode !== "grid" && mode !== "single") return;
       flashViewMode = mode;
-      try { sessionStorage.setItem("zsb700_flash_view", mode); } catch (e) {} // v1.54：记住本次会话的选择
+      try {
+        localStorage.setItem("zsb700_flash_view", mode); // v1.74：跨会话记住选择（不进存档）
+        sessionStorage.setItem("zsb700_flash_view", mode); // v1.54 旧键保留，当迁移来源
+      } catch (e) {}
       flashSingleIndex = 0;
       updateFlashViewToggleUI();
       renderFlashCards();
@@ -6508,7 +6516,7 @@
       updateBatchReadModeUI();
       updateBatchReadSpeedUI();
       renderPlanGrid();
-      updateFlashViewToggleUI(); // v1.54：启动时胶囊跟本次会话记住的视图一致（存的是双列就亮双列，别只亮默认单张）
+      updateFlashViewToggleUI(); // v1.74：启动时胶囊跟记住的视图一致（存的是单张就亮单张，没记录默认双列）
       renderFlashCards();
       renderStubbornCards();
       populateDailyWrongQuizOptions();
@@ -6570,7 +6578,7 @@
       updateBatchReadSpeedUI();
       updateTopDashboard();
       renderPlanGrid();
-      updateFlashViewToggleUI(); // v1.54：启动时胶囊跟本次会话记住的视图一致（存的是双列就亮双列，别只亮默认单张）
+      updateFlashViewToggleUI(); // v1.74：启动时胶囊跟记住的视图一致（存的是单张就亮单张，没记录默认双列）
       renderFlashCards();
       renderStubbornCards();
 
