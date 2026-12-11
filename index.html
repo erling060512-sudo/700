@@ -3807,7 +3807,7 @@
     // v1.14：预加载按发音链走（有道所选口音 → 有道另一口音 → 百度），每一路记在自己的键下。
     // =========================================================================
     const audioPreloadCache = new Map(); // key -> { status: "pending"|"ready"|"failed", audio, type, source }
-    const AUDIO_CACHE_MAX = 180; // v1.58：60→180，双列滚动一屏十几张卡加短语，60 条很快被挤掉、滚回去要重取
+    const AUDIO_CACHE_MAX = 300; // v1.71：180→300，测验一轮 10 题×3 路 + 闪卡双列一屏十几张卡，180 条在来回切模块时会被挤掉、轮到又要重取；内存音频只存 Audio 对象，不进存档
     const AUDIO_FAILED_RETRY_MS = 30000; // v1.58：取失败只记 30 秒，过期可重试，避免一次网络抖动整场降级
 
     function youdaoUrl(text, type) {
@@ -3907,7 +3907,7 @@
     let preloadQueueLo = [];
     const PRELOAD_LO_QUEUE_MAX = 48;
     let preloadInFlight = 0;
-    const PRELOAD_MAX_INFLIGHT = 4;
+    const PRELOAD_MAX_INFLIGHT = 6; // v1.71：4→6，测验一轮 10 题同时预热时 4 路不够、后几题排队等；6 路并行仍在浏览器常规并发内，Youdao/Baidu 都是短音频
     const PRELOAD_HI_RESERVE = 2;
     function pumpPreloadQueue() {
       while (preloadInFlight < PRELOAD_MAX_INFLIGHT && (preloadQueueHi.length > 0 || preloadQueueLo.length > 0)) {
@@ -5516,8 +5516,11 @@
         frag.appendChild(singleCardEl);
         grid.appendChild(frag);
         // v1.13：预加载当前卡 + 下一张卡的单词和短语段音频
+        // v1.71：再多预热一张（当前 + 下两张）——点“下一个”切卡时第二张的音频也已
+        // 就绪，切卡即读不用等；短语仍走低档，不抢单词位置
         preloadCardAudio(list[flashSingleIndex]);
         preloadCardAudio(list[flashSingleIndex + 1]);
+        preloadCardAudio(list[flashSingleIndex + 2]);
         // v1.46：单张模式一个一个读完本组——读到最后一张时，上方弹一次“恭喜你背诵完本日的单词！”；
         // 连读时不弹（连读有自己的完成提示）；同一组只弹一次
         if (!batchController.active && list.length > 0 && flashSingleIndex === list.length - 1 && flashReadDoneToastFor !== sig) {
@@ -5808,6 +5811,15 @@
       questions.forEach(q => {
         if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
       });
+      // v1.71：测验弹窗一出来就要马上出语音——预载从切到测验页才开始，用户一点“开始”
+      // 就播，Q1 音频常还没取完。上面 10 题是按顺序进队的，但切页前闪卡的高档预载可能
+      // 已占满在途位置，Q1 的任务会排在它们后面。把 Q1、Q2、Q3 提到队首（倒序调，
+      // 最后调 Q1，它最终在最前面），先取马上要读的三题；失败不阻塞出题，speakText
+      // 仍按有道→另一口音→百度→本地的链子走。
+      for (let qi = 2; qi >= 0; qi--) {
+        const nq = questions[qi];
+        if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
+      }
 
       quizState = {
         questions,
@@ -5979,6 +5991,13 @@
         </div>
       `;
 
+      if (isPreStart) {
+        // v1.71：开始前遮罩盖着、还没出声，把 Q1 再确认一遍高档预载并提到队首——
+        // 用户在遮罩上停留的每一秒都在给 Q1 取音频，点“开始”时已就绪；已取好的
+        // preloadAudioChain 直接返回，不重复取。
+        preloadAudioChain(target.word.trim(), "hi");
+        prioritizeQueuedPreloadsFor(target.word.trim());
+      }
       if (appState.quizAutoSpeak && !isPreStart) {
         speakText(target.word, false);
       }
@@ -6088,13 +6107,21 @@
 
     function nextQuizQuestion() {
       quizState.index++;
-      renderQuizQuestion();
+      // v1.71：顺序反过来——先补接下来 3 题的高档预载，再渲染出题。原来是先渲染
+      // （render 里立刻自动读当前题）后补预载，当前题的音频若在上一轮被逐出缓存，
+      // 出声前来不及补；先补后出，当前题也有机会在渲染前被提到队首。
       // v1.52：下一题的单词再确认一遍高档预加载——万一前面被删/被逐出缓存，提前补回来，
       // 弹出来时读音已就绪；只补接下来 3 题的单词
-      for (let k = 1; k <= 3; k++) {
+      for (let k = 0; k <= 3; k++) {
         const nq = quizState.questions[quizState.index + k];
         if (nq && nq.target && nq.target.word) preloadAudioChain(nq.target.word.trim(), "hi");
       }
+      // 当前题提到队首（倒序调，当前题最终在最前面）
+      for (let k = 3; k >= 0; k--) {
+        const nq = quizState.questions[quizState.index + k];
+        if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
+      }
+      renderQuizQuestion();
       // v1.33：点了“下一题”后，把新题目的卡片顶端平滑滚回屏幕最顶端（卡片顶端对齐屏幕顶端），不管之前页面滚到多下还是多上，点了下一题就对齐到那个位置，不用自己往回滚，直接安心作答
       // v1.34：滚回期间不让顶栏滑下来（顶栏如果已经收起来了就保持收起），免得顶栏盖住卡片顶端
       suppressHeaderShow = true;
@@ -6380,8 +6407,10 @@
         frag.appendChild(buildWordCardElement(list[stubbornSingleIndex], { ...cardOpts, singleNav: { index: stubbornSingleIndex, total: list.length, prevFn: "stubbornSinglePrev", nextFn: "stubbornSingleNext" } }));
         grid.appendChild(frag);
         // v1.25：预加载当前卡 + 下一张卡的单词和短语段音频（跟闪卡单张模式同一套做法）
+        // v1.71：同闪卡，再多预热一张（当前 + 下两张）
         preloadCardAudio(list[stubbornSingleIndex]);
         preloadCardAudio(list[stubbornSingleIndex + 1]);
+        preloadCardAudio(list[stubbornSingleIndex + 2]);
         return;
       }
 

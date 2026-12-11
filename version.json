@@ -1,10 +1,10 @@
 {
   "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkVersionCode": 12,
-  "apkVersionName": "1.70",
+  "apkVersionCode": 13,
+  "apkVersionName": "1.71",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.70：灵动岛单层渲染——缩放只作用在空壳背景层，内容层不缩放，形态切换同一时刻只有一层岛可见，不再重影掉帧。",
+  "releaseNotes": "v1.71：语音加载优化——反应力测验弹窗一出来就马上出语音（Q1 提前预热并提到队首），全站预载并发 4→6 路、缓存 180→300 条。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.70"
+  "webVersion": "1.71"
 }
