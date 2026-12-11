@@ -132,6 +132,47 @@
     html.dark select,
     html.dark textarea { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
 
+    /* v1.80：展开胶囊——平时隐藏；顶栏收起时只剩它一个（右上角 fixed 玻璃胶囊）。
+       出现/消失只是 display 切换，无 FLIP、无缩放。 */
+    #expand-header-fab {
+      display: none; position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 50;
+      align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px;
+      font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+      border-radius: 999px; cursor: pointer;
+      background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(219,234,254,0.92));
+      -webkit-backdrop-filter: blur(12px) saturate(1.35);
+      backdrop-filter: blur(12px) saturate(1.35);
+      color: #17457e; border: 1px solid rgba(255,255,255,0.95);
+      box-shadow: 0 4px 12px rgba(37,99,235,0.14), inset 0 1px 0 rgba(255,255,255,0.95);
+    }
+    #main-header.header-hidden + #expand-header-fab { display: inline-flex; }
+    html.dark #expand-header-fab {
+      background: linear-gradient(135deg, rgba(30,58,110,0.92), rgba(15,35,70,0.9));
+      color: #eaf3ff; border-color: rgba(147,197,253,0.45);
+    }
+
+    /* v1.80：美音/英音分段选择器——同一条胶囊底，选中项白色实底 + 深蓝字，
+       未选中项透明 + 白字（电脑端深蓝底）/深蓝字（手机端玻璃上由下方规则改色）；
+       切换只换底色（淡入），无滑动条、无大阴影。 */
+    .accent-seg {
+      display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+      border-radius: 999px; background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.25);
+    }
+    .accent-seg .accent-btn {
+      padding: 7px 13px; border-radius: 999px; border: 0; background: transparent;
+      font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; cursor: pointer;
+      color: rgba(255,255,255,0.82); transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .accent-seg .accent-btn.accent-on {
+      background: #ffffff; color: #1e40af; font-weight: 800;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.18);
+    }
+    @media (max-width: 1023.98px) {
+      .accent-seg { background: rgba(23,69,126,0.10); border-color: rgba(255,255,255,0.7); }
+      .accent-seg .accent-btn { color: #17457e; }
+      .accent-seg .accent-btn.accent-on { background: #1e40af; color: #ffffff; }
+    }
+
     /* 顶部智能防遮挡收起动画 */
     #main-header {
       transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
@@ -228,8 +269,6 @@
        ============================================================ */
     .fps-btn { display: none; }
     #fps-badge { display: none; }
-    /* v1.79：收起后的窄条只在手机端、顶栏收起时显示，电脑端永不显示 */
-    #header-collapsed-strip { display: none !important; }
     @media (max-width: 1023.98px) {
       html { overflow-anchor: none; }
       .fps-btn { display: inline-flex; align-items: center; }
@@ -240,7 +279,7 @@
         font-size: 12px; font-weight: 800; color: #12325e; font-variant-numeric: tabular-nums;
         background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(219,234,254,0.96));
         border: 1px solid rgba(255,255,255,0.9);
-        box-shadow: 0 8px 22px rgba(37,99,235,0.22), inset 0 1px 0 rgba(255,255,255,0.95);
+        box-shadow: 0 4px 12px rgba(37,99,235,0.14), inset 0 1px 0 rgba(255,255,255,0.95);
       }
       #fps-badge.show { display: block; }
       html.dark #fps-badge { color: #eaf3ff; background: linear-gradient(135deg, rgba(30,58,110,0.88), rgba(15,35,70,0.85)); border-color: rgba(147,197,253,0.4); }
@@ -267,7 +306,7 @@
         border: 1px solid rgba(255,255,255,0.95);
         border-left: 0;
         border-right: 0;
-        box-shadow: 0 3px 0 rgba(37,99,235,0.10), inset 0 1px 0 rgba(255,255,255,0.95);
+        box-shadow: 0 1px 8px rgba(15,23,42,0.10), inset 0 1px 0 rgba(255,255,255,0.9);
       }
       #main-header::before {
         content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
@@ -281,7 +320,7 @@
       /* 发音徽章只改颜色，尺寸按原版 */
       #engine-status-pill { background: rgba(209,250,229,0.9) !important; color: #064e3b !important; border-color: rgba(110,231,183,0.8) !important; }
       /* 工具按钮只改底色/字色（浅色玻璃上原版白字看不清），圆角/尺寸按原版 */
-      #main-header > div:first-child button:not(.tab-btn) {
+      #main-header > div:first-child button:not(.tab-btn):not(.accent-btn) {
         background: rgba(219,234,254,0.94) !important;
         color: #17457e !important;
         border: 1px solid rgba(255,255,255,0.85) !important;
@@ -315,56 +354,24 @@
         padding: 8px 14px; border-radius: 12px;
         font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap;
       }
-      /* 收起后的窄条：平时隐藏；顶栏收起时只留它（在顶栏文档流内） */
-      #header-collapsed-strip { display: none; }
-      #main-header.header-hidden {
-        transform: none;
-        box-shadow: 0 3px 0 rgba(37,99,235,0.10), inset 0 1px 0 rgba(255,255,255,0.95);
-      }
-      #main-header.header-hidden > div:first-child { display: none !important; }
-      #main-header.header-hidden > nav { display: none !important; }
-      #main-header.header-hidden #header-collapsed-strip {
-        display: flex !important; align-items: center; justify-content: space-between; gap: 8px;
-        padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
-        min-height: 44px;
-      }
-      #header-collapsed-strip .strip-title {
-        font-size: 14px; font-weight: 800; color: #0b2a52;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-      /* 窄条里的展开按钮：栏内静态按钮，与顶栏同款玻璃，不 fixed、不悬浮 */
-      #expand-header-fab {
-        position: static !important; display: inline-flex !important; align-items: center; gap: 6px;
-        flex-shrink: 0; min-height: 36px; padding: 8px 16px !important;
-        font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap;
-        border-radius: 999px !important;
-        background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(219,234,254,0.92)) !important;
-        -webkit-backdrop-filter: blur(12px) saturate(1.35);
-        backdrop-filter: blur(12px) saturate(1.35);
-        color: #17457e !important;
-        border: 1px solid rgba(255,255,255,0.95) !important;
-        box-shadow: 0 8px 22px rgba(37,99,235,0.22), inset 0 1px 0 rgba(255,255,255,0.95) !important;
-      }
-      html.dark #header-collapsed-strip .strip-title { color: #eaf3ff; }
-      html.dark #expand-header-fab {
-        background: linear-gradient(135deg, rgba(30,58,110,0.92), rgba(15,35,70,0.9)) !important;
-        color: #eaf3ff !important;
-        border-color: rgba(147,197,253,0.45) !important;
-      }
-      /* FPS 牌开着且顶栏收起时，帧率牌移到窄条下方，不盖住展开按钮 */
-      body.fps-below-strip #fps-badge { top: calc(60px + env(safe-area-inset-top, 0px)) !important; }
+      /* v1.80：收起 = 顶栏整体 0.3s 平滑上滑藏起（只动 transform，见上方
+         #main-header transition），只剩右上角展开胶囊；窄条已删。手机端
+         不再覆盖 transform:none，不再把 main 上移留给窄条——手动收起时
+         applyHeaderCollapsedLayout 照电脑端一样把 main 上移贴顶。 */
+      /* FPS 牌开着且顶栏收起时，帧率牌移到展开胶囊下方，不盖住它 */
+      body.fps-below-strip #fps-badge { top: calc(64px + env(safe-area-inset-top, 0px)) !important; }
 
       /* 深色玻璃：颜色适配，深字换浅字 */
       html.dark #main-header {
         background: linear-gradient(135deg, rgba(30,58,110,0.9), rgba(15,35,70,0.87) 55%, rgba(23,50,95,0.85));
         border-color: rgba(147,197,253,0.45);
-        box-shadow: 0 3px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(191,219,254,0.35);
+        box-shadow: 0 1px 8px rgba(0,0,0,0.30), inset 0 1px 0 rgba(191,219,254,0.30);
       }
       html.dark #main-header::before { background: linear-gradient(180deg, rgba(191,219,254,0.20), rgba(191,219,254,0.04) 42%, rgba(191,219,254,0) 65%); }
       html.dark #main-header > div:first-child { color: #eaf3ff; }
       html.dark #main-header h1 { color: #eaf3ff; }
       html.dark #engine-status-pill { background: rgba(6,78,59,0.85) !important; color: #d1fae5 !important; border-color: rgba(52,211,153,0.4) !important; }
-      html.dark #main-header > div:first-child button:not(.tab-btn) { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
+      html.dark #main-header > div:first-child button:not(.tab-btn):not(.accent-btn) { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
       html.dark #stat-days, html.dark #stat-progress-pct { color: #fcd34d !important; }
       html.dark #stat-mastered { color: #6ee7b7 !important; }
       html.dark #stat-stubborn { color: #fda4af !important; }
@@ -444,11 +451,11 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <div class="bg-black/25 p-1 rounded-xl flex items-center border border-white/15">
-              <button onclick="setAccent('US')" id="btn-accent-us" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 transition">
+            <div class="accent-seg" role="group" aria-label="发音口音">
+              <button onclick="setAccent('US')" id="btn-accent-us" class="accent-btn accent-on">
                 🇺🇸 美音 US
               </button>
-              <button onclick="setAccent('UK')" id="btn-accent-uk" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-blue-100 hover:text-white transition">
+              <button onclick="setAccent('UK')" id="btn-accent-uk" class="accent-btn">
                 🇬🇧 英音 UK
               </button>
             </div>
@@ -513,15 +520,13 @@
       </div>
     </nav>
 
-    <!-- v1.79：收起后的窄条——融进顶栏里面，不悬浮、不压字；小标题 + 展开按钮同一条窄条内 -->
-    <div id="header-collapsed-strip">
-      <span class="strip-title">专升本700词</span>
-      <button id="expand-header-fab" onclick="toggleHeaderCollapsed()" title="展开顶部菜单">
-        <span id="fab-label" class="fab-label">展开菜单</span>
-        <span id="fab-arrow" class="fab-arrow">▼</span>
-      </button>
-    </div>
   </header>
+
+  <!-- v1.80：收起后页面上只剩这一个东西——右上角“展开菜单 ▼”玻璃胶囊按钮，点它展开回全屏顶栏；窄条（v1.79）已删，收起后不留小标题、不留任何其他顶栏残留，保证全屏视野。按钮放在 header 外面（transform 会困住 fixed 定位，放在 header 里会被一起滑走）。 -->
+  <button id="expand-header-fab" onclick="toggleHeaderCollapsed()" title="展开顶部菜单">
+    <span id="fab-label" class="fab-label">展开菜单</span>
+    <span id="fab-arrow" class="fab-arrow">▼</span>
+  </button>
 
   <!-- 主内容区 -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-5 py-5 sm:py-7">
@@ -2807,9 +2812,9 @@
       const headerEl = document.getElementById("main-header");
       const mainEl = document.querySelector("main");
       if (!headerEl || !mainEl) return;
-      // v1.79：手机端收起只留一条窄条（顶栏自身还在文档流里占着窄条的高度），
-      // 不用再把 main 上移贴顶；只在电脑端（顶栏整体滑走）才上移。
-      if (headerCollapsed && window.innerWidth >= 1024) {
+      // v1.80：收起后顶栏整体滑走（手机端也不留窄条），手动收起时 main
+      // 上移一个顶栏高度贴顶，不留空；滚动自动隐藏时不这样做（见 v1.37）。
+      if (headerCollapsed) {
         mainEl.style.marginTop = `-${headerEl.offsetHeight}px`;
       } else {
         mainEl.style.marginTop = "0px";
@@ -2931,8 +2936,8 @@
     function updateFabLabel() {
       const headerEl = document.getElementById("main-header");
       const hidden = headerEl ? headerEl.classList.contains("header-hidden") : headerCollapsed;
-      // v1.79：收起/展开有两个按钮（标题行里的收起按钮 + 收起窄条里的展开按钮），
-      // 文案按 class 一起同步；FPS 牌开着且顶栏收起时，帧率牌移到窄条下方。
+      // v1.80：收起/展开有两个按钮（标题行里的收起按钮 + 收起后右上角的展开胶囊），
+      // 文案按 class 一起同步；FPS 牌开着且顶栏收起时，帧率牌移到胶囊下方。
       document.querySelectorAll(".fab-label").forEach((el) => { el.textContent = hidden ? "展开菜单" : "收起顶栏"; });
       document.querySelectorAll(".fab-arrow").forEach((el) => { el.textContent = hidden ? "▼" : "▲"; });
       document.body.classList.toggle("fps-below-strip", hidden && fpsOn);
@@ -3656,16 +3661,13 @@
       showToast(`已切换为 ${acc === "US" ? "🇺🇸 美音 (US)" : "🇬🇧 英音 (UK)"}`, "🔊", 1800);
     }
 
+    // v1.80：分段选择器只切换 accent-on 类（选中项实底高亮），不再整串重写 className
     function updateAccentUI() {
       const usBtn = document.getElementById("btn-accent-us");
       const ukBtn = document.getElementById("btn-accent-uk");
-      if (appState.accent === "US") {
-        usBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 transition";
-        ukBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-blue-100 hover:text-white transition";
-      } else {
-        ukBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 transition";
-        usBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-blue-100 hover:text-white transition";
-      }
+      if (!usBtn || !ukBtn) return;
+      usBtn.classList.toggle("accent-on", appState.accent === "US");
+      ukBtn.classList.toggle("accent-on", appState.accent === "UK");
     }
 
     // =========================================================================
