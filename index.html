@@ -491,7 +491,7 @@
 
   <!-- v1.34：测验“下一题”悬浮胶囊（底部居中样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；横着的“下一题”箭头保留。 -->
   <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
-    <button onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
+    <button onpointerdown="quizNextBoost()" onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
       ➡️ 下一题
     </button>
   </div>
@@ -2520,6 +2520,27 @@
     let batchPinTop = false; // v1.39：顺序连读时是否把当前卡片顶端钉在屏幕顶端（像测验那样）；用户手动滚轮/滑动就松开，点切换快慢后重新钉住
     let currentAudioObj = null;
     let currentAudioCacheKey = null; // 当前播放的 audio 是否来自预加载缓存（是则停时只暂停、不清 src）
+
+    // v1.90：发音现取不再每次 new Audio——复用一小池 Audio 对象。
+    // 点读/连读/测验自动读每点一次就 new 一个 Audio（取音失败、熔断、换路还要
+    // 再 new），高频点按时对象创建 + GC 抖动都算在“点下去到出声”的账上；预加载
+    // 缓存里的 Audio 不动（它们归缓存管，ready 了直接放），池子只管 speakText
+    // 现取那条链（有道两路 + 百度）：取到就进缓存归缓存管，不回池；失败/熔断/
+    // 被打断才回池清 src 复用。
+    const AUDIO_POOL_SIZE = 6;
+    const audioPoolIdle = [];
+    function acquirePooledAudio() {
+      while (audioPoolIdle.length > 0) {
+        const a = audioPoolIdle.pop();
+        try { if (a.paused || a.ended) return a; } catch (e) { /* 坏掉的丢掉，再取下一个 */ }
+      }
+      return new Audio();
+    }
+    function releasePooledAudio(a) {
+      if (!a) return;
+      try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+      if (audioPoolIdle.length < AUDIO_POOL_SIZE) audioPoolIdle.push(a);
+    }
     let pendingSpeakResolve = null; // v1.38：正在等发音结束的 speakText 的 resolve，暂停/停止时先把它放行
 
     // 测验状态
@@ -3199,7 +3220,9 @@
         // 在线取一支有道音频；出错时（仅出错，不含超时）进下一路，超时直接降级本地
         const fetchYoudaoAudio = (type, next) => {
           let settled = false;
-          const audio = new Audio();
+          const audio = acquirePooledAudio(); // v1.90：复用对象池，不每次 new Audio
+          let poolOwned = true; // 还在池子名下；一旦进缓存（markOnlineSuccess）就归缓存管，不回池
+          const releasePool = () => { if (poolOwned) { poolOwned = false; releasePooledAudio(audio); } };
           audio.preload = "auto";
           audio.src = youdaoUrl(cleanText, type);
           currentAudioObj = audio;
@@ -3211,12 +3234,14 @@
             if (!settled) {
               settled = true;
               try { audio.pause(); } catch (e) {}
+              releasePool();
               fallbackLocalTTS();
             }
           }, 2500);
 
           const markOnlineSuccess = () => {
             clearTimeout(timeoutId);
+            poolOwned = false; // v1.90：这支音频已进缓存归缓存管，不回对象池
             const key = type + "|" + cleanText;
             cacheAudioEntry(key, audio, "youdao", type);
             currentAudioCacheKey = key;
@@ -3229,6 +3254,7 @@
             if (!settled) {
               settled = true;
               clearTimeout(timeoutId);
+              releasePool();
               finish();
             }
           };
@@ -3236,6 +3262,7 @@
             if (!settled) {
               settled = true;
               clearTimeout(timeoutId);
+              releasePool();
               next();
             }
           };
@@ -3251,7 +3278,9 @@
         // 出错或超时都直接降级本地（百度是链上最后一路在线音源）
         const fetchBaiduAudio = () => {
           let settled = false;
-          const audio = new Audio();
+          const audio = acquirePooledAudio(); // v1.90：复用对象池，不每次 new Audio
+          let poolOwned = true; // 还在池子名下；一旦进缓存（markBaiduSuccess）就归缓存管，不回池
+          const releasePool = () => { if (poolOwned) { poolOwned = false; releasePooledAudio(audio); } };
           audio.preload = "auto";
           audio.src = baiduUrl(cleanText);
           currentAudioObj = audio;
@@ -3262,12 +3291,14 @@
             if (!settled) {
               settled = true;
               try { audio.pause(); } catch (e) {}
+              releasePool();
               fallbackLocalTTS();
             }
           }, 2500);
 
           const markBaiduSuccess = () => {
             clearTimeout(timeoutId);
+            poolOwned = false; // v1.90：这支音频已进缓存归缓存管，不回对象池
             const key = "baidu|" + cleanText;
             cacheAudioEntry(key, audio, "baidu", null);
             currentAudioCacheKey = key;
@@ -3280,6 +3311,7 @@
             if (!settled) {
               settled = true;
               clearTimeout(timeoutId);
+              releasePool();
               finish();
             }
           };
@@ -3287,6 +3319,7 @@
             if (!settled) {
               settled = true;
               clearTimeout(timeoutId);
+              releasePool();
               fallbackLocalTTS();
             }
           };
@@ -3316,11 +3349,16 @@
             });
             return;
           }
-          if (cached && cached.status === "failed") { tryRung(i + 1); return; }
-          if (cached && cached.status === "failed" && Date.now() - (cached.failedAt || 0) > AUDIO_FAILED_RETRY_MS) {
-            audioPreloadCache.delete(rung.key); // v1.58：失败过期，重新在线取这一路（有道优先）
-            rung.fetch(() => tryRung(i + 1));
-            return;
+          if (cached && cached.status === "failed") {
+            // v1.90：原来这行无条件跳下一路写在过期重试前面，过期重试那行是死代码——
+            // 一次网络抖动失败后，所选口音这路在缓存被逐出之前永远跳过，只能走另一口音
+            // 或百度；先判过期再跳过，30 秒后可重试。
+            if (Date.now() - (cached.failedAt || 0) > AUDIO_FAILED_RETRY_MS) {
+              audioPreloadCache.delete(rung.key); // v1.58：失败过期，重新在线取这一路（有道优先）
+              rung.fetch(() => tryRung(i + 1));
+              return;
+            }
+            tryRung(i + 1); return;
           }
           if (cached && cached.status === "pending") {
             // v1.58：预加载正在取这一条，直接播它——浏览器取到能出声就自动放，
@@ -3432,6 +3470,7 @@
     // v1.14：预加载按发音链走（有道所选口音 → 有道另一口音 → 百度），每一路记在自己的键下。
     // =========================================================================
     const audioPreloadCache = new Map(); // key -> { status: "pending"|"ready"|"failed", audio, type, source }
+    const audioPinnedKeys = new Set(); // v1.90：当天前 30 词 + 错题前 20 词的所选口音键，缓存满时最后才逐
     const AUDIO_CACHE_MAX = 400; // v1.89：300→400，测验提前预热一池子词 + 闪卡当前及后 7 张 + 连读往后 10 张，300 条在来回切模块时会被挤掉、轮到又要重取；内存音频只存 Audio 对象，不进存档
     const AUDIO_FAILED_RETRY_MS = 30000; // v1.58：取失败只记 30 秒，过期可重试，避免一次网络抖动整场降级
 
@@ -3449,15 +3488,16 @@
       while (audioPreloadCache.size > AUDIO_CACHE_MAX) {
         let victim = null;
         for (const k of audioPreloadCache.keys()) {
-          if (k === protectKey || k === currentAudioCacheKey) continue;
+          if (k === protectKey || k === currentAudioCacheKey || audioPinnedKeys.has(k)) continue; // v1.90：钉住的当天词最后才逐
           const e = audioPreloadCache.get(k);
           if (e && e.prio === "lo") { victim = k; break; }
         }
         if (!victim) {
           for (const k of audioPreloadCache.keys()) {
-            if (k !== protectKey && k !== currentAudioCacheKey) { victim = k; break; }
+            if (k !== protectKey && k !== currentAudioCacheKey && !audioPinnedKeys.has(k)) { victim = k; break; }
           }
         }
+        // v1.90：全是钉住的词时 victim 为空就不再逐——缓存临时超上限一点（钉住的最多约 50 条），总比把当天要用的词逐掉、轮到又重取强
         if (!victim) break;
         const ev = audioPreloadCache.get(victim);
         try { if (ev && ev.audio) ev.audio.removeAttribute("src"); } catch (e) {}
@@ -3620,6 +3660,22 @@
         loMine.forEach(j => { j.prio = "hi"; });
         preloadQueueHi = loMine.concat(preloadQueueHi);
       }
+    }
+
+    // v1.90：翻页后把已翻过去的高档排队任务清掉——高档队是 FIFO，单张连续点
+    // “下一个”时，上一张卡的单词/短语排队任务还排在当前卡前面，当前卡要等它们
+    // 取完才轮到；只清闪卡表里的词、且只清离当前卡 12 张开外的，测验轮次的排队
+    // 任务不受影响——本函数只在闪卡页调，回来测验页时 warmupQuizAudio 会重新排队。
+    function pruneStaleFlashHiJobs(list, currentIdx) {
+      if (currentTab !== "tab-flash" || !Array.isArray(list) || !list.length) return;
+      const keep = new Set();
+      for (let k = Math.max(0, currentIdx - 2); k <= Math.min(list.length - 1, currentIdx + 12); k++) {
+        const w = list[k] && list[k].word; if (w) keep.add(w.trim());
+      }
+      if (!keep.size) return;
+      const flashWords = new Set();
+      list.forEach(it => { if (it && it.word) flashWords.add(it.word.trim()); });
+      preloadQueueHi = preloadQueueHi.filter(j => !flashWords.has(j.text) || keep.has(j.text));
     }
 
     // v1.58：点读时把这个词排队中的预加载删掉——马上就在线取它，不让排队任务之后重复取
@@ -3832,7 +3888,13 @@
             if (q && q.target && q.target.word) quizWords.push(q.target.word.trim());
           }
         }
-        const snap = { v: 1, savedAt: Date.now(), tab: currentTab, flashWords: collectResumeFlashWords(), quizWords: quizWords.slice(0, 10) };
+        const stubbornWords = [];
+        try {
+          if (currentTab === "tab-stubborn") {
+            getCurrentStubbornList().slice(0, 8).forEach(w => { if (w && w.word) stubbornWords.push(w.word.trim()); });
+          }
+        } catch (e) {}
+        const snap = { v: 1, savedAt: Date.now(), tab: currentTab, flashWords: collectResumeFlashWords(), quizWords: quizWords.slice(0, 10), stubbornWords }; // v1.90：快照加上错题本当前 8 个词，切后台回来错题本的语音也续上
         try { localStorage.setItem(VOICE_PRELOAD_RESUME_KEY, JSON.stringify(snap)); } catch (e) {}
       } catch (e) {}
     }
@@ -3851,6 +3913,7 @@
         try { snap = JSON.parse(localStorage.getItem(VOICE_PRELOAD_RESUME_KEY) || "null"); } catch (e) {}
         if (snap && snap.v === 1 && Date.now() - (snap.savedAt || 0) < VOICE_PRELOAD_RESUME_TTL_MS) {
           (snap.quizWords || []).forEach(w => preloadAudioChain(w, "hi"));
+          (snap.stubbornWords || []).forEach(w => preloadAudioChain(w, "hi")); // v1.90：快照里的错题本词也续上
           (snap.flashWords || []).forEach(w => preloadAudioChain(w, "hi"));
         }
         if (currentTab === "tab-flash" && Array.isArray(flashPreloadList) && flashPreloadList.length) {
@@ -3872,6 +3935,40 @@
     window.addEventListener("pagehide", saveVoicePreloadSnapshot);
     window.addEventListener("pageshow", () => resumeVoicePreloads());
 
+    // =========================================================================
+    // v1.90：启动/空闲时整批预热当天要用的词——不等进页才开始取
+    // 链路拆解见 CHANGELOG v1.90：点按到出声的耗时里，网络首字节是大头；缓存
+    // 命中就是 10-30ms、未命中就是一次完整取音（弱网常 300ms-2s）。v1.89 之前
+    // 启动时没有任何整批预热，第一张卡的音频要等进页渲染才开始取；本版在启动
+    // 空闲时先把当天闪卡表前 30 个词 + 错题本前 20 个词按所选口音走高档取好，
+    // 并把它们的缓存键钉住（audioPinnedKeys），缓存满时最后才逐——来回切模块、
+    // 滚几屏回来，当天的词还在，不用重取。只取所选口音，不翻倍取音；换口音时
+    // setAccent 里按新口音补取当前窗口。requestIdleCallback，不支持就 1.5s 后跑。
+    // =========================================================================
+    let todayWarmupDone = false;
+    function warmupTodayVoice() {
+      if (todayWarmupDone) return;
+      todayWarmupDone = true;
+      try {
+        const prefType = appState.accent === "UK" ? 1 : 2;
+        const words = [];
+        const push = (w) => { const t = (w || "").trim(); if (t && !words.includes(t)) words.push(t); };
+        if (Array.isArray(flashPreloadList)) flashPreloadList.slice(0, 30).forEach(it => it && push(it.word));
+        try { getSortedStubbornWords().slice(0, 20).forEach(w => w && push(w.word)); } catch (e) {}
+        words.forEach(w => {
+          audioPinnedKeys.add(prefType + "|" + w); // v1.90：钉住，当天要用的词不被后进来的卡挤掉
+          preloadAudioChain(w, "hi");
+        });
+      } catch (e) {}
+    }
+    function scheduleTodayWarmup() {
+      const run = () => { try { warmupTodayVoice(); } catch (e) {} };
+      if ("requestIdleCallback" in window) {
+        try { window.requestIdleCallback(run, { timeout: 3000 }); return; } catch (e) {}
+      }
+      setTimeout(run, 1500);
+    }
+
     function sleep(ms) {
       return new Promise(r => setTimeout(r, ms));
     }
@@ -3881,6 +3978,20 @@
       saveState();
       updateAccentUI();
       showToast(`已切换为 ${acc === "US" ? "🇺🇸 美音 (US)" : "🇬🇧 英音 (UK)"}`, "🔊", 1800);
+      // v1.90：换了口音，新口音的音频是冷的——把当前闪卡窗口（当前 + 下 7 张）
+      // 与测验当前题按新口音先取上，不然切过去第一句就要现取；只取所选口音。
+      try {
+        if (Array.isArray(flashPreloadList) && flashPreloadList.length) {
+          for (let k = 0; k < 8 && flashSingleIndex + k < flashPreloadList.length; k++) {
+            const it = flashPreloadList[flashSingleIndex + k];
+            if (it && it.word) preloadAudioChain(it.word.trim(), "hi");
+          }
+        }
+        if (quizState.questions.length > 0) {
+          const q = quizState.questions[quizState.index];
+          if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
+        }
+      } catch (e) {}
     }
 
     // v1.82：滑动小胶囊——只切换 accent-on 类（选中那格文字变色）与外框的
@@ -4954,11 +5065,11 @@
       const singleNavHtml = options.singleNav
         ? `
           <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-100">
-            <button onclick="${navPrevFn}()" ${options.singleNav.index === 0 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition ${options.singleNav.index === 0 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-100 hover:bg-slate-200 text-slate-800"}">
+            <button onpointerdown="singleNavBoost('${navPrevFn}', -1)" onclick="${navPrevFn}()" ${options.singleNav.index === 0 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition ${options.singleNav.index === 0 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-slate-100 hover:bg-slate-200 text-slate-800"}">
               ⬅️ 上一个
             </button>
             <span class="text-xs sm:text-base font-extrabold text-slate-600">第 ${options.singleNav.index + 1} / ${options.singleNav.total} 词</span>
-            <button onclick="${navNextFn}()" ${options.singleNav.index === options.singleNav.total - 1 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition shadow-sm ${options.singleNav.index === options.singleNav.total - 1 ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-[#1e3a8a] hover:bg-blue-900 text-white"}">
+            <button onpointerdown="singleNavBoost('${navNextFn}', 1)" onclick="${navNextFn}()" ${options.singleNav.index === options.singleNav.total - 1 ? "disabled" : ""} class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl text-xs sm:text-base font-extrabold transition shadow-sm ${options.singleNav.index === options.singleNav.total - 1 ? "bg-slate-300 text-slate-500 cursor-not-allowed" : "bg-[#1e3a8a] hover:bg-blue-900 text-white"}">
               下一个 ➡️
             </button>
           </div>
@@ -5092,6 +5203,24 @@
         orderBtn.className = activeCls;
         randomBtn.className = inactiveCls;
       }
+    }
+
+    // v1.90：手指还没松开就先取下一张的音频——单张 上一个/下一个按钮
+    // pointerdown（比 click 早约 50-100ms）时就把目标词提到预加载队首，
+    // 切卡渲染期间音频已经在路上了；错题本单张同理。
+    function singleNavBoost(fnName, dir) {
+      try {
+        let list = null, idx = -1;
+        if (fnName === "flashSingleNext" || fnName === "flashSinglePrev") {
+          list = Array.isArray(flashPreloadList) ? flashPreloadList : getFilteredFlashWords();
+          idx = flashSingleIndex + dir;
+        } else if (fnName === "stubbornSingleNext" || fnName === "stubbornSinglePrev") {
+          list = getCurrentStubbornList();
+          idx = stubbornSingleIndex + dir;
+        }
+        const it = list && list[idx];
+        if (it && it.word) { preloadAudioChain(it.word.trim(), "hi"); prioritizeQueuedPreloadsFor(it.word.trim()); }
+      } catch (e) {}
     }
 
     function flashSinglePrev() {
@@ -5267,7 +5396,11 @@
         preloadCardAudio(list[flashSingleIndex + 5]);
         preloadCardAudio(list[flashSingleIndex + 6]);
         preloadCardAudio(list[flashSingleIndex + 7]);
-        // v1.46：单张模式一个一个读完本组——读到最后一张时，上方弹一次“恭喜你背诵完本日的单词！”；
+        // v1.90：翻页即读——当前卡的单词提到预加载队首；把已翻过去、离当前卡
+        // 12 张开外的高档排队任务清掉，别让划过去的旧卡堵住下一张（只在闪卡页）
+        if (list[flashSingleIndex] && list[flashSingleIndex].word) prioritizeQueuedPreloadsFor(list[flashSingleIndex].word.trim());
+        pruneStaleFlashHiJobs(list, flashSingleIndex);
+        // v1.46：单张模式一个一个读完本日
         // 连读时不弹（连读有自己的完成提示）；同一组只弹一次
         if (!batchController.active && list.length > 0 && flashSingleIndex === list.length - 1 && flashReadDoneToastFor !== sig) {
           flashReadDoneToastFor = sig;
@@ -5902,6 +6035,22 @@
       collectLinkifiedSpeechTexts(target.derivatives).forEach(t => preloadAudioChain(t, "lo"));
     }
 
+    // v1.90：测验“下一题”按钮 pointerdown 时就先取下一题起的音频——比 click
+    // 早约 50-100ms，点下去时当前题已在队首；nextQuizQuestion 里仍会再补一遍，
+    // 去重挡掉，不重复取。
+    function quizNextBoost() {
+      try {
+        if (!quizState.questions.length) return;
+        const idx = quizState.index + 1;
+        for (let k = idx; k < quizState.questions.length; k++) {
+          const q = quizState.questions[k];
+          if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
+        }
+        const nq = quizState.questions[idx];
+        if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
+      } catch (e) {}
+    }
+
     function nextQuizQuestion() {
       quizState.index++;
       // v1.71：顺序反过来——先补接下来 3 题的高档预载，再渲染出题。原来是先渲染
@@ -6481,6 +6630,7 @@
       renderFlashCards();
       renderStubbornCards();
       resumeVoicePreloads(); // v1.89：启动时也续一次——页面若是切后台后被系统回收重载的，按快照把当时的词再预热一遍，不从头来
+      scheduleTodayWarmup(); // v1.90：启动空闲时整批预热当天要用的词（当天闪卡表前 30 + 错题前 20），不等进页才开始取
 
       if ("speechSynthesis" in window && window.speechSynthesis.getVoices) {
         window.speechSynthesis.getVoices();
