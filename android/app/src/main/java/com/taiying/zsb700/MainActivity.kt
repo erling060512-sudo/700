@@ -907,6 +907,9 @@ class MainActivity : AppCompatActivity() {
     // ---------- 网页内容更新：拉 raw index.html，保住进度再换 ----------
 
     private fun startWebUpdate(version: JSONObject) {
+        // v1.65：若包体同时有新版，热更新完再查一次，把 APK 更新按钮补回来，
+        // 不然用户点了热更新就丢了包体更新，要等下次手动检查才出现。
+        val apkNewer = version.optInt("apkVersionCode", BuildConfig.VERSION_CODE) > BuildConfig.VERSION_CODE
         val webVersion = version.optString("webVersion", "")
         val url = version.optString("webDownloadUrl", "")
         if (webVersion.isEmpty() || url.isEmpty()) {
@@ -948,13 +951,13 @@ class MainActivity : AppCompatActivity() {
                         }
                     } catch (_: Exception) {
                     }
-                    applyWebUpdate(bytes, webVersion)
+                    applyWebUpdate(bytes, webVersion, apkNewer)
                 }
             }
         }.start()
     }
 
-    private fun applyWebUpdate(bytes: ByteArray, webVersion: String) {
+    private fun applyWebUpdate(bytes: ByteArray, webVersion: String, recheckApk: Boolean = false) {
         try {
             val file = updatedWebFile()
             file.parentFile?.mkdirs()
@@ -963,7 +966,11 @@ class MainActivity : AppCompatActivity() {
                 .putString(PREF_WEB_VERSION, webVersion).apply()
             pendingRestore = true
             loadWeb()
-            toast("网页已更新到 v$webVersion，下次打开就是新版")
+            if (recheckApk) {
+                // 新页载入后再查一次包体，补回 APK 更新入口（只查一次，不循环）
+                webView.postDelayed({ checkForUpdates(manual = true) }, 1500)
+            }
+            toast("网页已更新到 v$webVersion，正在载入新版…")
         } catch (e: Exception) {
             toast("保存新版网页失败：${e.message}")
         }

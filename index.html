@@ -240,6 +240,12 @@
       html.dark #island-fps-badge { color: #eaf3ff; background: linear-gradient(135deg, rgba(30,58,110,0.88), rgba(15,35,70,0.85)); border-color: rgba(147,197,253,0.4); }
       #expand-header-fab { display: none !important; }
       body > main { padding-top: var(--island-space, 320px) !important; transition: padding-top 0.44s cubic-bezier(0.32, 1.10, 0.36, 1); }
+      /* v1.65 卡顿修：双列视图 813 张卡全量进 DOM，滚动重绘拖帧。离屏卡用
+         content-visibility 跳过渲染（保留约 340px 固有高防跳），只画视口附近；
+         卡片内容/发音/双列单张选择都不变。 */
+      #flash-cards-grid > div, #stubborn-cards-grid > div {
+        content-visibility: auto; contain-intrinsic-size: auto 340px;
+      }
 
       #main-header {
         position: fixed;
@@ -3857,10 +3863,15 @@
             });
         }, { rootMargin: "1200px" }); // v1.58：200px→1200px，约提前一屏多开始取，滚到时已取好
       }
-      flashPreloadObserver.disconnect();
       Array.from(grid.children).forEach((el, i) => {
         el.dataset.flashIdx = i;
-        flashPreloadObserver.observe(el);
+        // v1.65 卡顿修：只观察新卡，已观察过的复用卡不再重复 observe；
+        // 原来每追加一批（12 张）就 disconnect 全量再观察全部，最多 813 张，
+        // 追加过程是 O(n^2) 的观察器抖动，滚动中途也在抢主线程。
+        if (el.dataset.flashObserved !== "1") {
+          el.dataset.flashObserved = "1";
+          flashPreloadObserver.observe(el);
+        }
         // v1.58：鼠标悬停/按下卡片时把这张卡的单词提到预加载队首，点发音前先取它
         const boost = () => {
           const item = flashPreloadList[Number(el.dataset.flashIdx || 0)];
