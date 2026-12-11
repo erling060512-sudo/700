@@ -1,10 +1,10 @@
 {
   "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkVersionCode": 13,
-  "apkVersionName": "1.71",
+  "apkVersionCode": 14,
+  "apkVersionName": "1.72",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.71：语音加载优化——反应力测验弹窗一出来就马上出语音（Q1 提前预热并提到队首），全站预载并发 4→6 路、缓存 180→300 条。",
+  "releaseNotes": "v1.72：灵动岛取消 FLIP 形变，改淡入淡出+瞬切（四版形变修不好，换路子）。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.71"
+  "webVersion": "1.72"
 }

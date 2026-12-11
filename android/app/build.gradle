@@ -14,8 +14,8 @@ android {
         // APK 版本：跟着 CHANGELOG 的版本号走，v1.61 起步。
         // 每次发新 APK：versionCode +1，versionName 改成新版本号，
         // 并同步改仓库根目录 version.json 里的 apkVersionCode / apkVersionName。
-        versionCode 13
-        versionName "1.71"
+        versionCode 14
+        versionName "1.72"
     }
 
     buildFeatures {
