@@ -920,10 +920,10 @@ class MainActivity : AppCompatActivity() {
                         ViewGroup.LayoutParams.WRAP_CONTENT
                     ).apply { if (topGapDp > 0) topMargin = dp(topGapDp) })
                 }
-                statusRow(
-                    if (webNewer) "🌐 网页内容：v${currentWebVersion()} → v$webVersion（有新版，热更新不用重装）"
-                    else "🌐 网页内容：v${currentWebVersion()}（已是最新）"
-                )
+                // v1.84：上面这行网页内容只写一次——v1.83 之前这里同一行
+                // statusRow 被复制粘贴写了两遍（两处文案一字不差），弹窗里
+                // “网页内容：v1.82（已是最新）”就重复出现两行；删掉重复
+                // 的第二遍，弹窗只剩网页内容一行 + APK 包体一行，共两行。
                 statusRow(
                     if (webNewer) "🌐 网页内容：v${currentWebVersion()} → v$webVersion（有新版，热更新不用重装）"
                     else "🌐 网页内容：v${currentWebVersion()}（已是最新）"
