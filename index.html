@@ -368,7 +368,7 @@
       }
 
       /* 收起成药丸：只完整显示“专升本700词” */
-      #main-header.island-mini { width: 182px; border-radius: 999px; cursor: pointer; }
+      #main-header.island-mini { width: 198px; border-radius: 999px; cursor: pointer; }
       #main-header .island-fold {
         max-height: 160px; opacity: 1; visibility: visible; overflow: hidden;
         /* 内容交接：展开内容形变期淡出、落定后 0.16s 淡入；标题由独立
@@ -388,6 +388,17 @@
         display: flex; align-items: center; justify-content: center; line-height: 1;
       }
       #main-header.island-mini h1::before { content: "专升本700词"; font-size: 14.5px; line-height: 1; font-weight: 800; color: #0b2a52; letter-spacing: 0.5px; }
+      /* v1.66：药丸发音路径状态——样式照搬展开徽章“● 有道真人在线发音就绪”
+         的圆点+短文字：绿点有道 / 黄点百度 / 灰点离线（无本地语音时灰点“无声”）；
+         状态跟发音链实际出声路径走，由 updateEngineBadge 同步 */
+      #main-header.island-mini h1::after { content: "● 有道"; font-size: 12px; line-height: 1; font-weight: 800; letter-spacing: 0; margin-left: 8px; color: #047857; }
+      #main-header[data-audio-route="baidu"].island-mini h1::after { content: "● 百度"; color: #b45309; }
+      #main-header[data-audio-route="offline"].island-mini h1::after { content: "● 离线"; color: #64748b; }
+      #main-header[data-audio-route="none"].island-mini h1::after { content: "● 无声"; color: #64748b; }
+      #island-title-layer .mini-audio-status { font-size: 12px; font-weight: 800; letter-spacing: 0; margin-left: 8px; color: #047857; }
+      #island-title-layer[data-audio-route="baidu"] .mini-audio-status { color: #b45309; }
+      #island-title-layer[data-audio-route="offline"] .mini-audio-status,
+      #island-title-layer[data-audio-route="none"] .mini-audio-status { color: #64748b; }
       @media (prefers-reduced-motion: reduce) {
         #main-header, #main-header .island-fold, #main-header h1, body > main { transition-duration: 0.01s !important; }
       }
@@ -401,6 +412,14 @@
       html.dark #main-header > div:first-child { color: #eaf3ff; }
       html.dark #main-header h1 { color: #eaf3ff; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
       html.dark #main-header.island-mini h1::before { color: #eaf3ff; }
+      html.dark #main-header.island-mini h1::after { color: #6ee7b7; }
+      html.dark #main-header[data-audio-route="baidu"].island-mini h1::after { color: #fcd34d; }
+      html.dark #main-header[data-audio-route="offline"].island-mini h1::after,
+      html.dark #main-header[data-audio-route="none"].island-mini h1::after { color: #94a3b8; }
+      html.dark #island-title-layer .mini-audio-status { color: #6ee7b7; }
+      html.dark #island-title-layer[data-audio-route="baidu"] .mini-audio-status { color: #fcd34d; }
+      html.dark #island-title-layer[data-audio-route="offline"] .mini-audio-status,
+      html.dark #island-title-layer[data-audio-route="none"] .mini-audio-status { color: #94a3b8; }
       html.dark #engine-status-pill { background: rgba(6,78,59,0.85) !important; color: #d1fae5 !important; border-color: rgba(52,211,153,0.4) !important; }
       html.dark #main-header > div:first-child button:not(.tab-btn) { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
       html.dark #main-header > div:first-child div:has(> #btn-accent-us) { background: rgba(15,35,70,0.8) !important; border-color: rgba(147,197,253,0.3) !important; }
@@ -2892,15 +2911,36 @@
     // 形变全程标题层：独立固定元素，不在岛内、不参与 FLIP 拉伸，
     // 从旧标题位置平滑移动到新标题位置（同曲线同长），任何一帧
     // 岛上都有“专升本700词”，不出现无字空壳（泰英定）。
+    // v1.66：药丸发音路径状态——跟实际出声路径走（不是只看口音设置）：
+    // youdao 有道 / baidu 百度 / offline 本地离线机读 / none 本地语音不可用
+    // （Via/vivo 不暴露 speechSynthesis 时不算离线就绪，显示“无声”）；
+    // 首次打开未发过音前默认 youdao，与展开徽章“有道真人在线发音就绪”一致。
+    const AUDIO_ROUTE_LABELS = { youdao: "有道", baidu: "百度", offline: "离线", none: "无声" };
+    let currentAudioRoute = "youdao";
+    function islandTitleLayerContent() {
+      return "专升本700词 " + '<span class="mini-audio-status">● ' + AUDIO_ROUTE_LABELS[currentAudioRoute] + "</span>";
+    }
+    function syncIslandTitleLayer() {
+      const el = document.getElementById("island-title-layer");
+      if (el) { el.innerHTML = islandTitleLayerContent(); el.dataset.audioRoute = currentAudioRoute; }
+    }
+    function setAudioRoute(route) {
+      if (!AUDIO_ROUTE_LABELS[route]) return;
+      currentAudioRoute = route;
+      const h = document.getElementById("main-header");
+      if (h) h.dataset.audioRoute = route;
+      syncIslandTitleLayer();
+    }
     function islandTitleLayer() {
       let el = document.getElementById("island-title-layer");
       if (!el) {
         el = document.createElement("div");
         el.id = "island-title-layer";
-        el.textContent = "专升本700词";
         el.setAttribute("aria-hidden", "true");
         document.body.appendChild(el);
       }
+      el.innerHTML = islandTitleLayerContent();
+      el.dataset.audioRoute = currentAudioRoute;
       return el;
     }
     function islandTitleCenter(headerEl, mini, layerW) {
@@ -3047,6 +3087,7 @@
         if (e.target.closest("button, a, input, select, textarea, label, #backup-modal, #word-popup-modal")) return;
         islandManualClose(headerEl);
       });
+      headerEl.dataset.audioRoute = currentAudioRoute; // v1.66：药丸默认发音状态“有道”
       islandMeasure();
       // App 壳注入三按钮后主动回调重量留白（注入撑高岛、spacer 同步贴合）
       window.__zsb700IslandMeasure = islandMeasure;
@@ -3260,6 +3301,8 @@
     }
 
     function updateEngineBadge(text, isFallback = false) {
+      // v1.66：展开徽章每变一次，药丸发音状态同步跟实际路径走
+      setAudioRoute(text.includes("百度") ? "baidu" : text.includes("不可用") ? "none" : text.includes("离线") ? "offline" : "youdao");
       const pill = document.getElementById("engine-status-pill");
       if (!pill) return;
       pill.textContent = text;
@@ -3288,11 +3331,14 @@
         };
 
         const fallbackLocalTTS = () => {
-          updateEngineBadge("🟡 离线本地语音降级", true);
+          // v1.66：无 speechSynthesis（如 Via/vivo 内置浏览器）时本地语音根本
+          // 发不出声，不算“离线就绪”——药丸显示灰点“无声”，不谎称离线。
           if (!("speechSynthesis" in window)) {
+            updateEngineBadge("🔇 本地语音不可用", true);
             finish();
             return;
           }
+          updateEngineBadge("🟡 离线本地语音降级", true);
           try {
             const utter = new SpeechSynthesisUtterance(cleanText);
             const targetLang = appState.accent === "UK" ? "en-GB" : "en-US";

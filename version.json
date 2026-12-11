@@ -1,10 +1,10 @@
 {
   "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkVersionCode": 7,
-  "apkVersionName": "1.65",
+  "apkVersionCode": 8,
+  "apkVersionName": "1.66",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.65：三个弹窗改高不透明磨砂玻璃（底够实、看不清下面内容，玻璃感保留）；大部分 UI 交互加震动反馈（App 内走原生单次脉冲，岛里可开关）。",
+  "releaseNotes": "v1.66：收起的药丸在“专升本700词”后面加发音路径状态：绿点“有道”/黄点“百度”/灰点“离线”，跟实际出声路径走；无本地语音时显示灰点“无声”。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.65"
+  "webVersion": "1.66"
 }
