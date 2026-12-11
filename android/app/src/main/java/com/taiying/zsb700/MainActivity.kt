@@ -53,6 +53,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -64,8 +65,11 @@ import java.net.URL
 /**
  * 专升本700词 · 安卓壳（v1.61）。
  *
- * 全屏沉浸：没有原生顶栏，WebView 从屏幕最顶铺到最底（edge-to-edge，
- * 状态栏/导航栏透明，不留黑边）；启动页盖在上面（日历图标 + 应用名 + 加载转圈），
+ * 全屏沉浸：没有原生顶栏，WebView 从屏幕最顶铺到最底（edge-to-edge）。
+ * v1.78 真全屏：系统状态栏（时间/电量）与导航栏直接藏起（边缘上滑可临时
+ * 唤出，松手自动再藏），不再是以前的透明栏、图标仍显示；刘海短边模式在主题
+ * 里（themes.xml windowLayoutInDisplayCutoutMode=shortEdges），网页顶栏蓝底
+ * 从屏幕最顶一直铺下来、顶住刘海区。启动页盖在上面（日历图标 + 应用名 + 加载转圈），
  * 首屏画出来就淡入，不白屏。启动页底色跟随系统深色/浅色，跟网页底色对得上。
  * v1.61 教训：CSS 里的 px 是 dp（密度无关），物理像素不能直接当 CSS px 用——
  * v1.60 就是这么把顶栏顶出一条 420 物理像素的白带、把“展开菜单”按钮顶到屏幕
@@ -188,6 +192,21 @@ class MainActivity : AppCompatActivity() {
         })();
     """.trimIndent()
 
+    // v1.78：系统栏藏起后，弹窗/切后台/键盘等原因可能让系统重新显示，
+    // 拿到窗口焦点就再藏一次，否则全屏只在启动那一下有效。
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
+    }
+
+    private fun hideSystemBars() {
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -204,6 +223,12 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = false
             // 导航栏下面是网页底色：浅色底用深色手势条、深色底用浅色手势条
             isAppearanceLightNavigationBars = !isNightMode()
+            // v1.78 真全屏：状态栏（时间/电量）与导航栏直接藏起——之前只把
+            // 栏设透明，系统图标仍画在网页顶栏上方。边缘上滑可临时唤出系统栏，
+            // 松手自动再藏；弹窗/切后台后系统栏可能重现，见 hideSystemBars。
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         setContentView(R.layout.activity_main)
         webView = findViewById(R.id.webview)
@@ -369,29 +394,6 @@ class MainActivity : AppCompatActivity() {
             Configuration.UI_MODE_NIGHT_YES
     }
 
-    private fun statusBarHeight(): Int {
-        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-        return if (id > 0) resources.getDimensionPixelSize(id) else 0
-    }
-
-    private fun navigationBarHeight(): Int {
-        val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
-        return if (id > 0) resources.getDimensionPixelSize(id) else 0
-    }
-
-    // v1.61：上面两个量出来的是物理像素，CSS 里的 px 却是 dp（密度无关）——
-    // 物理像素直接当 CSS px 用，在这台 vivo（约 2.75 倍密度）上会被放大近 3 倍。
-    // v1.60 的白条就是这么来的：状态栏约 150 物理像素被当成 150 CSS px 注入，
-    // 渲染出来约 420 物理像素。先除以 density 再注入，下面兜底菜单的原生边距
-    // 用的才是物理像素，那边不改。
-    private fun statusBarHeightDp(): Int {
-        return (statusBarHeight() / resources.displayMetrics.density).toInt()
-    }
-
-    private fun navigationBarHeightDp(): Int {
-        return (navigationBarHeight() / resources.displayMetrics.density).toInt()
-    }
-
     // 启动页：网页加载完淡出；5 秒兜底在 onCreate 里，回调不来也不会卡住。
     private fun hideSplash() {
         if (splashHidden) return
@@ -402,13 +404,14 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    // 注入网页顶栏的 JS：①把状态栏/导航栏高度告诉页面，顶栏、悬浮按钮和底部内容
-    // 按这个留内边距（不留黑边，内容只是不被系统栏盖住）；②在“备份/导入”按钮旁边
+    // 注入网页顶栏的 JS：①v1.78 真全屏后系统栏已藏起，状态栏/导航栏高度按 0
+    // 告诉页面，不再留内边距（再按旧高度留，顶栏上方会多一截蓝底空条、底部多一
+    // 截空白；v1.61 的教训是内边距要加在蓝色渐变那层、不是 #main-header 自己身上，
+    // 现在高度是 0，这条也不用加了）；②在“备份/导入”按钮旁边
     // 加三个同款按钮（检查更新 / 更新日志 / 关于），它们长在 #main-header 的 DOM 里，
     // 顶栏收起来就跟着收起来。返回 true 表示三个按钮已装好。
-    // v1.63：手机端顶栏已是悬浮玻璃岛（top 已含 safe-area），岛内再加一层状态栏
-    // 内边距会让展开后上方文字离岛边框太远、不美观，注入样式在 <1024px 取消这层；
-    // 电脑宽度的顶栏仍保留状态栏内边距。
+    // v1.63 的岛内边距规则已随岛删除（v1.77）；v1.78 系统栏藏起后高度按 0 注入，
+    // 注入样式里不再有状态栏/导航栏内边距规则。
     // v1.61 两处修正：①高度用 dp（上面两个 *Dp()），不用物理像素；②内边距不加在
     // #main-header 自己身上——它自己的底色是白色（bg-white），内边距那块会露白，
     // 就是录屏里那条白带；改加到它里面第一层 div（蓝色渐变那层）上，蓝底从屏幕
@@ -418,19 +421,18 @@ class MainActivity : AppCompatActivity() {
         get() = """
             (function(){
               try {
-                var navDp = ${navigationBarHeightDp()};
+                var navDp = 0; // v1.78 真全屏：系统栏已藏起，高度按 0 注入
                 var root = document.documentElement;
-                root.style.setProperty('--zsb700-statusbar', '${statusBarHeightDp()}px');
+                root.style.setProperty('--zsb700-statusbar', '0px');
                 root.style.setProperty('--zsb700-navbar', navDp + 'px');
                 var st = document.getElementById('zsb700-app-style');
                 if (!st) {
                   st = document.createElement('style');
                   st.id = 'zsb700-app-style';
-                  st.textContent = '#main-header>div:first-child{padding-top:var(--zsb700-statusbar,0px)}'
-                    + '#expand-header-fab{top:calc(0.75rem + var(--zsb700-statusbar,0px)) !important}'
-                    + '#toast-box{top:calc(1rem + var(--zsb700-statusbar,0px))}'
-                    + '@media (max-width:1023.98px){#main-header>div:first-child{padding-top:0}}'
-                    + 'main{padding-bottom:calc(1.75rem + var(--zsb700-navbar,0px)) !important}';
+                  // v1.78：系统栏已藏起，不再给顶栏/悬浮按钮/底部留系统栏内边距。
+                    st.textContent = '#expand-header-fab{top:0.75rem !important}'
+                    + '#toast-box{top:1rem}'
+                    + 'main{padding-bottom:1.75rem !important}';
                   document.head.appendChild(st);
                 }
                 ['quiz-next-bottom-bar','bank-confirm-pill','batch-floating-bar'].forEach(function(id){
@@ -458,9 +460,6 @@ class MainActivity : AppCompatActivity() {
                 row.appendChild(mkBtn('📋 更新日志', 'showChangelog'));
                 row.appendChild(mkBtn('ℹ️ 关于', 'showAbout'));
                 window.__zsb700HeaderInstalled = true;
-                // v1.63：三按钮注入撑高了岛，立刻回调网页重量 spacer，
-                // 岛底与内容贴合不重叠（此前量测时机早于注入会压住内容卡）
-                if (window.__zsb700IslandMeasure) window.__zsb700IslandMeasure();
                 return true;
               } catch(e){ return false; }
             })();
@@ -487,8 +486,9 @@ class MainActivity : AppCompatActivity() {
     private fun showFallbackMenuButton() {
         val btn = findViewById<Button>(R.id.btn_app_menu)
         val params = btn.layoutParams as ViewGroup.MarginLayoutParams
+        // v1.78 真全屏：导航栏已藏起，不再加导航栏高度，不然按钮浮得老高。
         params.bottomMargin =
-            (24 * resources.displayMetrics.density).toInt() + navigationBarHeight()
+            (24 * resources.displayMetrics.density).toInt()
         btn.layoutParams = params
         btn.visibility = View.VISIBLE
         btn.setOnClickListener { v ->

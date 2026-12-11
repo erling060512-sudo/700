@@ -214,12 +214,15 @@
     .quiz-options-blurred { filter: blur(8px); pointer-events: none; user-select: none; }
 
     /* ============================================================
-       v1.77：灵动岛已删——手机端同步电脑版顶栏。仅 <1024px 生效，电脑端原样。
-       顶部：全宽 sticky 条顶住顶部（与电脑端 sticky top-0 同一机制）；
-       滚动：收成右上角“展开菜单”胶囊（#expand-header-fab，电脑端原版同款），
-       胶囊出现/消失只是 hidden 类切换，无 FLIP、无缩放。
-       学习为主的强调层级不变：选中分类胶囊最实最醒目 > 进度数字/进度条
-       > 标题/徽章/美音英音/备份/深色等工具项（更小更淡）。
+       v1.78：顶栏恢复灵动岛之前原版（对照提交 f354111 / v1.61，
+       v1.62 bb58de7 做岛之前）。原版手机端没有任何单独的顶栏规则——
+       v1.61 全文 0 个 @media、0 处 backdrop-filter，手机端原样渲染
+       电脑端那套：白底 sticky 顶栏 + 里面深蓝渐变块 + 白底分类导航。
+       本版删掉手机端全部顶栏玻璃规则（浅蓝渐变、blur(12px)、描边/
+       阴影、顶部高光层、透明覆盖、按钮/分类/进度改浅蓝胶囊、文字描影、
+       深色玻璃变体），只留功能性规则：FPS 牌、震动开关、双列
+       content-visibility（v1.65 卡顿修）。收起胶囊与 0.3s 收起过渡
+       是原版 v1.37/v1.45 就有的，保留。
        ============================================================ */
     .fps-btn { display: none; }
     #fps-badge { display: none; }
@@ -244,111 +247,6 @@
         content-visibility: auto; contain-intrinsic-size: auto 340px;
       }
 
-      /* 顶栏：与电脑端同一条规则 sticky top-0，全宽、圆角 0，顶住顶部；
-         玻璃材质挂回顶栏自身（原来在空壳层上，壳已删）。 */
-      #main-header {
-        position: sticky;
-        top: 0;
-        left: 0;
-        width: 100%;
-        z-index: 40;
-        transform: none;
-        border-radius: 0;
-        overflow: visible;
-        background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(219,234,254,0.84) 55%, rgba(191,219,254,0.8));
-        -webkit-backdrop-filter: blur(12px) saturate(1.35);
-        backdrop-filter: blur(12px) saturate(1.35);
-        border: 1px solid rgba(255,255,255,0.95);
-        border-left: 0;
-        border-right: 0;
-        box-shadow: 0 3px 0 rgba(37,99,235,0.10), inset 0 1px 0 rgba(255,255,255,0.95);
-      }
-      /* 顶部镜面高光（原来在壳的 ::before 上，随壳移到顶栏自身） */
-      #main-header::before {
-        content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
-        background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.07) 38%, rgba(255,255,255,0) 62%);
-      }
-      /* 去掉深蓝块 + 白条分栏：同一块玻璃 */
-      #main-header > div:first-child { background: transparent !important; color: #0b2a52; }
-      #main-header nav { background: transparent !important; }
-      /* 展开顶栏顶部内边距 10px，文字贴近上沿不空 */
-      #main-header > div:first-child > div { padding: 10px 15px 4px; }
-      #main-header nav > div { padding: 8px 10px 12px; gap: 7px; }
-
-      /* 工具层弱化：标题更小更淡、徽章更小更淡 */
-      #main-header h1 { font-size: 15px; font-weight: 800; color: #0b2a52; margin-top: 6px; text-shadow: 0 1px 0 rgba(255,255,255,0.6); }
-      #main-header div:has(> h1) > div:first-child span { font-size: 10.5px; padding: 2px 8px; opacity: 1; font-weight: 800; }
-      #main-header div:has(> h1) > div:first-child span:first-child { background: rgba(251,191,36,0.95); color: #451a03; }
-      #engine-status-pill { background: rgba(209,250,229,0.9) !important; color: #064e3b !important; border-color: rgba(110,231,183,0.8) !important; }
-
-      /* 美音/英音、备份、深色（含 APK 壳注入的检查更新/更新日志/关于）：浅蓝胶囊、弱化一档 */
-      #main-header > div:first-child button:not(.tab-btn) {
-        border-radius: 999px !important;
-        font-size: 11.5px !important;
-        font-weight: 700 !important;
-        padding: 5px 10px !important;
-        background: rgba(219,234,254,0.94) !important;
-        color: #17457e !important;
-        border: 1px solid rgba(255,255,255,0.85) !important;
-      }
-      #main-header > div:first-child div:has(> #btn-accent-us) {
-        background: rgba(219,234,254,0.88) !important;
-        border: 1px solid rgba(255,255,255,0.8) !important;
-        border-radius: 999px !important;
-        padding: 3px !important;
-      }
-      #main-header #btn-accent-us.bg-amber-400,
-      #main-header #btn-accent-uk.bg-amber-400 { background: rgba(251,191,36,0.97) !important; color: #451a03 !important; }
-
-      /* 次强调：进度数字与进度条 */
-      #main-header > div:first-child > div > div:last-child { border-top: none !important; margin-top: 9px; padding-top: 0; color: #1d4066; font-size: 12.5px; font-weight: 600; text-shadow: 0 1px 0 rgba(255,255,255,0.55); }
-      #stat-days { color: #b45309 !important; font-size: 15px; }
-      #stat-mastered { color: #047857 !important; font-size: 15px; }
-      #stat-stubborn { color: #be123c !important; font-size: 15px; }
-      #stat-progress-pct { color: #b45309 !important; font-size: 13px; }
-      #stat-progress-bar { background: linear-gradient(90deg, #fbbf24, #34d399) !important; }
-      #main-header div:has(> #stat-progress-bar) { height: 10px; background: rgba(255,255,255,0.65) !important; }
-
-      /* 最强调：1-5 分类椭圆胶囊，浅蓝；选中态浅蓝里最深最实 + 加粗 */
-      #main-header .tab-btn {
-        flex: none !important;
-        min-width: 0 !important;
-        border: 1px solid rgba(255,255,255,0.9) !important;
-        border-radius: 999px !important;
-        background: rgba(219,234,254,0.94) !important;
-        color: #1d4e89 !important;
-        font-size: 12.5px !important;
-        font-weight: 700 !important;
-        padding: 9px 16px !important;
-      }
-      #main-header .tab-btn.font-extrabold {
-        background: rgba(59,130,246,0.96) !important;
-        color: #ffffff !important;
-        font-weight: 800 !important;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 10px rgba(59,130,246,0.3);
-      }
-
-      /* 深色模式：深色玻璃，层级不变 */
-      html.dark #main-header {
-        background: linear-gradient(135deg, rgba(30,58,110,0.9), rgba(15,35,70,0.87) 55%, rgba(23,50,95,0.85));
-        border-color: rgba(147,197,253,0.45);
-        box-shadow: 0 3px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(191,219,254,0.35);
-      }
-      html.dark #main-header::before { background: linear-gradient(180deg, rgba(191,219,254,0.20), rgba(191,219,254,0.04) 42%, rgba(191,219,254,0) 65%); }
-      html.dark #main-header > div:first-child { color: #eaf3ff; }
-      html.dark #main-header h1 { color: #eaf3ff; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
-      html.dark #engine-status-pill { background: rgba(6,78,59,0.85) !important; color: #d1fae5 !important; border-color: rgba(52,211,153,0.4) !important; }
-      html.dark #main-header > div:first-child button:not(.tab-btn) { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
-      html.dark #main-header > div:first-child div:has(> #btn-accent-us) { background: rgba(15,35,70,0.8) !important; border-color: rgba(147,197,253,0.3) !important; }
-      html.dark #main-header #btn-accent-us.bg-amber-400,
-      html.dark #main-header #btn-accent-uk.bg-amber-400 { background: rgba(217,164,32,0.9) !important; color: #451a03 !important; }
-      html.dark #main-header > div:first-child > div > div:last-child { color: #dbeafe; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
-      html.dark #stat-days, html.dark #stat-progress-pct { color: #fcd34d !important; }
-      html.dark #stat-mastered { color: #6ee7b7 !important; }
-      html.dark #stat-stubborn { color: #fda4af !important; }
-      html.dark #main-header div:has(> #stat-progress-bar) { background: rgba(255,255,255,0.18) !important; }
-      html.dark #main-header .tab-btn { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
-      html.dark #main-header .tab-btn.font-extrabold { background: rgba(59,130,246,0.9) !important; color: #ffffff !important; }
     }
   </style>
 </head>
