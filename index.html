@@ -507,6 +507,7 @@
 
             <!-- 检查版：帧率开关（仅手机端显示，电脑端隐藏保持原样） -->
             <button onclick="toggleIslandFps()" id="btn-island-fps" title="显示实时帧率，判断滑动流畅度" class="island-fps-btn">帧率</button>
+            <button onclick="toggleHaptics()" id="btn-haptics" title="震动反馈开/关" class="island-fps-btn">📳 震动</button>
 
             <button onclick="setHeaderCollapsed(true)" class="hidden lg:flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 hover:text-white text-xs font-bold border border-white/15 items-center gap-1 transition">
               <span>收起顶栏</span>
@@ -3076,6 +3077,49 @@
       try { localStorage.setItem("zsb700_island_fps", islandFpsOn ? "1" : "0"); } catch (e) {}
     }
     function toggleIslandFps() { setIslandFps(!islandFpsOn); }
+
+    // v1.65 震动反馈（对齐小说阅读器 v2.1.12/v1.0.11）：App 内优先走壳的原生
+    // 震动桥 ZSB700App.vibrate——Android WebView 的 navigator.vibrate 即使壳
+    // 声明了 VIBRATE 权限也常静默无-op，原生 Vibrator 单次脉冲才可靠；
+    // 浏览器走 navigator.vibrate，不支持的静默跳过。全部单次一下、不连震，
+    // 标准时长 16ms；发音播放不额外震。开关存 zsb700_haptics（on/off，
+    // 默认开，不进学习存档）。
+    let _lastHapticAt = 0;
+    function hapticsOn() {
+      try { return localStorage.getItem("zsb700_haptics") !== "off"; } catch (e) { return true; }
+    }
+    function haptic(ms) {
+      if (!hapticsOn()) return;
+      const now = performance.now();
+      if (now - _lastHapticAt < 70) return; // 70ms 内去重，不双震
+      _lastHapticAt = now;
+      const dur = Math.max(1, Math.min(200, ms || 16));
+      try {
+        const bridge = window.ZSB700App;
+        if (bridge && typeof bridge.vibrate === "function") bridge.vibrate(dur);
+        else if (navigator.vibrate) navigator.vibrate(dur);
+      } catch (e) {}
+    }
+    function setHaptics(on) {
+      try { localStorage.setItem("zsb700_haptics", on ? "on" : "off"); } catch (e) {}
+      const btn = document.getElementById("btn-haptics");
+      if (btn) { btn.textContent = on ? "📳 震动" : "📳 震动关"; btn.classList.toggle("fps-on", on); }
+    }
+    function toggleHaptics() { haptic(16); setHaptics(!hapticsOn()); }
+    document.addEventListener("DOMContentLoaded", () => {
+      try { setHaptics(localStorage.getItem("zsb700_haptics") !== "off"); } catch (e) {}
+    });
+    // 中央震动处理器：大部分可点控件统一单次震动（岛展开/收起、分类胶囊、
+    // 工具按钮、单词卡翻页/切换、测验选项、打卡勾选、弹窗内按钮等）；
+    // 滚动不震；发音按钮（speakText/speakTriple/连读）不额外震。
+    document.addEventListener("click", (e) => {
+      const el = e.target.closest && e.target.closest("button, [role=button], input[type=checkbox], label");
+      if (!el || el.disabled) return;
+      const oc = el.getAttribute("onclick") || "";
+      if (/speakText|speakTriple|toggleBatchPause|stopBatchSequence|startBatchRead/.test(oc)) return;
+      if (el.closest && el.closest("#btn-haptics")) return; // 开关自己在 toggleHaptics 里震
+      haptic(16);
+    }, true);
     document.addEventListener("DOMContentLoaded", () => {
       islandInit();
       try { if (localStorage.getItem("zsb700_island_fps") === "1") setIslandFps(true); } catch (e) {}

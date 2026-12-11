@@ -16,6 +16,9 @@ import android.text.style.StyleSpan
 import android.view.Gravity
 import android.net.Uri
 import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
@@ -492,6 +495,33 @@ class MainActivity : AppCompatActivity() {
     }
 
     // 注入到网页顶栏的三个按钮调原生逻辑（JS 桥接跑在后台线程，先切回主线程）。
+    // ---------- 原生单次震动脉冲（v1.65，对齐小说阅读器 v1.0.11） ----------
+    // Android WebView 的 navigator.vibrate 即使声明 VIBRATE 权限也常静默无-op，
+    // 网页在壳内改走这里。API 31+ 走 VibratorManager + VibrationAttributes
+    //（USAGE_TOUCH，跟随系统触感强度），旧版走 Vibrator。单次脉冲、绝不连震。
+    private fun nativeVibrate(ms: Int) {
+        try {
+            val dur = ms.coerceIn(1, 200)
+            val vib: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
+                val vm = getSystemService(VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vm?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(VIBRATOR_SERVICE) as? Vibrator
+            }
+            if (vib == null || !vib.hasVibrator()) return
+            val effect = VibrationEffect.createOneShot(dur.toLong(), VibrationEffect.DEFAULT_AMPLITUDE)
+            if (Build.VERSION.SDK_INT >= 31) {
+                val attrs = android.os.VibrationAttributes.Builder()
+                    .setUsage(android.os.VibrationAttributes.USAGE_TOUCH).build()
+                vib.vibrate(effect, attrs)
+            } else {
+                vib.vibrate(effect)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     inner class AppBridge {
         @JavascriptInterface
         fun checkUpdate() {
@@ -507,13 +537,23 @@ class MainActivity : AppCompatActivity() {
         fun showAbout() {
             runOnUiThread { showAboutDialog() }
         }
+
+        // v1.65 震动桥：网页经 ZSB700App.vibrate(ms) 走原生单次脉冲；
+        // 时长由网页决定（标准 16ms），钳制 1-200ms，绝不连震。
+        @JavascriptInterface
+        fun vibrate(ms: Int) {
+            nativeVibrate(ms)
+        }
     }
 
     // ---------- v1.63 玻璃风格弹窗（与网页玻璃岛同风格） ----------
     //
-    // 检查更新 / 更新日志 / 关于共用：浅蓝半透明渐变底 + 大圆角 + 白色描边 +
+    // 检查更新 / 更新日志 / 关于共用：高不透明磨砂玻璃底 + 大圆角 + 白色描边 +
     // 顶部高光感，按钮胶囊化；深色跟随系统（isNightMode）换深蓝玻璃。
-    // 原生弹窗没有 backdrop-filter，用半透明渐变 + 描边模拟液态玻璃质感。
+    // v1.65 泰英澄清：保留液态玻璃观感（渐变、高光、描边、圆角），但底要够实、
+    // 看不清下面页面内容——浅色约 96-98% 不透明浅蓝、深色同理深蓝，
+    // 再加 0.55 遮罩，视觉上是“实心磨砂玻璃”，不是透明玻璃、也不是纯色板。
+    // 原生弹窗没有 backdrop-filter，用高不透明渐变 + 描边模拟液态玻璃质感。
     private class GlassButton(
         val label: String,
         val primary: Boolean,
@@ -531,15 +571,15 @@ class MainActivity : AppCompatActivity() {
     private fun glassBackground(): GradientDrawable {
         val colors = if (isNightMode()) {
             intArrayOf(
-                Color.parseColor("#E61E3A6E"),
-                Color.parseColor("#E60F2346"),
-                Color.parseColor("#E617325F")
+                Color.parseColor("#F21E3A6E"),
+                Color.parseColor("#F00F2346"),
+                Color.parseColor("#EE17325F")
             )
         } else {
             intArrayOf(
-                Color.parseColor("#F2FFFFFF"),
-                Color.parseColor("#E8DBEAFE"),
-                Color.parseColor("#E0BFDBFE")
+                Color.parseColor("#F9FFFFFF"),
+                Color.parseColor("#F7DBEAFE"),
+                Color.parseColor("#F5BFDBFE")
             )
         }
         return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
@@ -625,7 +665,7 @@ class MainActivity : AppCompatActivity() {
                 )
                 background = capsuleBackground(gb.primary)
                 stateListAnimator = null
-                setOnClickListener { gb.action(dialog) }
+                setOnClickListener { nativeVibrate(16); gb.action(dialog) }
             }
             root.addView(
                 btn,
@@ -638,7 +678,7 @@ class MainActivity : AppCompatActivity() {
             dialog.show()
             dialog.window?.apply {
                 setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                setDimAmount(0.35f)
+                setDimAmount(0.55f)
                 val attrs = attributes
                 attrs.width = (resources.displayMetrics.widthPixels * 0.92).toInt()
                 attributes = attrs
@@ -1153,8 +1193,8 @@ class MainActivity : AppCompatActivity() {
                                 background = GradientDrawable().apply {
                                     cornerRadius = dp(18).toFloat()
                                     setColor(
-                                        if (isNightMode()) Color.parseColor("#592563EB")
-                                        else Color.parseColor("#8CFFFFFF")
+                                        if (isNightMode()) Color.parseColor("#D92563EB")
+                                        else Color.parseColor("#E6FFFFFF")
                                     )
                                     setStroke(
                                         dp(1),
