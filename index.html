@@ -4647,6 +4647,13 @@
         targetPanel.classList.add("panel-animate");
       }
       window.scrollTo(0, tabScrollPos[tabId] || 0);
+      // v1.93：切页签恢复记住的位置是程序跳动，不是用户滑动——立刻同步滚动
+      // 基准并清掉累计，免得闪卡页记住的深位置被滚动监听误当成往下猛滑，
+      // 一点到分类 3 就把顶栏收起。顶栏保持切之前的展开/收起状态；之后
+      // 真往下累计滑 24px 才收起、往上累计滑 24px 才展开。
+      lastScrollY = window.scrollY;
+      scrollAccumDown = 0;
+      scrollAccumUp = 0;
 
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.classList.remove("border-[#1e3a8a]", "text-[#1e3a8a]", "font-extrabold");
