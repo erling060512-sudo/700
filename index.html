@@ -402,8 +402,12 @@
       .header-badges { row-gap: 4px; padding-right: 126px; }
       /* 进度条上下边距 10px→8px */
       #main-header > div:first-child > div:first-child > div:nth-child(2) { margin-top: 8px !important; padding-top: 8px !important; }
-      /* FPS 牌开着时一律移到胶囊下方，不盖住常驻胶囊 */
-      body.fps-on #fps-badge { top: calc(64px + env(safe-area-inset-top, 0px)) !important; }
+      /* v1.85：帧率牌开着时，移到收起/展开胶囊正下方、挨着它一点点——
+         胶囊 top 12px + min-height 40px，下沿 52px（+安全区）；帧率牌顶
+         64px→58px，距胶囊下沿 6px，紧贴在胶囊正下方；right 仍是 12px，
+         与胶囊右对齐；同一条 env(safe-area-inset-top)，刘海区下两者相对
+         位置不变；展开态与收起态胶囊都在同一位置，帧率牌不用再分两种位置。 */
+      body.fps-on #fps-badge { top: calc(58px + env(safe-area-inset-top, 0px)) !important; }
 
       /* 深色玻璃：颜色适配，深字换浅字 */
       html.dark #main-header {
