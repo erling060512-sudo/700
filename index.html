@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
   <title>专升本700词 · 网课配套背单词系统（零基础26天通关版）</title>
   <!-- v1.58：发音预连接——有道真人音优先，提前把连接建好，第一次点读少等一次握手 -->
@@ -214,15 +214,17 @@
     .quiz-options-blurred { filter: blur(8px); pointer-events: none; user-select: none; }
 
     /* ============================================================
-       v1.78：顶栏恢复灵动岛之前原版（对照提交 f354111 / v1.61，
-       v1.62 bb58de7 做岛之前）。原版手机端没有任何单独的顶栏规则——
-       v1.61 全文 0 个 @media、0 处 backdrop-filter，手机端原样渲染
-       电脑端那套：白底 sticky 顶栏 + 里面深蓝渐变块 + 白底分类导航。
-       本版删掉手机端全部顶栏玻璃规则（浅蓝渐变、blur(12px)、描边/
-       阴影、顶部高光层、透明覆盖、按钮/分类/进度改浅蓝胶囊、文字描影、
-       深色玻璃变体），只留功能性规则：FPS 牌、震动开关、双列
-       content-visibility（v1.65 卡顿修）。收起胶囊与 0.3s 收起过渡
-       是原版 v1.37/v1.45 就有的，保留。
+       v1.78：顶栏 = 灵动岛之前原版布局（对照提交 f354111 / v1.61）
+       + 玻璃质感（v1.77 那套）。仅 <1024px 生效，电脑端原样。
+       布局按原版：全屏静态条，标题/工具/进度/分类的位置与尺寸不做
+       覆盖——分类恢复原版通栏页签（flex-1 + 下边框指示），标题、按钮、
+       进度恢复原版尺寸间距；岛版的椭圆胶囊分类、弱化层级全部去掉。
+       质感保留玻璃：浅蓝渐变 + blur(12px) + 描边/阴影/顶部高光。
+       只保留为玻璃可读性必需的颜色适配（浅色玻璃上深字、深色玻璃上
+       浅字），不改位置尺寸。无形变、无岛。
+       展开/收起是同一个按钮 #expand-header-fab，常驻右上角原地切换
+       （展开态点它收起、收起态点它展开），标题行里的手机版“收起顶栏”
+       按钮不再单独留（.btn-collapse-mobile）。胶囊与顶栏同款玻璃。
        ============================================================ */
     .fps-btn { display: none; }
     #fps-badge { display: none; }
@@ -247,6 +249,90 @@
         content-visibility: auto; contain-intrinsic-size: auto 340px;
       }
 
+      /* 玻璃（保留 v1.77）：浅蓝渐变 + 模糊 + 描边/阴影/顶部高光 */
+      #main-header {
+        position: sticky;
+        top: 0;
+        left: 0;
+        width: 100%;
+        z-index: 40;
+        transform: none;
+        border-radius: 0;
+        overflow: visible;
+        background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(219,234,254,0.84) 55%, rgba(191,219,254,0.8));
+        -webkit-backdrop-filter: blur(12px) saturate(1.35);
+        backdrop-filter: blur(12px) saturate(1.35);
+        border: 1px solid rgba(255,255,255,0.95);
+        border-left: 0;
+        border-right: 0;
+        box-shadow: 0 3px 0 rgba(37,99,235,0.10), inset 0 1px 0 rgba(255,255,255,0.95);
+      }
+      #main-header::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+        background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.07) 38%, rgba(255,255,255,0) 62%);
+      }
+      /* 玻璃透底：标题块与分类导航的原版底色（深蓝渐变/白底）让给玻璃 */
+      #main-header > div:first-child { background: transparent !important; color: #0b2a52; }
+      #main-header nav { background: transparent !important; }
+      /* 标题只改颜色（浅色玻璃上白字看不清），尺寸/间距按原版 */
+      #main-header h1 { color: #0b2a52; }
+      /* 发音徽章只改颜色，尺寸按原版 */
+      #engine-status-pill { background: rgba(209,250,229,0.9) !important; color: #064e3b !important; border-color: rgba(110,231,183,0.8) !important; }
+      /* 工具按钮只改底色/字色（浅色玻璃上原版白字看不清），圆角/尺寸按原版 */
+      #main-header > div:first-child button:not(.tab-btn) {
+        background: rgba(219,234,254,0.94) !important;
+        color: #17457e !important;
+        border: 1px solid rgba(255,255,255,0.85) !important;
+      }
+      /* 进度数字只改颜色（原版浅色数字在浅色玻璃上看不清），布局按原版 */
+      #stat-days { color: #b45309 !important; }
+      #stat-mastered { color: #047857 !important; }
+      #stat-stubborn { color: #be123c !important; }
+      #stat-progress-pct { color: #b45309 !important; }
+
+      /* 标题行里的手机版“收起顶栏”按钮不再单独留——收起/展开都由右上角
+         同一个胶囊按钮原地切换（见下），电脑版按钮不受影响 */
+      #main-header .btn-collapse-mobile { display: none !important; }
+
+      /* 展开/收起胶囊：同一个按钮常驻右上角（display 强制显示，不跟 hidden 类走），
+         原地切换状态；与顶栏同款玻璃；44px 高可点区域；顶缘避开刘海/安全区
+         （viewport-fit=cover 后 env(safe-area-inset-top) 在 App 里就是状态栏高） */
+      #expand-header-fab {
+        display: inline-flex !important;
+        top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+        right: 12px;
+        min-height: 44px;
+        padding: 10px 16px !important;
+        background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(219,234,254,0.92)) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(1.35);
+        backdrop-filter: blur(12px) saturate(1.35);
+        color: #17457e !important;
+        border: 1px solid rgba(255,255,255,0.95) !important;
+        box-shadow: 0 8px 22px rgba(37,99,235,0.22), inset 0 1px 0 rgba(255,255,255,0.95) !important;
+      }
+      /* FPS 牌开着时胶囊下移一档，不与帧率牌重叠（body.fps-on 由 setFps 挂） */
+      body.fps-on #expand-header-fab { top: calc(52px + env(safe-area-inset-top, 0px)) !important; }
+
+      /* 深色玻璃：颜色适配，深字换浅字 */
+      html.dark #main-header {
+        background: linear-gradient(135deg, rgba(30,58,110,0.9), rgba(15,35,70,0.87) 55%, rgba(23,50,95,0.85));
+        border-color: rgba(147,197,253,0.45);
+        box-shadow: 0 3px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(191,219,254,0.35);
+      }
+      html.dark #main-header::before { background: linear-gradient(180deg, rgba(191,219,254,0.20), rgba(191,219,254,0.04) 42%, rgba(191,219,254,0) 65%); }
+      html.dark #main-header > div:first-child { color: #eaf3ff; }
+      html.dark #main-header h1 { color: #eaf3ff; }
+      html.dark #engine-status-pill { background: rgba(6,78,59,0.85) !important; color: #d1fae5 !important; border-color: rgba(52,211,153,0.4) !important; }
+      html.dark #main-header > div:first-child button:not(.tab-btn) { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
+      html.dark #stat-days, html.dark #stat-progress-pct { color: #fcd34d !important; }
+      html.dark #stat-mastered { color: #6ee7b7 !important; }
+      html.dark #stat-stubborn { color: #fda4af !important; }
+      html.dark #expand-header-fab {
+        background: linear-gradient(135deg, rgba(30,58,110,0.92), rgba(15,35,70,0.9)) !important;
+        color: #eaf3ff !important;
+        border-color: rgba(147,197,253,0.45) !important;
+      }
+
     }
   </style>
 </head>
@@ -261,9 +347,9 @@
   </div>
 
   <!-- 顶部收起后右上角迷你恢复胶囊 -->
-  <button id="expand-header-fab" onclick="setHeaderCollapsed(false)" class="hidden fixed top-3 right-3 z-50 bg-slate-900/90 hover:bg-slate-950 text-white backdrop-blur-md px-3.5 py-2 rounded-full text-xs sm:text-sm font-extrabold shadow-lg border border-white/15 flex items-center gap-1.5 transition active:scale-95">
-    <span>展开菜单</span>
-    <span>▼</span>
+  <button id="expand-header-fab" onclick="toggleHeaderCollapsed()" class="hidden fixed top-3 right-3 z-50 bg-slate-900/90 hover:bg-slate-950 text-white backdrop-blur-md px-3.5 py-2 rounded-full text-xs sm:text-sm font-extrabold shadow-lg border border-white/15 flex items-center gap-1.5 transition active:scale-95">
+    <span id="fab-label">收起顶栏</span>
+    <span id="fab-arrow">▲</span>
   </button>
 
   <!-- 底部悬浮连读迷你控制条 -->
@@ -320,7 +406,7 @@
               </h1>
             </div>
 
-            <button onclick="setHeaderCollapsed(true)" title="收起顶部菜单，释放屏幕空间" class="lg:hidden shrink-0 bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl border border-white/20 flex items-center gap-1">
+            <button onclick="setHeaderCollapsed(true)" title="收起顶部菜单，释放屏幕空间" class="btn-collapse-mobile lg:hidden shrink-0 bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl border border-white/20 flex items-center gap-1">
               <span>收起顶栏</span>
               <span>▲</span>
             </button>
@@ -2671,6 +2757,7 @@
               fabEl.classList.add("hidden");
             }
           }
+          updateFabLabel();
           lastScrollY = currentY;
           } finally { tickingScroll = false; }
         });
@@ -2713,6 +2800,7 @@
       const btn = document.getElementById("btn-fps");
       if (btn) btn.classList.toggle("fps-on", fpsOn);
       fpsBadge().classList.toggle("show", fpsOn);
+      document.body.classList.toggle("fps-on", fpsOn);
       cancelAnimationFrame(fpsRaf);
       if (fpsOn) { fpsFrames = 0; fpsLast = 0; fpsBadge().textContent = "-- FPS"; fpsRaf = requestAnimationFrame(fpsTick); }
       try { localStorage.setItem("zsb700_fps", fpsOn ? "1" : "0"); } catch (e) {}
@@ -2792,7 +2880,26 @@
         fabEl.classList.add("hidden");
       }
       applyHeaderCollapsedLayout();
+      updateFabLabel();
     }
+    // v1.78：展开/收起是同一个按钮（#expand-header-fab）原地切换——按视觉状态
+    // （header-hidden 类）决定，不按 headerCollapsed（滚动自动隐藏时它仍是
+    // false，跟视觉不一致）。点按震动走中央处理器（按钮按下震一下），这里不另震。
+    function toggleHeaderCollapsed() {
+      const headerEl = document.getElementById("main-header");
+      const hidden = headerEl ? headerEl.classList.contains("header-hidden") : headerCollapsed;
+      setHeaderCollapsed(!hidden);
+    }
+    function updateFabLabel() {
+      const headerEl = document.getElementById("main-header");
+      const labelEl = document.getElementById("fab-label");
+      const arrowEl = document.getElementById("fab-arrow");
+      if (!labelEl || !arrowEl) return;
+      const hidden = headerEl ? headerEl.classList.contains("header-hidden") : headerCollapsed;
+      labelEl.textContent = hidden ? "展开菜单" : "收起顶栏";
+      arrowEl.textContent = hidden ? "▼" : "▲";
+    }
+    updateFabLabel();
     // 顶栏收起时窗口大小变了（顶栏换行高度变了），重新贴顶
     window.addEventListener("resize", () => {
       if (headerCollapsed) applyHeaderCollapsedLayout();
