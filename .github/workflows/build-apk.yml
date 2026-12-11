@@ -65,6 +65,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
+
       # 生成 launcher icon 要用 Pillow（tools/generate-icons.py）
       - name: Install Pillow for launcher icons
         run: pip install pillow
@@ -87,9 +88,9 @@ jobs:
         working-directory: android
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
+      # 文件名固定为 ZSB700.apk：直链 releases/latest/download/ZSB700.apk 靠它
       - name: Rename APK to fixed name
         run: |
-          # 文件名固定为 ZSB700.apk：直链 releases/latest/download/ZSB700.apk 靠它
           cp android/app/build/outputs/apk/release/app-release.apk ZSB700.apk
           ls -lh ZSB700.apk
 
