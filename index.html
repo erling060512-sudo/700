@@ -133,9 +133,13 @@
     html.dark textarea { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
 
     /* v1.80：展开胶囊——平时隐藏；顶栏收起时只剩它一个（右上角 fixed 玻璃胶囊）。
-       出现/消失只是 display 切换，无 FLIP、无缩放。 */
+       v1.81：display 瞬切改成 opacity+transform+visibility 过渡（淡入淡出 + 上浮 8px），
+       与顶栏同一条弹簧曲线同步出现/消失，不再突然弹出。 */
     #expand-header-fab {
-      display: none; position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 50;
+      display: inline-flex; visibility: hidden; opacity: 0; transform: translateY(-8px);
+      pointer-events: none;
+      transition: opacity 0.35s cubic-bezier(.32,1.08,.36,1), transform 0.35s cubic-bezier(.32,1.08,.36,1), visibility 0s linear 0.35s;
+      position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 50;
       align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px;
       font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap;
       border-radius: 999px; cursor: pointer;
@@ -145,7 +149,10 @@
       color: #17457e; border: 1px solid rgba(255,255,255,0.95);
       box-shadow: 0 4px 12px rgba(37,99,235,0.14), inset 0 1px 0 rgba(255,255,255,0.95);
     }
-    #main-header.header-hidden + #expand-header-fab { display: inline-flex; }
+    #main-header.header-hidden + #expand-header-fab {
+      visibility: visible; opacity: 1; transform: translateY(0); pointer-events: auto;
+      transition: opacity 0.35s cubic-bezier(.32,1.08,.36,1), transform 0.35s cubic-bezier(.32,1.08,.36,1), visibility 0s;
+    }
     html.dark #expand-header-fab {
       background: linear-gradient(135deg, rgba(30,58,110,0.92), rgba(15,35,70,0.9));
       color: #eaf3ff; border-color: rgba(147,197,253,0.45);
@@ -173,9 +180,15 @@
       .accent-seg .accent-btn.accent-on { background: #1e40af; color: #ffffff; }
     }
 
-    /* 顶部智能防遮挡收起动画 */
+    /* 顶部智能防遮挡收起动画
+       v1.81：电脑端原版与手机端共用 0.3s cubic-bezier(0.4,0,0.2,1)，
+       手机端顶栏约 330px 高、0.3s 走完全程显得又快又硬；改成 0.42s
+       弹簧缓动 cubic-bezier(.32,1.08,.36,1)（起步快、落定带一点回弹感，
+       只动 transform，不动模糊/缩放）；过渡里删掉 box-shadow（阴影动画
+       每帧重绘，WebView 上拖帧）。阈值 80/40/8px 不变。 */
     #main-header {
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
+      transition: transform 0.42s cubic-bezier(.32,1.08,.36,1);
+      will-change: transform;
     }
     #main-header.header-hidden {
       transform: translateY(-100%);
@@ -183,7 +196,7 @@
     }
     /* v1.37：顶栏收起时主内容区上移贴顶（跟顶栏一起滑动，无空隙）；点展开菜单时再推下来 */
     main {
-      transition: margin-top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: margin-top 0.42s cubic-bezier(.32,1.08,.36,1);
     }
     /* v1.45：跳转收起顶栏时瞬间到位、零过渡（跟空间一样）——顶栏 margin-top 和 transform 都带 0.3s 过渡时，跳转后新模块会被慢慢往上拉一个顶栏高度（约 330px），看着就是从下往上跳了一段；v1.44 只去了入场动画的上滑，没去这处。手动收起/展开和滚动自动隐藏的滑动动画保留 */
     #main-header.header-no-anim,
