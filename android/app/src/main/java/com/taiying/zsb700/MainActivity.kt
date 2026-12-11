@@ -5,13 +5,16 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
-import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.RelativeSizeSpan
+import android.text.style.ReplacementSpan
 import android.text.style.StyleSpan
 import android.view.Gravity
 import android.net.Uri
@@ -479,15 +482,18 @@ class MainActivity : AppCompatActivity() {
         btn.layoutParams = params
         btn.visibility = View.VISIBLE
         btn.setOnClickListener { v ->
+            // v1.67：兜底菜单本身是原生项，网页的中央震动处理器够不着，
+            // 点菜单按钮和每个菜单项都补一震（标准 16ms 单次）。
+            nativeVibrate(16)
             PopupMenu(this, v).apply {
                 menu.add(getString(R.string.check_update)).setOnMenuItemClickListener {
-                    checkForUpdates(); true
+                    nativeVibrate(16); checkForUpdates(); true
                 }
                 menu.add(getString(R.string.changelog)).setOnMenuItemClickListener {
-                    showChangelog(); true
+                    nativeVibrate(16); showChangelog(); true
                 }
                 menu.add(getString(R.string.about)).setOnMenuItemClickListener {
-                    showAboutDialog(); true
+                    nativeVibrate(16); showAboutDialog(); true
                 }
                 show()
             }
@@ -568,6 +574,10 @@ class MainActivity : AppCompatActivity() {
     private fun glassBodyColor(): Int =
         if (isNightMode()) Color.parseColor("#DBEAFE") else Color.parseColor("#1D4066")
 
+    // 正文里的次要文字（更新日志里的日期、署名脚注）：比正文再弱一档。
+    private fun glassMutedColor(): Int =
+        if (isNightMode()) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
+
     private fun glassBackground(): GradientDrawable {
         val colors = if (isNightMode()) {
             intArrayOf(
@@ -618,7 +628,7 @@ class MainActivity : AppCompatActivity() {
         this.text = text
         textSize = 14.5f
         setTextColor(glassBodyColor())
-        setLineSpacing(0f, 1.35f)
+        setLineSpacing(0f, 1.4f)
     }
 
     // 统一玻璃弹窗：标题 + 内容 View + 纵排胶囊按钮（主按钮实蓝、次按钮浅蓝）。
@@ -689,16 +699,39 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // v1.67：关于弹窗按更新日志卡片同一套视觉整理——标题行加粗、版本号
+    // 单独一行、正文行距 1.4；文字内容一个字没动，功能不动。
     private fun showAboutDialog() {
-        val msg = "专升本700词 · 网课配套背单词系统\n" +
-            "网页 v${currentWebVersion()} · APK v${BuildConfig.VERSION_NAME}\n\n" +
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(TextView(this).apply {
+            text = "专升本700词 · 网课配套背单词系统"
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(glassTitleColor())
+            setLineSpacing(0f, 1.4f)
+        })
+        content.addView(TextView(this).apply {
+            text = "网页 v${currentWebVersion()} · APK v${BuildConfig.VERSION_NAME}"
+            textSize = 13.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(glassBodyColor())
+            setLineSpacing(0f, 1.4f)
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(4) })
+        content.addView(glassMessage(
             "700 词 · 26 天通关，面向零基础考生。\n" +
-            "作者：TaiYing\n" +
-            "项目：github.com/erling060512-sudo/700\n" +
-            "学习进度存在本机，卸载或清除数据前请先用页面内备份导出。"
+                "作者：TaiYing\n" +
+                "项目：github.com/erling060512-sudo/700\n" +
+                "学习进度存在本机，卸载或清除数据前请先用页面内备份导出。"
+        ), LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(10) })
         showGlassDialog(
             getString(R.string.about),
-            glassMessage(msg),
+            content,
             listOf(GlassButton("好的", true) { it.dismiss() })
         )
     }
@@ -839,12 +872,17 @@ class MainActivity : AppCompatActivity() {
                 val content = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                 }
-                fun statusRow(text: String) {
+                // v1.67：两层状态行之间留 8dp 间距，与更新日志卡片内行距同一套视觉；
+                // 文案、按钮、流程一个字没动。
+                fun statusRow(text: String, topGapDp: Int = 0) {
                     content.addView(glassMessage(text).apply {
                         textSize = 15f
                         typeface = Typeface.DEFAULT_BOLD
                         setTextColor(glassTitleColor())
-                    })
+                    }, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { if (topGapDp > 0) topMargin = dp(topGapDp) })
                 }
                 statusRow(
                     if (webNewer) "🌐 网页内容：v${currentWebVersion()} → v$webVersion（有新版，热更新不用重装）"
@@ -852,7 +890,8 @@ class MainActivity : AppCompatActivity() {
                 )
                 statusRow(
                     if (apkNewer) "📦 APK 包体：v${BuildConfig.VERSION_NAME} → v$apkName（有新版，下载后系统安装）"
-                    else "📦 APK 包体：v${BuildConfig.VERSION_NAME}（已是最新）"
+                    else "📦 APK 包体：v${BuildConfig.VERSION_NAME}（已是最新）",
+                    topGapDp = 8
                 )
                 if (!webNewer && !apkNewer) {
                     if (manual) {
@@ -1114,6 +1153,225 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- 更新日志：拉 raw CHANGELOG.md，离线显示内置那份 ----------
 
+    // v1.67：更新日志按 markdown 渲染成排版卡片，不再直接显示 CHANGELOG.md 源码。
+    // 根因：v1.63 起卡片直接 setText(原文），##、**、- 全露在界面上
+    // （泰英 2026-12-11 真机截图）。修法：解析后渲染，源码符号绝不进界面；
+    // CHANGELOG.md 本身格式不动。渲染规则：
+    //  - 按 "## vX.Y — 日期" 切条目；卡片头：版本号 17sp 加粗深色 + 日期 12sp 弱化灰色；
+    //  - 每条开头的 **标题（署名，…改；…提出）**：标题留正文加粗，括号里的署名/
+    //    提出者备注抽出来，弱化成卡片底部 11sp 小字脚注，不占正文；
+    //  - 正文 **粗体** → 加粗、行内 `代码` → 小胶囊（圆角浅底）、"- " 行 → 圆点列表、
+    //    空行分段、行距 1.4；没配对的 ** 或 ` 按原文照显，不丢字。
+    // 懒加载不变：先 3 条、下拉逐批、底部“已显示 X / 共 Y 条”。
+    private class ChangelogEntry(val version: String, val date: String, val body: String)
+
+    private fun parseChangelogEntries(body: String): List<ChangelogEntry> {
+        val parts = body.split(Regex("(?m)^(?=## )"))
+            .map { it.trim() }
+            .filter { it.startsWith("## ") }
+        if (parts.isEmpty()) return listOf(ChangelogEntry("", "", body.trim()))
+        val headerRe = Regex("""^##\s+(v[\d.]+)\s*[—–-]\s*(\d{4}-\d{2}-\d{2})""")
+        return parts.map { part ->
+            val firstLineEnd = part.indexOf('\n').let { if (it < 0) part.length else it }
+            val firstLine = part.substring(0, firstLineEnd)
+            val m = headerRe.find(firstLine)
+            val version = m?.groupValues?.getOrNull(1)
+                ?: firstLine.removePrefix("## ").trim()
+            val date = m?.groupValues?.getOrNull(2) ?: ""
+            val rest = if (firstLineEnd < part.length) part.substring(firstLineEnd + 1).trim() else ""
+            ChangelogEntry(version, date, rest)
+        }
+    }
+
+    // 行内 markdown：**粗体**、 `代码`（小胶囊）；其余字符照原样。
+    // 粗体配对不许跨反引号：正文里若拿符号举例（如“双星号粗体”写成字面
+    // 星号），误配对会把几句话整段加粗还漏掉反引号——这种配对直接跳过、
+    // 按原文照显。CHANGELOG 里合法的粗体从不含反引号，合法的代码从不含星号。
+    private fun renderChangelogInline(text: String): SpannableStringBuilder {
+        val out = SpannableStringBuilder()
+        var i = 0
+        while (i < text.length) {
+            if (text.startsWith("**", i)) {
+                var end = text.indexOf("**", i + 2)
+                while (end > i + 2 && text.substring(i + 2, end).contains('`')) {
+                    end = text.indexOf("**", end + 2)
+                }
+                if (end > i + 2) {
+                    val start = out.length
+                    out.append(text.substring(i + 2, end))
+                    out.setSpan(StyleSpan(Typeface.BOLD), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    i = end + 2
+                    continue
+                }
+                out.append("**")
+                i += 2
+                continue
+            }
+            if (text[i] == '`') {
+                val end = text.indexOf('`', i + 1)
+                if (end > i + 1) {
+                    val start = out.length
+                    out.append(text.substring(i + 1, end))
+                    out.setSpan(ChangelogCodeSpan(), start, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    i = end + 1
+                    continue
+                }
+                out.append('`')
+                i++
+                continue
+            }
+            out.append(text[i])
+            i++
+        }
+        return out
+    }
+
+    // 行内 `代码` 的小胶囊：圆角浅底 + 深色字，按文字宽画圆角矩形。
+    private inner class ChangelogCodeSpan : ReplacementSpan() {
+        override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+            return (paint.measureText(text, start, end) + dp(14)).toInt()
+        }
+
+        override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+            val textW = paint.measureText(text, start, end)
+            val pad = dp(7).toFloat()
+            val rect = RectF(x, (top + dp(2)).toFloat(), x + textW + pad * 2, (bottom - dp(2)).toFloat())
+            val oldColor = paint.color
+            val oldStyle = paint.style
+            paint.color = if (isNightMode()) Color.parseColor("#33240F") else Color.parseColor("#E3EBF7")
+            paint.style = Paint.Style.FILL
+            canvas.drawRoundRect(rect, dp(7).toFloat(), dp(7).toFloat(), paint)
+            paint.color = if (isNightMode()) Color.parseColor("#FCD34D") else Color.parseColor("#17457E")
+            canvas.drawText(text, start, end, x + pad, y.toFloat(), paint)
+            paint.color = oldColor
+            paint.style = oldStyle
+        }
+    }
+
+    // 一条版本一张玻璃小卡：头行（版本号 + 日期）+ 正文段落/圆点列表 + 署名脚注。
+    private fun changelogEntryCard(entry: ChangelogEntry): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(if (isNightMode()) Color.parseColor("#D92563EB") else Color.parseColor("#E6FFFFFF"))
+                setStroke(dp(1), if (isNightMode()) Color.parseColor("#4093C5FD") else Color.parseColor("#BFFFFFFF"))
+            }
+        }
+        // 头行：版本号大号加粗深色 + 日期小字弱化灰色
+        if (entry.version.isNotEmpty()) {
+            val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            head.addView(TextView(this).apply {
+                text = entry.version
+                textSize = 17f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(glassTitleColor())
+            })
+            if (entry.date.isNotEmpty()) {
+                head.addView(TextView(this).apply {
+                    text = entry.date
+                    textSize = 12f
+                    setTextColor(glassMutedColor())
+                    setPadding(dp(8), dp(3), 0, 0)
+                })
+            }
+            card.addView(head)
+        }
+        // 正文：先拆开头的 **标题（署名…）**——标题留正文加粗，括号里的署名/
+        // 提出者备注抽成底部小字脚注；再按空行分段、"- " 行变圆点列表。
+        var rest = entry.body.trim()
+        if (rest.startsWith("- ")) rest = rest.substring(2).trim()
+        var footnote: String? = null
+        var lead: String? = null
+        if (rest.startsWith("**")) {
+            val end = rest.indexOf("**", 2)
+            if (end > 2) {
+                lead = rest.substring(2, end)
+                rest = rest.substring(end + 2).trim()
+            }
+        }
+        if (lead != null) {
+            val open = lead.indexOf('（')
+            val close = if (open >= 0) lead.indexOf('）', open) else -1
+            if (open >= 0 && close > open) {
+                val note = lead.substring(open + 1, close)
+                if (note.contains("改") || note.contains("提出") || note.contains("青灵") || note.contains("泰英")) {
+                    footnote = note
+                    lead = (lead.substring(0, open) + lead.substring(close + 1)).trim()
+                }
+            }
+        }
+        var bodyTopGap = if (entry.version.isNotEmpty()) 8 else 0
+        fun addBody(content: CharSequence) {
+            val tv = TextView(this).apply {
+                text = content
+                textSize = 13.5f
+                setTextColor(glassBodyColor())
+                setLineSpacing(0f, 1.4f)
+            }
+            card.addView(tv, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { if (bodyTopGap > 0) topMargin = dp(bodyTopGap) })
+            bodyTopGap = 6
+        }
+        fun addBullet(content: CharSequence) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(TextView(this).apply {
+                text = "•"
+                textSize = 13.5f
+                setTextColor(glassBodyColor())
+                setLineSpacing(0f, 1.4f)
+                setPadding(0, 0, dp(8), 0)
+            })
+            row.addView(TextView(this).apply {
+                text = content
+                textSize = 13.5f
+                setTextColor(glassBodyColor())
+                setLineSpacing(0f, 1.4f)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            card.addView(row, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { if (bodyTopGap > 0) topMargin = dp(bodyTopGap) })
+            bodyTopGap = 6
+        }
+        if (!lead.isNullOrEmpty()) addBody(renderChangelogInline("**$lead**"))
+        val para = StringBuilder()
+        fun flushPara() {
+            if (para.isNotEmpty()) {
+                addBody(renderChangelogInline(para.toString().trim()))
+                para.setLength(0)
+            }
+        }
+        for (raw in rest.split('\n')) {
+            val line = raw.trim()
+            if (line.isEmpty()) { flushPara(); continue }
+            if (line.startsWith("- ")) {
+                flushPara()
+                addBullet(renderChangelogInline(line.substring(2).trim()))
+            } else {
+                if (para.isNotEmpty()) para.append(' ')
+                para.append(line)
+            }
+        }
+        flushPara()
+        if (footnote != null) {
+            val ft = TextView(this).apply {
+                text = footnote
+                textSize = 11f
+                setTextColor(glassMutedColor())
+                setLineSpacing(0f, 1.3f)
+            }
+            card.addView(ft, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) })
+        }
+        return card
+    }
+
     // v1.63 重写：①懒加载——CHANGELOG 按版本条目（## vX.Y）切分，打开只渲染
     // 最近 3 条，往下拉接近底部再逐批加 3 条，需要多少加载多少，不一次全渲染
     // （日志只会越来越长）；底部常驻“已显示 X / 共 Y 条”，关掉重开回到最近 3 条。
@@ -1183,47 +1441,12 @@ class MainActivity : AppCompatActivity() {
                         return@runOnUiThread
                     }
                     // 按版本标题切条目，条目内容不截断；标题前的说明文字不算一条
-                    val entries = body.split(Regex("(?m)^(?=## )"))
-                        .map { it.trim() }
-                        .filter { it.startsWith("## ") }
-                    val shownEntries = if (entries.isEmpty()) listOf(body.trim()) else entries
+                    val shownEntries = parseChangelogEntries(body)
                     var shownCount = 0
                     fun renderNextBatch() {
                         val end = minOf(shownCount + 3, shownEntries.size)
                         while (shownCount < end) {
-                            val entry = shownEntries[shownCount]
-                            val card = TextView(this).apply {
-                                textSize = 13.5f
-                                setTextColor(glassBodyColor())
-                                setLineSpacing(0f, 1.35f)
-                                setPadding(dp(14), dp(12), dp(14), dp(12))
-                                background = GradientDrawable().apply {
-                                    cornerRadius = dp(18).toFloat()
-                                    setColor(
-                                        if (isNightMode()) Color.parseColor("#D92563EB")
-                                        else Color.parseColor("#E6FFFFFF")
-                                    )
-                                    setStroke(
-                                        dp(1),
-                                        if (isNightMode()) Color.parseColor("#4093C5FD")
-                                        else Color.parseColor("#BFFFFFFF")
-                                    )
-                                }
-                                // 首行版本标题加粗放大，正文照原文不截断
-                                val firstLineEnd = entry.indexOf('\n')
-                                    .let { if (it < 0) entry.length else it }
-                                // 用 setText 而非 text = ：外层有同名 var text: String? 会遮蔽 TextView 属性
-                                setText(SpannableString(entry).apply {
-                                    setSpan(
-                                        StyleSpan(Typeface.BOLD), 0, firstLineEnd,
-                                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                    )
-                                    setSpan(
-                                        RelativeSizeSpan(1.18f), 0, firstLineEnd,
-                                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                    )
-                                })
-                            }
+                            val card = changelogEntryCard(shownEntries[shownCount])
                             list.addView(
                                 card,
                                 LinearLayout.LayoutParams(
