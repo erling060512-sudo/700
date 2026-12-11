@@ -214,55 +214,29 @@
     .quiz-options-blurred { filter: blur(8px); pointer-events: none; user-select: none; }
 
     /* ============================================================
-       检查版（未发布）：手机端玻璃岛顶栏。仅 <1024px 生效，电脑端原样。
-       学习为主的强调层级：选中分类胶囊最实最醒目 > 进度数字/进度条
+       v1.77：灵动岛已删——手机端同步电脑版顶栏。仅 <1024px 生效，电脑端原样。
+       顶部：全宽 sticky 条顶住顶部（与电脑端 sticky top-0 同一机制）；
+       滚动：收成右上角“展开菜单”胶囊（#expand-header-fab，电脑端原版同款），
+       胶囊出现/消失只是 hidden 类切换，无 FLIP、无缩放。
+       学习为主的强调层级不变：选中分类胶囊最实最醒目 > 进度数字/进度条
        > 标题/徽章/美音英音/备份/深色等工具项（更小更淡）。
-       顶栏改 fixed 覆盖层：收起形变不改变文档流，滑动不回弹；
-       内容区顶部留白由 --island-space 控制，手动/跳转收起时同步收缩。
        ============================================================ */
-    .island-fps-btn { display: none; }
-    #island-fps-badge { display: none; }
-    #island-title-layer { display: none; }
-    .island-shell { display: none; }
+    .fps-btn { display: none; }
+    #fps-badge { display: none; }
     @media (max-width: 1023.98px) {
       html { overflow-anchor: none; }
-      .island-fps-btn { display: inline-flex; align-items: center; }
-      .island-fps-btn.fps-on { background: rgba(96,165,250,0.85) !important; color: #ffffff !important; }
-      #island-fps-badge {
+      .fps-btn { display: inline-flex; align-items: center; }
+      .fps-btn.fps-on { background: rgba(96,165,250,0.85) !important; color: #ffffff !important; }
+      #fps-badge {
         position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 60;
         pointer-events: none; padding: 5px 12px; border-radius: 999px;
         font-size: 12px; font-weight: 800; color: #12325e; font-variant-numeric: tabular-nums;
         background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(219,234,254,0.96));
-        /* v1.76：帧率牌不再做背景模糊——它是常驻固定层，blur(10px) 是页面上
-           第二块实时模糊；实底渐变视觉几乎不变，滚动/形变少一层重算。 */
         border: 1px solid rgba(255,255,255,0.9);
         box-shadow: 0 8px 22px rgba(37,99,235,0.22), inset 0 1px 0 rgba(255,255,255,0.95);
       }
-      #island-fps-badge.show { display: block; }
-      html.dark #island-fps-badge { color: #eaf3ff; background: linear-gradient(135deg, rgba(30,58,110,0.88), rgba(15,35,70,0.85)); border-color: rgba(147,197,253,0.4); }
-      #expand-header-fab { display: none !important; }
-      body > main { padding-top: var(--island-space, 320px) !important; transition: none; }
-      /* v1.76：留白过渡直接取消——根因：padding-top 过渡 0.40s 期间每帧
-         都要重排整个 813 张卡的网格；islandMeasure 在页面加载、+350/+1200ms、
-         每次展开落定、ResizeObserver 回调里都会调 islandSetSpace，等于每次
-         展开后都有一段 400ms 的全页布局动画，手机 WebView 上这就是一动就
-         掉到十几帧的窗口。留白改为瞬切（小说岛 v2.1.8 也是占位瞬间落定，
-         不动画占位高度）；形变期的视觉连续由 islandBodyAnim（main
-         translateY，合成器动画）承担，切换完归零无跳变。 */
-      body.island-animating > main { transition: none !important; }
-      /* v1.68：滚动中岛的 backdrop-filter 每帧重算下面 813 张卡，是闪卡双列
-         顶部上下滑掉帧的主因之一（v1.65 的 content-visibility 只省了离屏卡的
-         渲染，没省岛模糊本身的重算）。滚动时临时关模糊、底色换近不透明实色，
-         停稳 140ms 后恢复玻璃；切换期不切换（材质恒定），观感不断。
-         v1.68 复核 content-visibility：规则直接挂在网格子元素上，卡片由
-         buildWordCardElement 生成、无行内样式覆盖，离屏跳过是生效的。 */
-      body.island-scrolling .island-shell {
-        -webkit-backdrop-filter: none; backdrop-filter: none;
-        background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(219,234,254,0.96) 55%, rgba(191,219,254,0.95));
-      }
-      html.dark body.island-scrolling .island-shell {
-        background: linear-gradient(135deg, rgba(30,58,110,0.97), rgba(15,35,70,0.96) 55%, rgba(23,50,95,0.95));
-      }
+      #fps-badge.show { display: block; }
+      html.dark #fps-badge { color: #eaf3ff; background: linear-gradient(135deg, rgba(30,58,110,0.88), rgba(15,35,70,0.85)); border-color: rgba(147,197,253,0.4); }
       /* v1.65 卡顿修：双列视图 813 张卡全量进 DOM，滚动重绘拖帧。离屏卡用
          content-visibility 跳过渲染（保留约 340px 固有高防跳），只画视口附近；
          卡片内容/发音/双列单张选择都不变。 */
@@ -270,107 +244,34 @@
         content-visibility: auto; contain-intrinsic-size: auto 340px;
       }
 
+      /* 顶栏：与电脑端同一条规则 sticky top-0，全宽、圆角 0，顶住顶部；
+         玻璃材质挂回顶栏自身（原来在空壳层上，壳已删）。 */
       #main-header {
-        position: fixed;
-        top: calc(10px + env(safe-area-inset-top, 0px));
-        left: 50%;
-        transform: translateX(-50%);
-        width: calc(100% - 20px);
+        position: sticky;
+        top: 0;
+        left: 0;
+        width: 100%;
         z-index: 40;
-        border-radius: 30px;
-        /* v1.70：玻璃材质从整岛移到空壳层 .island-shell；v1.73：形变恢复，
-           尺寸由 island-mini 类定、形变由 WAAPI FLIP 做（只动 transform，
-           合成器动画；v1.76 起圆角不再进 WAAPI，圆角动画每帧重绘整岛，
-           圆角随类瞬切——小说岛 FLIP 同款），不动画 width/height/max-height
-           （逐帧重排是掉帧与重影来源）。岛本身透明、无边框、无阴影；
-           overflow 默认 visible，形变期 .island-morphing 改 hidden 裁掉
-           缩放中的内容残影。 */
+        transform: none;
+        border-radius: 0;
         overflow: visible;
-        background: transparent;
-        border: 0;
-        box-shadow: none;
-        transform: translate3d(-50%, 0, 0);
-        transform-origin: 50% 0;
-        /* 尺寸瞬时切换，不动画 width/height/max-height
-           （逐帧重排是掉帧与重影来源）；v1.72 起无 FLIP、无 WAAPI 形变，
-           切换只有淡入淡出+瞬切 */
-        transition: transform 0.18s cubic-bezier(0.32, 1.28, 0.36, 1);
-      }
-      /* v1.72：空壳背景层是静态玻璃，不再参与任何动画。内容（标题/徽章/
-         工具/进度/分类）不在壳内；切换时内容只淡透明度，壳只随尺寸瞬切。 */
-      .island-shell {
-        display: block; position: absolute; inset: 0; z-index: -1;
-        border-radius: inherit; overflow: hidden;
         background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(219,234,254,0.84) 55%, rgba(191,219,254,0.8));
         -webkit-backdrop-filter: blur(12px) saturate(1.35);
         backdrop-filter: blur(12px) saturate(1.35);
         border: 1px solid rgba(255,255,255,0.95);
-        /* 阴影恒定零模糊半径：缩放时带模糊的阴影逐帧重绘是掉帧主因，凸起感靠边框+顶部高光层 */
+        border-left: 0;
+        border-right: 0;
         box-shadow: 0 3px 0 rgba(37,99,235,0.10), inset 0 1px 0 rgba(255,255,255,0.95);
-        transform-origin: 50% 0;
-        pointer-events: none;
       }
-      /* 顶部镜面高光层改挂在壳上（只动渐变，不加模糊层，保帧率） */
-      .island-shell::before {
-        content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+      /* 顶部镜面高光（原来在壳的 ::before 上，随壳移到顶栏自身） */
+      #main-header::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
         background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.07) 38%, rgba(255,255,255,0) 62%);
       }
-      html.dark .island-shell::before { background: linear-gradient(180deg, rgba(191,219,254,0.20), rgba(191,219,254,0.04) 42%, rgba(191,219,254,0) 65%); }
-      /* 壳 z-index:-1：岛本身（position:fixed，z-index:40）自成层叠上下文，
-         壳画在岛背景层、页面内容之上、岛内文字之下；内容层不用加定位——
-         尤其不能给 >div:first-child 加 position:relative，否则药丸态 h1
-         （absolute inset:0）的包含块会变成被折叠到 0 高的内容 div，标题错位。 */
-      /* 材质边界切换（小说版 v2.0.9 教训的修正版）：稳态同一套浅蓝玻璃 +
-         恒定 blur(12px)；模糊只在滚动开始/停稳这两个边界切一次。v1.73：
-         形变期壳切一次近不透明实底+关模糊（400ms 内），落定恢复玻璃，
-         中途恒定不开关，否则模糊/清晰之间跳闪；帧率靠形变只动
-         transform/opacity、不逐帧重排来保。 */
-      /* v1.73：灵动岛形变恢复——对照小说阅读器 createIsland（xiaoshuo
-         v2.0.5/v2.0.7/v2.0.9）搬过来。v1.72 砍掉 FLIP 改瞬切淡入淡出是不对的，
-         泰英明确动态效果必须保留。小说岛做法：外壳 FLIP 真实尺寸比缩放
-         （展开约205高↔药丸54，sy约3.8），440ms cubic-bezier(.32,1.10,.36,1)，
-         形变期两套内容 opacity 0 隐藏、文字不参与拉伸，外壳不透明实底，
-         落定后目标内容 160ms 淡入交接；材质恒定不切换；will-change 只在
-         形变期加；内容层 translateY 与岛同曲线同步；留白瞬间落定。
-         700 对照后独有的问题（逐项修）：①展开岛约300px↔药丸54，sy约5.5，
-         比小说岛 3.8 大，形变期内容必须藏干净（.island-morphing 下
-         .island-fold 与 h1 都 opacity 0），只留空壳形变；②700 曾有独立标题
-         层飞过去，小说岛没有——双标题是重影来源之一，本版不恢复标题层，
-         标题随目标内容淡入，全程单层；③700 曾在形变期切实底/切模糊来回换
-         材质，本版形变期只在壳上切一次近不透明实底+关模糊（400ms 内），
-         落定恢复玻璃，中途恒定；④700 曾有 opacity:0 !important 盖掉 WAAPI
-         淡入（v1.69 真根因），本版形变期隐藏只用 CSS 类管 opacity，WAAPI
-         只动 transform 与 border-radius，两者不打架；⑤700 留白 padding
-         过渡逐帧重排 813 张卡，本版留白瞬间落定+内容层 translateY 与岛
-         同曲线同步（照搬小说岛 v2.1.8）。
-         时长按泰英要求 400ms、过冲 1.06（小说岛 440ms/1.10 略收一点）。
-         双列视图（发音闪卡双列）重点：形变只动 transform/opacity，绝不动
-         布局；形变期壳关模糊换实底，不再每帧重算下面 813 张卡的模糊；
-         滚动时岛是 fixed 覆盖层、不参与重排，滚动模糊降级（body.
-         island-scrolling）与形变互斥，切换开始即清掉。 */
-      #main-header.island-morphing { will-change: transform; overflow: hidden; }
-      #main-header.island-morphing .island-fold,
-      #main-header.island-morphing h1 { opacity: 0 !important; transition: none !important; }
-      #main-header.island-morphing .island-shell {
-        -webkit-backdrop-filter: none; backdrop-filter: none;
-        background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(219,234,254,0.96) 55%, rgba(191,219,254,0.95));
-      }
-      html.dark #main-header.island-morphing .island-shell {
-        background: linear-gradient(135deg, rgba(30,58,110,0.97), rgba(15,35,70,0.96) 55%, rgba(23,50,95,0.95));
-      }
-      /* 高光层已移到 .island-shell::before（见上），不在整岛上。 */
-      /* 按压反馈：只动 transform（借鉴 Dynamic Island 的 whileTap 缩放） */
-      #main-header.island-mini:active { transform: translate3d(-50%, 0, 0) scale(0.97); }
-      #main-header .tab-btn:active, #main-header > div:first-child button:not(.tab-btn):active { transform: scale(0.975); }
-      #main-header .tab-btn, #main-header > div:first-child button:not(.tab-btn) { transition: transform 0.16s ease, background-color 0.2s ease, color 0.2s ease; }
-      /* 跟手准备态：刚离开顶部就轻微收缩 + 非标题内容先淡一档，随后弹簧收成药丸 */
-      /* 准备态只淡内容、不改宽度，避免滚动中逐帧重排 */
-      #main-header.island-prep .island-fold { opacity: 0.45; }
-      #main-header.header-hidden { transform: translate3d(-50%, 0, 0); }
       /* 去掉深蓝块 + 白条分栏：同一块玻璃 */
       #main-header > div:first-child { background: transparent !important; color: #0b2a52; }
       #main-header nav { background: transparent !important; }
-      /* v1.63：展开岛顶部内边距 13px→10px，文字贴近岛上沿不空（APK 壳注入的状态栏内边距在手机端另行取消，见 MainActivity 注入样式） */
+      /* 展开顶栏顶部内边距 10px，文字贴近上沿不空 */
       #main-header > div:first-child > div { padding: 10px 15px 4px; }
       #main-header nav > div { padding: 8px 10px 12px; gap: 7px; }
 
@@ -379,8 +280,6 @@
       #main-header div:has(> h1) > div:first-child span { font-size: 10.5px; padding: 2px 8px; opacity: 1; font-weight: 800; }
       #main-header div:has(> h1) > div:first-child span:first-child { background: rgba(251,191,36,0.95); color: #451a03; }
       #engine-status-pill { background: rgba(209,250,229,0.9) !important; color: #064e3b !important; border-color: rgba(110,231,183,0.8) !important; }
-      /* 原“收起顶栏”按钮手机端去掉：下滑自动收成药丸 */
-      #main-header button[onclick="setHeaderCollapsed(true)"] { display: none !important; }
 
       /* 美音/英音、备份、深色（含 APK 壳注入的检查更新/更新日志/关于）：浅蓝胶囊、弱化一档 */
       #main-header > div:first-child button:not(.tab-btn) {
@@ -429,54 +328,15 @@
         box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 4px 10px rgba(59,130,246,0.3);
       }
 
-      /* 收起成药丸：只完整显示“专升本700词” */
-      #main-header.island-mini { width: 198px; border-radius: 999px; cursor: pointer; }
-      #main-header .island-fold {
-        max-height: 160px; opacity: 1; visibility: visible; overflow: hidden;
-        /* v1.73：落定交接淡入 180ms——形变期 .island-morphing 把折叠区压在
-           opacity 0，形变一落定摘掉该类，折叠区走这条过渡淡入（小说岛
-           160ms 淡入交接的做法）；收起时目标是药丸标题，折叠区不淡入。 */
-        transition: opacity 0.18s ease-out;
-      }
-      #main-header.island-mini .island-fold {
-        max-height: 0 !important; opacity: 0; visibility: hidden;
-        margin-top: 0 !important; margin-bottom: 0 !important;
-        padding-top: 0 !important; padding-bottom: 0 !important;
-      }
-      #main-header.island-mini { height: 54px; }
-      #main-header.island-mini > div:first-child > div { padding: 0 8px; }
-      /* 标题绝对定位 + flex 双向居中，不受折叠区块残余间隙/padding 影响，上下正中 */
-      #main-header.island-mini h1 {
-        position: absolute; inset: 0; z-index: 3; margin: 0; font-size: 0; white-space: nowrap;
-        display: flex; align-items: center; justify-content: center; line-height: 1;
-      }
-      #main-header.island-mini h1::before { content: "专升本700词"; font-size: 14.5px; line-height: 1; font-weight: 800; color: #0b2a52; letter-spacing: 0.5px; }
-      /* v1.68：药丸发音路径状态——泰英明确不要单独设计颜色，直接用徽章原本的
-         圆点：徽章 updateEngineBadge 用的是 emoji 🟢/🔵/🟡，v1.67 药丸用的 CSS ●
-         + 自配色值（#047857/#2563eb/#b45309）色相与 emoji 对不上。这次药丸
-         h1::after 直接用同一套 emoji，不再给圆点配颜色；
-         离线与无声都是 🟡，以“离线/无声”文字区分（徽章本身也同色只以文字区分）；
-         深色模式同理，emoji 在深浅底上都一样。展开徽章本身不动；状态仍跟
-         发音链实际出声路径走。 */
-      #main-header.island-mini h1::after { content: "🟢 有道"; font-size: 12px; line-height: 1; font-weight: 800; letter-spacing: 0; margin-left: 8px; }
-      #main-header[data-audio-route="baidu"].island-mini h1::after { content: "🔵 百度"; }
-      #main-header[data-audio-route="offline"].island-mini h1::after { content: "🟡 离线"; }
-      #main-header[data-audio-route="none"].island-mini h1::after { content: "🟡 无声"; }
-      /* v1.72：独立标题层已删，.mini-audio-status 规则随之删除 */
-      @media (prefers-reduced-motion: reduce) {
-        #main-header, #main-header .island-fold, #main-header h1, body > main { transition-duration: 0.01s !important; }
-      }
-
       /* 深色模式：深色玻璃，层级不变 */
-      html.dark .island-shell {
+      html.dark #main-header {
         background: linear-gradient(135deg, rgba(30,58,110,0.9), rgba(15,35,70,0.87) 55%, rgba(23,50,95,0.85));
         border-color: rgba(147,197,253,0.45);
         box-shadow: 0 3px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(191,219,254,0.35);
       }
+      html.dark #main-header::before { background: linear-gradient(180deg, rgba(191,219,254,0.20), rgba(191,219,254,0.04) 42%, rgba(191,219,254,0) 65%); }
       html.dark #main-header > div:first-child { color: #eaf3ff; }
       html.dark #main-header h1 { color: #eaf3ff; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
-      html.dark #main-header.island-mini h1::before { color: #eaf3ff; }
-      /* v1.68：药丸状态圆点直接用 emoji，深色模式不再另配颜色 */
       html.dark #engine-status-pill { background: rgba(6,78,59,0.85) !important; color: #d1fae5 !important; border-color: rgba(52,211,153,0.4) !important; }
       html.dark #main-header > div:first-child button:not(.tab-btn) { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
       html.dark #main-header > div:first-child div:has(> #btn-accent-us) { background: rgba(15,35,70,0.8) !important; border-color: rgba(147,197,253,0.3) !important; }
@@ -532,14 +392,14 @@
   <!-- v1.47：底部垫高块已移到 </main> 末尾（见下面）——它之前放在 body 顶部（顶栏前面），连读一显示就把整页内容往下顶 100vh，
        第一张卡被顶到 1500px 开外、平滑滚动要一路滑上去，看着就是大幅弹跳；垫高块只应放在内容最下面、往下撑页面。 -->
 
-  <!-- v1.34：测验“下一题”悬浮胶囊（灵动岛/原子岛样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；横着的“下一题”箭头保留。 -->
+  <!-- v1.34：测验“下一题”悬浮胶囊（底部居中样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；横着的“下一题”箭头保留。 -->
   <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
     <button onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
       ➡️ 下一题
     </button>
   </div>
 
-  <!-- v1.46：题库/词库多选确认胶囊（灵动岛样式，底部居中）——勾了方框后点它应用多选，上面显示已选数量 -->
+  <!-- v1.46：题库/词库多选确认胶囊（底部居中样式）——勾了方框后点它应用多选，上面显示已选数量 -->
   <div id="bank-confirm-pill" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
     <button onclick="applyBankMulti()" id="bank-confirm-btn" class="w-full py-3.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-base font-extrabold shadow-xl transition">
       ✅ 应用选择
@@ -588,8 +448,8 @@
             </button>
 
             <!-- 检查版：帧率开关（仅手机端显示，电脑端隐藏保持原样） -->
-            <button onclick="toggleIslandFps()" id="btn-island-fps" title="显示实时帧率，判断滑动流畅度" class="island-fps-btn">帧率</button>
-            <button onclick="toggleHaptics()" id="btn-haptics" title="震动反馈开/关" class="island-fps-btn">📳 震动</button>
+            <button onclick="toggleFps()" id="btn-fps" title="显示实时帧率，判断滑动流畅度" class="fps-btn">帧率</button>
+            <button onclick="toggleHaptics()" id="btn-haptics" title="震动反馈开/关" class="fps-btn">📳 震动</button>
 
             <button onclick="setHeaderCollapsed(true)" class="hidden lg:flex px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-blue-100 hover:text-white text-xs font-bold border border-white/15 items-center gap-1 transition">
               <span>收起顶栏</span>
@@ -637,10 +497,6 @@
         </button>
       </div>
     </nav>
-    <!-- v1.70 空壳背景层：必须放最后——APK 壳注入样式用 #main-header>div:first-child
-         给内容层加状态栏内边距，壳放第一会抢走这个选择器；壳 absolute inset:0，
-         内容层用 position:relative;z-index:1 盖在壳上面，DOM 顺序不影响层叠。 -->
-    <div class="island-shell" aria-hidden="true"></div>
   </header>
 
   <!-- 主内容区 -->
@@ -2887,24 +2743,17 @@
     // =========================================================================
     let lastScrollY = window.scrollY;
     let tickingScroll = false;
-    // v1.68：滚动停稳计时（岛模糊降级用，见 scroll 监听）
-    let islandScrollEndTimer = null;
     // v1.34：点“下一题”滚回时，不让顶栏滑下来——程序滚动期间先拦住“上滑就显示顶栏”那条分支，滚完 700ms 后恢复；滚到离顶端 40px 以内仍正常显示顶栏
     let suppressHeaderShow = false;
 
+    // v1.77：灵动岛已删——手机端与电脑端走同一条滚动分支（电脑端原版）：
+    // 往下滚过 80px 藏顶栏、右上角显示“展开菜单”胶囊；回顶部 40px 内或往上
+    // 滑超 8px 显示顶栏、隐藏胶囊；胶囊出现/消失只是 hidden 类切换，无形变。
     window.addEventListener("scroll", () => {
-      // v1.76：滚动第一帧就关岛模糊——原来只在 rAF 回调里加 island-scrolling，
-      // 手指动起来到 rAF 跑之间那几帧还在算 blur(12px)；类切换本身很便宜，
-      // 这里同步加、140ms 停稳后摘（rAF 里原有逻辑不动）。
-      if (islandMobile()) {
-        const _sh = document.getElementById("main-header");
-        if (_sh && !_sh.classList.contains("island-morphing")) document.body.classList.add("island-scrolling");
-      }
       if (!tickingScroll) {
         window.requestAnimationFrame(() => {
-          // v1.75：try/finally 硬化——v1.73 的教训：rAF 回调里任何一次抛错
-          // （当时是未声明的 lastIslandAutoSwitch）都会让 tickingScroll
-          // 永远卡在 true，之后所有滚动事件都被 if (!tickingScroll) 挡掉，
+          // v1.75：try/finally 硬化——rAF 回调里任何一次抛错都会让
+          // tickingScroll 永远卡在 true，之后所有滚动事件都被挡掉，
           // 滚动监听永久死亡。现在就算里面再抛错，finally 也一定把
           // tickingScroll 放回 false，下一次滚动还能正常处理。
           try {
@@ -2912,34 +2761,7 @@
           const headerEl = document.getElementById("main-header");
           const fabEl = document.getElementById("expand-header-fab");
 
-          if (islandMobile()) {
-            // v1.68：滚动中岛临时关模糊（body.island-scrolling，停稳 140ms 恢复），
-            // 滚动每帧不再重算岛后 813 张卡的模糊；收起淡出期不切换材质
-            // （island-morphing 形变期不加这个类，切换开始时也会清掉它），免得切换中途闪一下。
-            if (!headerEl.classList.contains("island-morphing")) document.body.classList.add("island-scrolling");
-            if (islandScrollEndTimer) clearTimeout(islandScrollEndTimer);
-            islandScrollEndTimer = setTimeout(() => document.body.classList.remove("island-scrolling"), 140);
-            // 检查版玻璃岛三态状态机（泰英定）：
-            //  auto          按 scrollTop 阈值自动收放（>12 准备、>48 收药丸、<8 展开，迟滞防横跳，见 islandAutoApply）
-            //  manual-open   中途点药丸展开：再发生累计 ≥12px 滚动位移（任一方向）立即收回并回 auto
-            //  manual-closed 点岛空白/页面空白收起：保持药丸，累计滚动 ≥12px 后回 auto 按阈值走
-            // 跳转收起（headerCollapsed）不走自动逻辑，点药丸才展开（原语义保留）。
-            if (!headerCollapsed) {
-              if (islandMode === "manual-open") {
-                if (Math.abs(currentY - islandManualBaseY) >= 12) {
-                  islandMode = "auto";
-                  if (currentY >= 10) islandSetMini(headerEl, true);
-                }
-              } else if (islandMode === "manual-closed") {
-                if (Math.abs(currentY - islandManualBaseY) >= 12) {
-                  islandMode = "auto";
-                  islandAutoApply(headerEl, currentY);
-                }
-              } else {
-                islandAutoApply(headerEl, currentY);
-              }
-            }
-          } else if (!headerCollapsed) {
+          if (!headerCollapsed) {
             if (currentY > 80 && currentY > lastScrollY + 8) {
               headerEl.classList.add("header-hidden");
               fabEl.classList.remove("hidden");
@@ -2963,12 +2785,6 @@
       const headerEl = document.getElementById("main-header");
       const mainEl = document.querySelector("main");
       if (!headerEl || !mainEl) return;
-      if (islandMobile()) {
-        // 玻璃岛是 fixed 覆盖层：留白由 islandSetMini 按接近顶部/中途规则管理，
-        // 这里不直接改留白，避免中途展开/收起推页面
-        mainEl.style.marginTop = "0px";
-        return;
-      }
       if (headerCollapsed) {
         mainEl.style.marginTop = `-${headerEl.offsetHeight}px`;
       } else {
@@ -2976,283 +2792,42 @@
       }
     }
 
-    // ---- 检查版玻璃岛（手机端） ----
-    const islandMq = window.matchMedia("(max-width: 1023.98px)");
-    let islandExpandedSpace = 320;
-    let islandSpace = 320; // 当前内容区顶部留白（px）
-    let islandMode = "auto"; // auto | manual-open | manual-closed
-    let islandManualBaseY = 0;
-    // v1.73：形变恢复（见 islandSetMini）——v1.72 砍掉 FLIP 改瞬切淡入淡出
-    // 是不对的，泰英明确动态效果必须保留。对照小说阅读器 createIsland
-    // （xiaoshuo v2.0.5/v2.0.7/v2.0.9）搬过来：外壳 FLIP 真实尺寸比缩放，
-    // 400ms 弹簧，形变期内容藏起、落定淡入；标题两态各一份，不再用独立
-    // 标题层飞过去；外壳（.island-shell）是玻璃背景，形变期切一次实底。
-    let islandToken = 0;
-    // v1.75：补回 v1.73 重写岛代码时误删的三个声明（逐项见 CHANGELOG 根因，
-    // 全部是 git diff 135df75 实锤的删除行，不是新增设计）：
-    // ① lastIslandAutoSwitch——没它，滚动监听第一次到阈值就抛
-    //    ReferenceError，tickingScroll 卡死、自动收起永久失效；
-    // ② islandSetSpace——没它，islandSetMini 在接近顶部（最常见情况）类已
-    //    切完、WAAPI 动画还没建就抛错，岛瞬切、无动画；islandMeasure 在页面
-    //    加载时也抛错，ResizeObserver/重测定时器全没挂上；
-    // ③ currentAudioRoute + setAudioRoute（及 AUDIO_ROUTE_LABELS）——没它，
-    //    islandInit 在 DOMContentLoaded 时抛错，发音徽章更新（updateEngineBadge）
-    //    每次切发音路径也抛错，药丸状态 emoji 永远停在默认“🟢 有道”。
-    let lastIslandAutoSwitch = 0;
-    const AUDIO_ROUTE_LABELS = { youdao: "有道", baidu: "百度", offline: "离线", none: "无声" };
-    let currentAudioRoute = "youdao";
-    function setAudioRoute(route) {
-      if (!AUDIO_ROUTE_LABELS[route]) return;
-      currentAudioRoute = route;
-      const h = document.getElementById("main-header");
-      if (h) h.dataset.audioRoute = route;
-      // v1.72：独立标题层已删，药丸状态只靠 h1::after（CSS，按 data-audio-route 换 emoji），这里不用再同步标题层
-    }
-    function islandSetSpace(px) {
-      islandSpace = px;
-      document.documentElement.style.setProperty("--island-space", px + "px");
-    }
-    const ISLAND_MORPH_MS = 400;  // v1.73：形变时长（小说岛 440ms 略收一点）
-    const ISLAND_MORPH_EASING = "cubic-bezier(.32,1.06,.36,1)"; // 过冲 1.06（小说岛 1.10 略收一点）
-    let islandAnim = null, islandBodyAnim = null;
-    function islandClearBodyShift() {
-      if (islandBodyAnim) { islandBodyAnim.cancel(); islandBodyAnim = null; }
-      const m = document.querySelector("body > main");
-      if (m) { m.style.transform = ""; m.style.willChange = ""; }
-    }
-    // v1.73：灵动岛形变恢复——对照小说阅读器 createIsland（xiaoshuo v2.0.5/
-    // v2.0.7/v2.0.9）搬过来。v1.72 砍掉 FLIP 改瞬切淡入淡出是不对的，泰英明确
-    // 动态效果必须保留。小说岛做法：外壳 FLIP 真实尺寸比缩放，440ms
-    // cubic-bezier(.32,1.10,.36,1)，形变期两套内容 opacity 0 隐藏、文字不参与
-    // 拉伸，外壳不透明实底，落定后目标内容 160ms 淡入交接；材质恒定不切换；
-    // will-change 只在形变期加；内容层 translateY 与岛同曲线同步；留白瞬间落定。
-    // 700 对照后独有的问题（逐项修）：①展开岛约300px↔药丸54，sy约5.5，比小说
-    // 岛 3.8 大——形变期内容必须藏干净（.island-morphing 下 .island-fold 与 h1
-    // 都 opacity 0），只留空壳形变；②700 曾有独立标题层飞过去，小说岛没有，
-    // 双标题是重影来源之一——本版不恢复标题层，标题随目标内容淡入，全程单层；
-    // ③700 曾在形变期切实底/切模糊来回换材质，本版形变期只在壳上切一次近不
-    // 透明实底+关模糊（400ms 内），落定恢复玻璃，中途恒定；④700 曾有
-    // opacity:0 !important 盖掉 WAAPI 淡入（v1.69 真根因），本版形变期隐藏只用
-    // CSS 类管 opacity，WAAPI 只动 transform 与 border-radius，两者不打架；
-    // ⑤700 留白 padding 过渡逐帧重排 813 张卡，本版留白瞬间落定+内容层
-    // translateY 与岛同曲线同步（照搬小说岛 v2.1.8）。
-    // 双列视图（发音闪卡双列）重点：形变只动 transform/opacity，绝不动布局；
-    // 形变期壳关模糊换实底，不再每帧重算下面 813 张卡的模糊；滚动时岛是 fixed
-    // 覆盖层、不参与重排；content-visibility 复核过是生效的（规则直接挂在
-    // #flash-cards-grid > div 上，卡片无行内样式覆盖，固有高 340px 保留），
-    // 本版不动它。真机以泰英在双列顶部上下快滑为准。
-    function islandSetMini(headerEl, mini) {
-      if (headerEl.classList.contains("island-mini") === mini) return;
-      const myToken = ++islandToken;
-      // 打断形变时先读当前内容层 transform（取消动画后就读不到了，小说岛同款顺序）
-      const mainElEarly = document.querySelector("body > main");
-      let bodyTyCur = 0;
-      if (mainElEarly && islandBodyAnim) {
-        const mm = getComputedStyle(mainElEarly).transform.match(/matrix\(([^)]+)\)/);
-        if (mm) bodyTyCur = parseFloat(mm[1].split(",")[5]) || 0;
-      }
-      if (islandAnim) { islandAnim.cancel(); islandAnim = null; }
-      if (islandBodyAnim) { islandBodyAnim.cancel(); islandBodyAnim = null; }
-      headerEl.classList.remove("island-prep");
-      // 切换期材质恒定：清掉滚动模糊降级，切换中途不开关模糊
-      document.body.classList.remove("island-scrolling");
-      if (islandScrollEndTimer) { clearTimeout(islandScrollEndTimer); islandScrollEndTimer = null; }
-      lastIslandAutoSwitch = performance.now();
-      // 留白目标只在接近顶部时算（已定规则），中途/贴底不动
-      const y = window.scrollY;
-      const delta = Math.max(0, islandExpandedSpace - islandMiniSpace());
-      let spaceTarget = null;
-      if (mini) {
-        if (y < delta) spaceTarget = Math.min(islandSpace, islandMiniSpace() + y); // 只收缩不回涨：已贴合过的不再推页面
-      } else if (y < 10) {
-        spaceTarget = islandExpandedSpace;
-      }
-      const mainEl = document.querySelector("body > main");
-      const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      // FLIP 第一步：记旧几何、旧圆角与内容层位置（小说岛 createIsland.setState 同款）
-      const firstRect = headerEl.getBoundingClientRect();
-      const bodyTopBefore = mainEl ? mainEl.offsetTop : 0;
-      const scrollBefore = window.scrollY;
-      headerEl.style.transition = ""; headerEl.style.transform = "";
-      headerEl.classList.toggle("island-mini", mini);
-      if (spaceTarget !== null) islandSetSpace(spaceTarget);
-      const lastRect = headerEl.getBoundingClientRect();
-      // 留白瞬间落定（小说岛 v2.1.8）：内容层用 transform 与岛同曲线同步，
-      // 第一帧屏幕位置不变、随后全程贴岛底走、落定归零，不逐帧重排。
-      const layoutShift = mainEl ? (mainEl.offsetTop - bodyTopBefore) + (scrollBefore - window.scrollY) : 0;
-      const shiftFrom = bodyTyCur - layoutShift;
-      const clamp = (v, m) => Math.max(-m, Math.min(m, v));
-      const dx = clamp((firstRect.left + firstRect.width / 2) - (lastRect.left + lastRect.width / 2), 60);
-      const dy = clamp(firstRect.top - lastRect.top, 90);
-      const sx = lastRect.width ? firstRect.width / lastRect.width : 1;
-      const sy = lastRect.height ? firstRect.height / lastRect.height : 1;
-      if (reduced || !headerEl.animate ||
-          (Math.abs(sx - 1) <= .01 && Math.abs(sy - 1) <= .01 && Math.abs(dx) <= 1 && Math.abs(dy) <= 1)) {
-        islandClearBodyShift();
-        headerEl.classList.remove("island-morphing");
-        document.body.classList.remove("island-animating");
-        if (!mini) islandMeasure();
-        return;
-      }
-      document.body.classList.add("island-animating");
-      if (mainEl && Math.abs(shiftFrom) > .5 && mainEl.animate) {
-        mainEl.style.willChange = "transform";
-        islandBodyAnim = mainEl.animate(
-          [{ transform: `translateY(${shiftFrom.toFixed(1)}px)` },
-           { transform: "translateY(0px)" }],
-          { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING });
-        const done = () => { if (myToken === islandToken) islandClearBodyShift(); };
-        islandBodyAnim.onfinish = done; islandBodyAnim.oncancel = done;
-      } else islandClearBodyShift();
-      // 形变：外壳 FLIP 真实尺寸比缩放，只动 transform（合成器动画）。
-      // v1.76：border-radius 不再进 WAAPI 关键帧——Chromium 里圆角动画
-      // 不是合成器动画，每帧都要重绘整岛；小说岛 createIsland 的 FLIP
-      // 也只动 transform（head.animate([{transform: from}, {transform: to}])),
-      // 圆角随类切换瞬切。形变期 .island-morphing 藏起两套内容（只留空壳），
-      // 落定摘掉该类、目标内容 180ms 淡入交接。
-      headerEl.classList.add("island-morphing");
-      const baseX = "-50%"; // 岛 left:50% 锚定水平中心，第一帧起中心对齐
-      const from = `translate(calc(${baseX} + ${dx.toFixed(1)}px),${dy.toFixed(1)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
-      const to = `translate(calc(${baseX} + 0px),0px) scale(1,1)`;
-      islandAnim = headerEl.animate(
-        [{ transform: from }, { transform: to }],
-        { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING });
-      islandAnim.onfinish = () => {
-        if (myToken !== islandToken) return;
-        islandAnim = null;
-        headerEl.classList.remove("island-morphing");
-        document.body.classList.remove("island-animating");
-        if (!mini) islandMeasure();
-      };
-      islandAnim.oncancel = () => {
-        if (myToken !== islandToken) return;
-        headerEl.classList.remove("island-morphing");
-        document.body.classList.remove("island-animating");
-      };
-    }
-    // v1.68：顶部临界加滞回——展开 <8px、收起 >48px，中间 8–48px 是死区，
-    // 顶部上下快滑不再反复横跳；自动切换之间至少隔 200ms（lastIslandAutoSwitch
-    // 在 islandSetMini 里每次切换开始时打点），快滑抖动时不反复取消/重开切换。
-    function islandAutoSwitchReady() { return performance.now() - lastIslandAutoSwitch >= 200; }
-    function islandAutoApply(headerEl, currentY) {
-      if (currentY < 8) {
-        if (headerEl.classList.contains("island-mini") && islandAutoSwitchReady()) islandSetMini(headerEl, false);
-        headerEl.classList.remove("island-prep");
-      } else if (currentY > 48) {
-        if (!headerEl.classList.contains("island-mini") && islandAutoSwitchReady()) islandSetMini(headerEl, true);
-      } else if (currentY > 12 && !headerEl.classList.contains("island-mini")) {
-        headerEl.classList.add("island-prep");
-      } else if (currentY <= 12) {
-        headerEl.classList.remove("island-prep");
-      }
-    }
-    // 手动收起：纯覆盖层，内容区留白恒定不变，页面内容纹丝不动（泰英定）
-    function islandManualClose(headerEl) {
-      if (headerEl.classList.contains("island-mini")) return;
-      islandMode = "manual-closed";
-      islandManualBaseY = window.scrollY;
-      islandSetMini(headerEl, true);
-    }
-    function islandMobile() { return islandMq.matches; }
-    // v1.63：留白必须把岛的 top 偏移算进去——App 里 top 含状态栏安全区，
-    // 只算岛高会让岛底压住内容卡（真机截图实证）；药丸留白同理按 top+54+12。
-    function islandTopOffset() {
-      const h = document.getElementById("main-header");
-      const t = h ? parseFloat(getComputedStyle(h).top) : NaN;
-      return isNaN(t) ? 10 : t;
-    }
-    function islandMiniSpace() { return Math.round(islandTopOffset() + 54 + 12); }
-    function islandMeasure() {
-      const headerEl = document.getElementById("main-header");
-      // 切换期（收起淡出 150ms）不量测：滚动/切换中强制布局是顿挫来源
-      if (!headerEl || !islandMobile() || headerEl.classList.contains("island-mini") || headerEl.classList.contains("island-morphing")) return;
-      islandExpandedSpace = Math.round(headerEl.getBoundingClientRect().bottom + 12);
-      // 接近顶部展开态留白跟随实测高贴合；中途展开是覆盖层，留白不动
-      if (!headerCollapsed && window.scrollY < 10) islandSetSpace(islandExpandedSpace);
-    }
-    function islandInit() {
-      // v1.75：幂等 guard——islandInit 里挂了岛的 click 处理器和空白处收起
-      // 处理器，若它被重复执行（例如页面重载逻辑多次调它），一次点按会触发
-      // 两次切换（收起后立刻又展开，看着像“点按没有动画/收不回去”），所以
-      // 只允许执行一次。
-      if (window.__zsb700IslandInitDone) return;
-      window.__zsb700IslandInitDone = true;
-      const headerEl = document.getElementById("main-header");
-      if (!headerEl) return;
-      // 给要折叠的区块打标记（徽章行、工具行、进度行、分类导航），不改 DOM 结构，APK 注入锚点不变
-      const titleBlock = headerEl.querySelector("h1")?.parentElement;
-      if (titleBlock?.firstElementChild) titleBlock.firstElementChild.classList.add("island-fold");
-      const toolsRow = document.getElementById("btn-accent-us")?.closest("div.flex-wrap");
-      if (toolsRow) toolsRow.classList.add("island-fold");
-      const statsRow = document.getElementById("stat-days")?.closest("div.border-t");
-      if (statsRow) statsRow.classList.add("island-fold");
-      const nav = headerEl.querySelector("nav");
-      if (nav) nav.classList.add("island-fold");
-      // 点药丸展开（进 manual-open，基准记当前 scrollTop，展开动画自身不触发滚动位移判定）；
-      // 展开态点岛的非按钮区域（标题/空白）手动收起；点按钮不误触、正常执行。
-      // v1.67：点按展开/收起要有一震——v1.65 中央处理器只认 button，点岛
-      // 标题区根本落不到 button 上，islandSetMini 里也从没调过 haptic()，
-      // 所以岛点按一直没震感（泰英 2026-12-11 实测确认）。这里是点按分支
-      // 才震；滑动自动收起走滚动监听、不经过这里，按泰英定不震。
-      headerEl.addEventListener("click", (e) => {
-        if (!islandMobile()) return;
-        if (e.target.closest("button, a, input, select, textarea, label")) return;
-        haptic(16);
-        if (headerEl.classList.contains("island-mini")) {
-          if (headerCollapsed) setHeaderCollapsed(false);
-          else islandSetMini(headerEl, false);
-          islandMode = window.scrollY < 10 ? "auto" : "manual-open";
-          islandManualBaseY = window.scrollY;
-        } else {
-          islandManualClose(headerEl);
-        }
-      });
-      // 点页面空白处收起：岛外、非交互元素、非弹窗内才收
-      document.addEventListener("click", (e) => {
-        if (!islandMobile() || headerEl.classList.contains("island-mini")) return;
-        if (headerEl.contains(e.target)) return;
-        if (e.target.closest("button, a, input, select, textarea, label, #backup-modal, #word-popup-modal")) return;
-        haptic(16); // v1.67：点空白收起是点按，也震一下；滑动自动收起不震
-        islandManualClose(headerEl);
-      });
-      headerEl.dataset.audioRoute = currentAudioRoute; // v1.66：药丸默认发音状态“有道”
-      islandMeasure();
-      // App 壳注入三按钮后主动回调重量留白（注入撑高岛、spacer 同步贴合）
-      window.__zsb700IslandMeasure = islandMeasure;
-      // 字体/Tailwind 后到、APK 注入按钮后高度会变，展开态下重新量留白
-      setTimeout(islandMeasure, 350);
-      setTimeout(islandMeasure, 1200);
-      if (window.ResizeObserver) new ResizeObserver(() => islandMeasure()).observe(headerEl);
-    }
     // 检查版帧率牌：rAF 实测，约每 0.5 秒刷新；默认关，开关记独立 key，不进学习存档
-    let islandFpsOn = false, islandFpsRaf = 0, islandFpsFrames = 0, islandFpsLast = 0;
-    function islandFpsBadge() {
-      let b = document.getElementById("island-fps-badge");
-      if (!b) { b = document.createElement("div"); b.id = "island-fps-badge"; b.textContent = "-- FPS"; document.body.appendChild(b); }
+    let fpsOn = false, fpsRaf = 0, fpsFrames = 0, fpsLast = 0;
+    function fpsBadge() {
+      let b = document.getElementById("fps-badge");
+      if (!b) { b = document.createElement("div"); b.id = "fps-badge"; b.textContent = "-- FPS"; document.body.appendChild(b); }
       return b;
     }
-    function islandFpsTick(t) {
-      if (!islandFpsOn) return;
-      islandFpsFrames++;
-      if (!islandFpsLast) islandFpsLast = t;
-      if (t - islandFpsLast >= 500) {
-        const fps = Math.round(islandFpsFrames * 1000 / (t - islandFpsLast));
-        islandFpsBadge().textContent = fps + " FPS";
-        islandFpsFrames = 0; islandFpsLast = t;
+    function fpsTick(t) {
+      if (!fpsOn) return;
+      fpsFrames++;
+      if (!fpsLast) fpsLast = t;
+      if (t - fpsLast >= 500) {
+        const fps = Math.round(fpsFrames * 1000 / (t - fpsLast));
+        fpsBadge().textContent = fps + " FPS";
+        fpsFrames = 0; fpsLast = t;
       }
-      islandFpsRaf = requestAnimationFrame(islandFpsTick);
+      fpsRaf = requestAnimationFrame(fpsTick);
     }
-    function setIslandFps(on) {
-      islandFpsOn = !!on && islandMobile();
-      const btn = document.getElementById("btn-island-fps");
-      if (btn) btn.classList.toggle("fps-on", islandFpsOn);
-      islandFpsBadge().classList.toggle("show", islandFpsOn);
-      cancelAnimationFrame(islandFpsRaf);
-      if (islandFpsOn) { islandFpsFrames = 0; islandFpsLast = 0; islandFpsBadge().textContent = "-- FPS"; islandFpsRaf = requestAnimationFrame(islandFpsTick); }
-      try { localStorage.setItem("zsb700_island_fps", islandFpsOn ? "1" : "0"); } catch (e) {}
+    function setFps(on) {
+      fpsOn = !!on;
+      const btn = document.getElementById("btn-fps");
+      if (btn) btn.classList.toggle("fps-on", fpsOn);
+      fpsBadge().classList.toggle("show", fpsOn);
+      cancelAnimationFrame(fpsRaf);
+      if (fpsOn) { fpsFrames = 0; fpsLast = 0; fpsBadge().textContent = "-- FPS"; fpsRaf = requestAnimationFrame(fpsTick); }
+      try { localStorage.setItem("zsb700_fps", fpsOn ? "1" : "0"); } catch (e) {}
     }
-    function toggleIslandFps() { setIslandFps(!islandFpsOn); }
-
+    function toggleFps() { setFps(!fpsOn); }
+    document.addEventListener("DOMContentLoaded", () => {
+      try {
+        // v1.77：FPS 开关的 localStorage 键名已更新，旧键做一次迁移读取，
+        // 避免已开 FPS 的用户升级后开关静默归零
+        const stored = localStorage.getItem("zsb700_fps") ?? localStorage.getItem("zsb700_island_fps");
+        if (stored === "1") setFps(true);
+      } catch (e) {}
+    });
     // v1.65 震动反馈（对齐小说阅读器 v2.1.12/v1.0.11）：App 内优先走壳的原生
     // 震动桥 ZSB700App.vibrate——Android WebView 的 navigator.vibrate 即使壳
     // 声明了 VIBRATE 权限也常静默无-op，原生 Vibrator 单次脉冲才可靠；
@@ -3301,33 +2876,6 @@
       if (el.closest && el.closest("#btn-haptics")) return; // 开关自己在 toggleHaptics 里震
       haptic(16);
     }, true);
-    document.addEventListener("DOMContentLoaded", () => {
-      islandInit();
-      try { if (localStorage.getItem("zsb700_island_fps") === "1") setIslandFps(true); } catch (e) {}
-    });
-    islandMq.addEventListener?.("change", () => {
-      const headerEl = document.getElementById("main-header");
-      const fabEl = document.getElementById("expand-header-fab");
-      const mainEl = document.querySelector("main");
-      if (!headerEl) return;
-      if (islandMobile()) {
-        headerEl.classList.remove("header-hidden");
-        fabEl?.classList.add("hidden");
-        if (headerCollapsed) headerEl.classList.add("island-mini");
-        islandMeasure();
-        applyHeaderCollapsedLayout();
-      } else {
-        headerEl.classList.remove("island-mini", "island-prep", "island-morphing");
-        if (islandAnim) { islandAnim.cancel(); islandAnim = null; }
-        if (islandBodyAnim) { islandBodyAnim.cancel(); islandBodyAnim = null; }
-        islandClearBodyShift();
-        document.body.classList.remove("island-animating");
-        document.documentElement.style.removeProperty("--island-space");
-        if (mainEl) mainEl.style.marginTop = "0px";
-        if (headerCollapsed) { headerEl.classList.add("header-hidden"); fabEl?.classList.remove("hidden"); }
-        applyHeaderCollapsedLayout();
-      }
-    });
     function setHeaderCollapsed(collapsed) {
       headerCollapsed = collapsed;
       const headerEl = document.getElementById("main-header");
@@ -3338,19 +2886,7 @@
         const mainEl = document.querySelector("main");
         if (mainEl) mainEl.classList.remove("header-no-anim");
       }
-      if (islandMobile()) {
-        // 手机端：收起=收成药丸（不再整条藏起+展开菜单按钮），展开=恢复整岛，
-        // 切换走 islandSetMini（v1.72 起无 FLIP，只有淡入淡出+瞬切）；跳转收起落点在顶部，留白直接收到药丸高贴合
-        headerEl.classList.remove("header-hidden");
-        fabEl.classList.add("hidden");
-        if (collapsed) {
-          islandSetMini(headerEl, true);
-          islandSetSpace(islandMiniSpace());
-          islandMode = "manual-closed"; islandManualBaseY = window.scrollY;
-        } else {
-          islandSetMini(headerEl, false);
-        }
-      } else if (collapsed) {
+      if (collapsed) {
         headerEl.classList.add("header-hidden");
         fabEl.classList.remove("hidden");
       } else {
@@ -3361,7 +2897,6 @@
     }
     // 顶栏收起时窗口大小变了（顶栏换行高度变了），重新贴顶
     window.addEventListener("resize", () => {
-      if (islandMobile()) islandMeasure();
       if (headerCollapsed) applyHeaderCollapsedLayout();
     });
 
@@ -3438,8 +2973,6 @@
     }
 
     function updateEngineBadge(text, isFallback = false) {
-      // v1.66：展开徽章每变一次，药丸发音状态同步跟实际路径走
-      setAudioRoute(text.includes("百度") ? "baidu" : text.includes("不可用") ? "none" : text.includes("离线") ? "offline" : "youdao");
       const pill = document.getElementById("engine-status-pill");
       if (!pill) return;
       pill.textContent = text;
@@ -4484,16 +4017,9 @@
       // v1.46：先记下当前模块滚到哪了，再切；切过去后回到目标模块自己的位置（没滑过就是顶部）。
       // 原来手动切页签共用页面滚动，一滑到底、点二时二也在底部；现在跟空间一样，各记各的。
       // jumpToTab 在后面还会 window.scrollTo(0, 0) 落到目标顶部，跳转行为不受影响。
-      // v1.67：胶囊点按切签时岛要保持展开——根因：切到曾滑过的页签（如 2 打卡
-      // 计划，26 天长列表）会 scrollTo 回到该页签上次的位置（tabScrollPos，
-      // 常 >36px），随后到来的滚动事件进 auto 规则就把岛收成药丸；1/3/4/5
-      // 上次位置都在顶部附近才没事。点按切签是主动导航，不是滚动收起：
-      // 切前岛若是展开的，切完把它记成 manual-open、基准记落点 scrollY，
-      // 滚动事件到时位移为 0 不触发收起；之后用户再滑 ≥12px 才回 auto。
-      // jumpToTab 先置 headerCollapsed=true（跳转收起），不走这里。
-      const switchHeaderEl = document.getElementById("main-header");
-      const keepIslandOpen = islandMobile() && switchHeaderEl &&
-        !headerCollapsed && !switchHeaderEl.classList.contains("island-mini");
+      // v1.77：岛已删——切签后按电脑端滚动逻辑正常走（往下过 80px 藏顶栏、
+      // 往上滑或回顶部显示顶栏）；v1.67 那条“点分类 2 不自动收岛”随岛失效，
+      // 不再单独保留。jumpToTab 先置 headerCollapsed=true（跳转收起），不走这里。
       if (currentTab && currentTab !== tabId) tabScrollPos[currentTab] = window.scrollY;
       currentTab = tabId;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
@@ -4505,13 +4031,6 @@
         targetPanel.classList.add("panel-animate");
       }
       window.scrollTo(0, tabScrollPos[tabId] || 0);
-      // v1.67（接上）：scrollTo 是同步改 scrollY、滚动事件随后才到，
-      // 这里先把模式钉成 manual-open，事件到时位移为 0，岛保持展开。
-      if (keepIslandOpen && switchHeaderEl) {
-        islandSetMini(switchHeaderEl, false);
-        islandMode = window.scrollY < 10 ? "auto" : "manual-open";
-        islandManualBaseY = window.scrollY;
-      }
 
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.classList.remove("border-[#1e3a8a]", "text-[#1e3a8a]", "font-extrabold");
@@ -5379,15 +4898,6 @@
     function appendGridChunk(state, grid, buildOne) {
       const p = state.pending;
       if (!p || p.token !== state.token) return; // 已被新一次渲染作废
-      // v1.76：滚动/形变期间暂停分批建卡——后台一帧 12 张卡的建卡与观察器
-      // 登记会抢滚动帧的预算；等停稳（island-scrolling 140ms 后摘）或形变
-      // 落定后再继续，卡片晚一拍出现、帧率不断。content-visibility 已保证
-      // 离屏卡不渲染，这里只是不让“建卡”本身发生在滚动帧里。
-      if (document.body.classList.contains("island-scrolling") ||
-          document.getElementById("main-header")?.classList.contains("island-morphing")) {
-        requestAnimationFrame(() => appendGridChunk(state, grid, buildOne));
-        return;
-      }
       const frag = document.createDocumentFragment();
       const end = Math.min(p.idx + GRID_CHUNK, p.list.length);
       for (; p.idx < end; p.idx++) frag.appendChild(buildOne(p.list[p.idx]));
