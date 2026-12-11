@@ -1,10 +1,10 @@
 {
   "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/latest/download/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkVersionCode": 9,
-  "apkVersionName": "1.67",
+  "apkVersionCode": 10,
+  "apkVersionName": "1.68",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.67：更新日志弹窗按 markdown 排版成玻璃卡片，不再显示源码；药丸发音状态颜色按展开徽章原色修正；灵动岛形变修重影与掉帧；震动补全到发音按钮、岛点按与测验；切到 2 打卡计划不再自动收岛。",
+  "releaseNotes": "v1.68：灵动岛展开文字跟形变同步出来、不再顿一下闪现，收起文字跟着一起收走；药丸发音状态圆点直接用徽章原本的 emoji；闪卡双列顶部上下滑修卡顿，滚动时岛临时关模糊、顶部收放加滞回。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.67"
+  "webVersion": "1.68"
 }
