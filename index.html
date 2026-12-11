@@ -4090,7 +4090,7 @@
     function observeFlashCardsForPreload(grid) {
       if (!("IntersectionObserver" in window)) {
         // 不支持时退化为只预加载前 4 张
-        Array.from(grid.children).slice(0, 4).forEach((el, i) => preloadCardAudio(flashPreloadList[i]));
+        Array.from(grid.children).slice(0, 8).forEach((el, i) => preloadCardAudio(flashPreloadList[i]));
         return;
       }
       if (!flashPreloadObserver) {
@@ -4104,7 +4104,8 @@
               preloadCardAudio(flashPreloadList[idx]);
               flashPreloadObserver.unobserve(en.target);
             });
-        }, { rootMargin: "1200px" }); // v1.58：200px→1200px，约提前一屏多开始取，滚到时已取好
+        }, { rootMargin: "2400px" }); // v1.58：200px→1200px，约提前一屏多开始取，滚到时已取好
+        // v1.71 追加：1200px→2400px，约提前两屏多开始取，双列一屏卡多，滚到时更多卡已取好
       }
       Array.from(grid.children).forEach((el, i) => {
         el.dataset.flashIdx = i;
@@ -5518,9 +5519,11 @@
         // v1.13：预加载当前卡 + 下一张卡的单词和短语段音频
         // v1.71：再多预热一张（当前 + 下两张）——点“下一个”切卡时第二张的音频也已
         // 就绪，切卡即读不用等；短语仍走低档，不抢单词位置
+        // v1.71 追加：再往后加一张（当前 + 下三张）
         preloadCardAudio(list[flashSingleIndex]);
         preloadCardAudio(list[flashSingleIndex + 1]);
         preloadCardAudio(list[flashSingleIndex + 2]);
+        preloadCardAudio(list[flashSingleIndex + 3]);
         // v1.46：单张模式一个一个读完本组——读到最后一张时，上方弹一次“恭喜你背诵完本日的单词！”；
         // 连读时不弹（连读有自己的完成提示）；同一组只弹一次
         if (!batchController.active && list.length > 0 && flashSingleIndex === list.length - 1 && flashReadDoneToastFor !== sig) {
@@ -5816,7 +5819,9 @@
       // 已占满在途位置，Q1 的任务会排在它们后面。把 Q1、Q2、Q3 提到队首（倒序调，
       // 最后调 Q1，它最终在最前面），先取马上要读的三题；失败不阻塞出题，speakText
       // 仍按有道→另一口音→百度→本地的链子走。
-      for (let qi = 2; qi >= 0; qi--) {
+      // v1.71 追加：不只前三题——整轮 10 题全部高档预载（上面 forEach 已进队），
+      // 再按倒序全提到队首，Q1 最终在最前面、Q10 在最后；并发仍 6 路，Q1 不被挤后。
+      for (let qi = questions.length - 1; qi >= 0; qi--) {
         const nq = questions[qi];
         if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
       }
@@ -6111,13 +6116,15 @@
       // （render 里立刻自动读当前题）后补预载，当前题的音频若在上一轮被逐出缓存，
       // 出声前来不及补；先补后出，当前题也有机会在渲染前被提到队首。
       // v1.52：下一题的单词再确认一遍高档预加载——万一前面被删/被逐出缓存，提前补回来，
-      // 弹出来时读音已就绪；只补接下来 3 题的单词
-      for (let k = 0; k <= 3; k++) {
+      // 弹出来时读音已就绪
+      // v1.71 追加：不只接下来 3 题——出第 N 题时把本轮剩下所有题的单词都高档预载上，
+      // 再按倒序全提到队首，当前题最终在最前面；失败不阻塞出题。
+      const remaining = quizState.questions.length - quizState.index;
+      for (let k = 0; k < remaining; k++) {
         const nq = quizState.questions[quizState.index + k];
         if (nq && nq.target && nq.target.word) preloadAudioChain(nq.target.word.trim(), "hi");
       }
-      // 当前题提到队首（倒序调，当前题最终在最前面）
-      for (let k = 3; k >= 0; k--) {
+      for (let k = remaining - 1; k >= 0; k--) {
         const nq = quizState.questions[quizState.index + k];
         if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
       }
@@ -6130,6 +6137,13 @@
     }
 
     function renderQuizSummary() {
+      // v1.71 追加：一轮打完，下一轮题单里能确定的部分立即预载——“再测本轮错题”的
+      // 词单就是本轮错词，前 3 个高档预载，点“再测本轮错题”时已就绪；“再测一轮”
+      // 的词单是点按钮时才随机抽的，点下后 startQuizFromWords 会整轮预载，这里无法提前定。
+      quizState.roundWrongIds.slice(0, 3).forEach(id => {
+        const w = VOCAB_DATA.find(v => v.id === id);
+        if (w && w.word) preloadAudioChain(w.word.trim(), "hi");
+      });
       // v1.46：测完点“查看报告”，报告出来时上方弹一次“恭喜你完成本日测验！”
       showToast("恭喜你完成本日测验！", "🎉");
       // v1.31：测验结束，藏起手机底部固定条
@@ -6408,9 +6422,11 @@
         grid.appendChild(frag);
         // v1.25：预加载当前卡 + 下一张卡的单词和短语段音频（跟闪卡单张模式同一套做法）
         // v1.71：同闪卡，再多预热一张（当前 + 下两张）
+        // v1.71 追加：再往后加一张（当前 + 下三张）
         preloadCardAudio(list[stubbornSingleIndex]);
         preloadCardAudio(list[stubbornSingleIndex + 1]);
         preloadCardAudio(list[stubbornSingleIndex + 2]);
+        preloadCardAudio(list[stubbornSingleIndex + 3]);
         return;
       }
 
