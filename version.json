@@ -4,7 +4,7 @@
   "apkVersionCode": 18,
   "apkVersionName": "1.78",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.82（网页-only）：美音/英音切换改成长胶囊+滑动小胶囊（点美音滑左边、点英音滑右边，0.25s 缓动），两格等宽等高、中间无分隔线；收起/展开按钮保持 v1.81 原样。",
+  "releaseNotes": "v1.83（网页-only）：顶栏整体上移、留白收紧；收起/展开改成同一个常驻胶囊（同一元素、同一尺寸、同一位置，只换文案和箭头）。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.82"
+  "webVersion": "1.83"
 }

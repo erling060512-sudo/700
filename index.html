@@ -285,9 +285,9 @@
        质感保留玻璃：浅蓝渐变 + blur(12px) + 描边/阴影/顶部高光。
        只保留为玻璃可读性必需的颜色适配（浅色玻璃上深字、深色玻璃上
        浅字），不改位置尺寸。无形变、无岛。
-       展开/收起是同一个逻辑、两个栏内按钮原地切换（标题行里的“收起顶栏”
-       + 收起窄条里的“展开菜单”，v1.79：都不再悬浮，都融进顶栏里面）。
-       标题行里的手机版收起按钮恢复在文档流里（.btn-collapse-mobile）。
+       展开/收起是同一个胶囊原地切换（v1.83：只留 #expand-header-fab 一个，
+       手机端常驻右上角，同一元素、同一尺寸、同一位置，只换文案和箭头；
+       v1.79 的栏内收起按钮已删，v1.80 的收起窄条已删）。
        ============================================================ */
     .fps-btn { display: none; }
     #fps-badge { display: none; }
@@ -380,8 +380,30 @@
          #main-header transition），只剩右上角展开胶囊；窄条已删。手机端
          不再覆盖 transform:none，不再把 main 上移留给窄条——手动收起时
          applyHeaderCollapsedLayout 照电脑端一样把 main 上移贴顶。 */
-      /* FPS 牌开着且顶栏收起时，帧率牌移到展开胶囊下方，不盖住它 */
-      body.fps-below-strip #fps-badge { top: calc(64px + env(safe-area-inset-top, 0px)) !important; }
+      /* v1.83：①收起/展开是同一个胶囊——#expand-header-fab 在手机端常驻右上角，
+         收起态和展开态是同一个元素、同一尺寸（min-height 40px / padding 8px 16px /
+         字号 13px）、同一位置（fixed top:12px+安全区 right:12px）、同一玻璃样式，
+         只换文案“收起顶栏 ▲ / 展开菜单 ▼”和箭头方向。根因（截图实锤）：之前是
+         两个按钮——标题行里的 .btn-collapse-mobile（text-xs px-3 py-2，约 30px 高）
+         和 #expand-header-fab（40px 高），收起的看着就比展开的小一圈；本版删掉
+         栏内那个按钮，只留这一个胶囊。②顶栏整体上移、留白收紧：标题容器顶部内边
+         距 10px→2px、底部 12px→8px，标题行与工具行间距 10px→8px，标题上边距
+         6px→4px，徽章行间距 6px→4px，进度条上下边距 10px→8px；安全区
+         env(safe-area-inset-top) 照留，刘海区不被盖。③徽章行右侧留 126px，不跑
+         到常驻胶囊下面去。④FPS 牌开着时帧率牌一律移到胶囊下方（之前只在收起时
+         移，那时展开态胶囊是藏着的；现在胶囊常驻，展开态也得避让）。 */
+      #expand-header-fab { visibility: visible; opacity: 1; transform: translateY(0); pointer-events: auto; transition: opacity 0.35s cubic-bezier(.32,1.08,.36,1), transform 0.35s cubic-bezier(.32,1.08,.36,1), visibility 0s; }
+      /* 顶栏整体上移：容器顶部内边距 10px→2px、底部 12px→8px（安全区照留） */
+      #main-header > div:first-child > div:first-child { padding-top: calc(2px + env(safe-area-inset-top, 0px)) !important; padding-bottom: 8px !important; }
+      /* 标题行与工具行间距 10px→8px；标题上边距 6px→4px */
+      #main-header > div:first-child > div:first-child > div:first-child { gap: 8px !important; }
+      #main-header h1 { margin-top: 4px !important; }
+      /* 徽章行间距 6px→4px，右侧留 126px 给常驻胶囊，不跑到胶囊下面去 */
+      .header-badges { row-gap: 4px; padding-right: 126px; }
+      /* 进度条上下边距 10px→8px */
+      #main-header > div:first-child > div:first-child > div:nth-child(2) { margin-top: 8px !important; padding-top: 8px !important; }
+      /* FPS 牌开着时一律移到胶囊下方，不盖住常驻胶囊 */
+      body.fps-on #fps-badge { top: calc(64px + env(safe-area-inset-top, 0px)) !important; }
 
       /* 深色玻璃：颜色适配，深字换浅字 */
       html.dark #main-header {
@@ -470,10 +492,6 @@
               </h1>
             </div>
 
-            <button onclick="toggleHeaderCollapsed()" title="收起/展开顶部菜单" class="btn-collapse-mobile lg:hidden shrink-0 bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold px-3 py-2 rounded-xl border border-white/20 flex items-center gap-1 whitespace-nowrap">
-              <span class="fab-label">收起顶栏</span>
-              <span class="fab-arrow">▲</span>
-            </button>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -550,7 +568,7 @@
   </header>
 
   <!-- v1.80：收起后页面上只剩这一个东西——右上角“展开菜单 ▼”玻璃胶囊按钮，点它展开回全屏顶栏；窄条（v1.79）已删，收起后不留小标题、不留任何其他顶栏残留，保证全屏视野。按钮放在 header 外面（transform 会困住 fixed 定位，放在 header 里会被一起滑走）。 -->
-  <button id="expand-header-fab" onclick="toggleHeaderCollapsed()" title="展开顶部菜单">
+  <button id="expand-header-fab" onclick="toggleHeaderCollapsed()" title="收起/展开顶部菜单">
     <span id="fab-label" class="fab-label">展开菜单</span>
     <span id="fab-arrow" class="fab-arrow">▼</span>
   </button>
@@ -2963,11 +2981,10 @@
     function updateFabLabel() {
       const headerEl = document.getElementById("main-header");
       const hidden = headerEl ? headerEl.classList.contains("header-hidden") : headerCollapsed;
-      // v1.80：收起/展开有两个按钮（标题行里的收起按钮 + 收起后右上角的展开胶囊），
-      // 文案按 class 一起同步；FPS 牌开着且顶栏收起时，帧率牌移到胶囊下方。
+      // v1.83：收起/展开是同一个胶囊（#expand-header-fab 常驻右上角），文案只换
+      // 这一处；FPS 牌避让改走 body.fps-on 的 CSS 规则（胶囊常驻后展开态也得让）。
       document.querySelectorAll(".fab-label").forEach((el) => { el.textContent = hidden ? "展开菜单" : "收起顶栏"; });
       document.querySelectorAll(".fab-arrow").forEach((el) => { el.textContent = hidden ? "▼" : "▲"; });
-      document.body.classList.toggle("fps-below-strip", hidden && fpsOn);
     }
     updateFabLabel();
     // 顶栏收起时窗口大小变了（顶栏换行高度变了），重新贴顶
