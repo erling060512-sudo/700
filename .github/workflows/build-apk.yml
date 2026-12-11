@@ -78,7 +78,7 @@ jobs:
             echo "::error::Missing secret ZSB700_KEYSTORE_PASSWORD"
             exit 1
           fi
-          openssl enc -aes-256-cbc -pbkdf2 -d -in android/signing/keystore.enc.b64 -out "$RUNNER_TEMP/zsb700-release.keystore" -pass pass:"$ZSB700_KEYSTORE_PASSWORD"
+          openssl enc -aes-256-cbc -pbkdf2 -d -a -in android/signing/keystore.enc.b64 -out "$RUNNER_TEMP/zsb700-release.keystore" -pass pass:"$ZSB700_KEYSTORE_PASSWORD"
           echo "ZSB700_KEYSTORE_PATH=$RUNNER_TEMP/zsb700-release.keystore" >> "$GITHUB_ENV"
           echo "ZSB700_KEY_ALIAS=zsb700" >> "$GITHUB_ENV"
       - name: Build release APK
