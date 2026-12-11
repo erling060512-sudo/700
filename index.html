@@ -289,6 +289,17 @@
          不切换底色，否则模糊/清晰之间跳闪。帧率靠 FLIP 只动 transform、
          标题独立层不参与拉伸、will-change 只在形变期加来保。 */
       #main-header.island-morphing { will-change: transform; overflow: hidden; }
+      /* v1.69：形变期模糊只在边界切一次、形变中恒定——blur(12px) 在 FLIP
+         缩放时每帧重算岛后 813 张卡的模糊，是真机 41–46FPS 的主因之一。
+         形变开始切到近不透明实底 + backdrop-filter:none，落定恢复玻璃；
+         形变中途不再开关，不闪。 */
+      #main-header.island-morph-flat {
+        -webkit-backdrop-filter: none; backdrop-filter: none;
+        background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(219,234,254,0.96) 55%, rgba(191,219,254,0.95));
+      }
+      html.dark #main-header.island-morph-flat {
+        background: linear-gradient(135deg, rgba(30,58,110,0.97), rgba(15,35,70,0.96) 55%, rgba(23,50,95,0.95));
+      }
       /* 形变全程标题始终可见（泰英定）：独立固定标题层在岛外，不参与
          FLIP 拉伸，位置随岛中心平滑移动；展开内容可淡出交接，但任何
          一帧都不能是整岛无字的空壳。只动 transform/opacity。 */
@@ -301,18 +312,24 @@
       #island-title-layer.show { display: block; opacity: 1; visibility: visible; }
       html.dark #island-title-layer { color: #eaf3ff; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
       #main-header h1 { transition: opacity 0.12s ease-out; }
-      /* v1.68：文字与岛形变同一时间轴——v1.67 为修叠字把内容压到落定后才淡入，
-         结果展开后大段文字顿一下才整块闪出来（泰英 2026-12-11 实测）；收起时
-         内容也是瞬间消失。现在折叠区（徽章/工具/进度/分类）从形变第 0ms 就跟
-         岛一起淡入（WAAPI 分层错开，见 islandSetMini），真实标题 h1 在形变
-         75% 处与标题层交叉淡入淡出，两处文字位置已基本重合，不叠字、也不等落定。 */
-      #main-header.island-morphing h1,
-      #main-header.island-content-hide .island-fold {
-        opacity: 0 !important; transition: none !important;
-      }
+      /* v1.69：形变改路子——外壳只形变、内容只淡入、标题单层移动。
+         根因（泰英 v1.68 真机录屏：展开 130FPS→46/41FPS，中间帧两层岛/
+         两层标题/两层搜索框重叠，文字顿一下才闪出来）：①旧代码用
+         `#main-header.island-morphing h1, .island-content-hide .island-fold
+         { opacity: 0 !important }`，!important 会盖掉 WAAPI 淡入动画，
+         折叠区在形变全程被强制透明、落定清类后才整块闪出来；②整岛 FLIP
+         缩放时内容若可见会被拉伸，与独立标题层叠成重影。修法：形变期
+         真实标题 h1 只 opacity 0（无 !important），折叠区不设 !important、
+         透明度全权交给 WAAPI；外壳 FLIP 缩放时折叠区透明度为 0，缩放只
+         作用在玻璃外壳上，内容绝不参与缩放；展开内容在形变约 65% 处才
+         开始淡入（130ms，纯 opacity），落定即交接；标题层是形变中唯一
+         移动的文字，真实标题在 75% 处与它交叉淡入淡出，同一帧标题总
+         透明度约 1。 */
+      #main-header.island-morphing h1 { opacity: 0; transition: none; }
+      #main-header.island-morphing .island-fold { transition: none; }
       /* 交叉淡入：h1 在标题层快到终点时接手，同一帧里标题总透明度约 1 */
       #main-header.island-morphing.island-title-in h1 {
-        opacity: 1 !important; transition: opacity 0.12s ease-out !important;
+        opacity: 1; transition: opacity 0.1s ease-out;
       }
       /* 收起时折叠区先淡出、再被 island-mini 藏起：淡出这 200ms 里 visibility
          不能先行隐藏，否则文字突然消失（特异性高于 island-mini 那条） */
@@ -2929,10 +2946,10 @@
     let islandFoldAnims = null, islandTitleInTimer = null, islandTitleFade = null;
     // v1.68：自动形变冷却——顶部快滑时两次自动收放至少隔 200ms，防反复取消/重开
     let lastIslandAutoMorph = 0;
-    // v1.67：形变统一 400ms、过冲略收（1.10→1.06），岛外壳、标题层、
+    // v1.69：形变 380ms、过冲再收（1.06→1.04），岛外壳、标题层、
     // 留白滑动三者同一时长同一曲线、同一时钟起步，不再各走各的。
-    const ISLAND_MORPH_MS = 400;
-    const ISLAND_MORPH_EASING = "cubic-bezier(.32,1.06,.36,1)";
+    const ISLAND_MORPH_MS = 380;
+    const ISLAND_MORPH_EASING = "cubic-bezier(.32,1.04,.36,1)";
     let islandSpaceAnim = null;
     function islandSetSpace(px) {
       islandSpace = px;
@@ -3047,23 +3064,27 @@
       }
       const myToken = ++islandToken;
       headerEl.classList.add("island-morphing");
-      // v1.68：文字与形变同一时间轴——展开时折叠区从第 0ms 就跟岛一起淡入，
-      // 按徽章/工具/进度/分类的顺序错开 30ms、320ms 内淡完，形变 400ms 结束时
-      // 正好交接，不再等落定才整块闪出来；收起时反向 200ms 淡出，文字跟着岛
-      // 一起收走、不突然消失（收起时不加 island-content-hide，它的
-      // opacity: 0 !important 会盖掉 WAAPI 淡出、直接瞬藏）。
-      // 留白目标已在形变开始前瞬间切好（见下），顿不是从留白来。
+      // v1.69：形变期切一次实底（island-morph-flat，见 CSS），模糊在形变
+      // 中途恒定为 none，落定恢复玻璃；外壳缩放只作用在玻璃壳上。
+      headerEl.classList.add("island-morph-flat");
+      // v1.69：内容只淡入淡出、绝不参与缩放——形变前半段折叠区透明度
+      // 为 0（WAAPI fill:"both"，无 !important 盖掉），缩放的只是空壳；
+      // 展开在形变约 65%（247ms）处开始 130ms 纯 opacity 淡入，落定即
+      // 交接；收起反向 150ms 淡出，文字跟着岛一起收走、不突然消失。
+      // 旧版 0ms 起分层淡入的问题：内容一边淡入一边被 FLIP 缩放，拉伸
+      // 的半透明文字与标题层叠成重影；且 !important 盖掉了淡入，内容
+      // 全程透明、落定才整块闪出来（泰英 v1.68 实测的“顿一下”）。
       const foldEls = Array.from(headerEl.querySelectorAll(".island-fold"));
       if (!mini) {
         headerEl.classList.remove("island-content-hide");
-        islandFoldAnims = foldEls.map((el, i) => el.animate(
+        islandFoldAnims = foldEls.map((el) => el.animate(
           [{ opacity: 0 }, { opacity: 1 }],
-          { duration: 320, delay: i * 30, easing: ISLAND_MORPH_EASING, fill: "both" }));
+          { duration: 130, delay: Math.round(ISLAND_MORPH_MS * 0.65), easing: "ease-out", fill: "both" }));
       } else {
         headerEl.classList.add("island-fold-fading");
         islandFoldAnims = foldEls.map((el) => el.animate(
           [{ opacity: 1 }, { opacity: 0 }],
-          { duration: 200, easing: "ease-out", fill: "both" }));
+          { duration: 150, easing: "ease-out", fill: "both" }));
       }
       // v1.67：接近顶部才同步留白，且只动 transform 不逐帧重排——之前
       // padding-top 带 0.44s 过渡，形变每帧都重排下面 813 张卡，是展开
@@ -3093,15 +3114,15 @@
         { transform: `translate(${titleFrom.x.toFixed(1)}px, ${titleFrom.y.toFixed(1)}px) translate(-50%, -50%)`, opacity: 1 },
         { transform: `translate(${titleTo.x.toFixed(1)}px, ${titleTo.y.toFixed(1)}px) translate(-50%, -50%)`, opacity: 1 }
       ], { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING, fill: "forwards" });
-      // v1.68：真实标题 h1 不等落定——形变 75%（300ms）时弹簧已基本到位，
+      // v1.69：真实标题 h1 不等落定——形变 75%（285ms）时弹簧已基本到位，
       // 标题层与真实标题位置只差几个像素，此时交叉淡入淡出（h1 0→1、层 1→0，
-      // 各 120ms），同一帧里标题总透明度约 1，看着是一个标题落稳、不叠字、
+      // 各 100ms），同一帧里标题总透明度约 1，看着是一个标题落稳、不叠字、
       // 也不顿。收起时不走这条：药丸标题是 h1::before，层在 done 里 80ms 淡出交接。
       if (!mini) {
         islandTitleInTimer = setTimeout(() => {
           if (myToken !== islandToken) return;
           headerEl.classList.add("island-title-in");
-          islandTitleFade = layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: "ease-out", fill: "forwards" });
+          islandTitleFade = layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: "ease-out", fill: "forwards" });
         }, Math.round(ISLAND_MORPH_MS * 0.75));
       }
       // 清理只跑一次：done 可能经 onfinish 与 oncancel 各触发一次
@@ -3110,6 +3131,7 @@
         if (cleaned) return;
         cleaned = true;
         headerEl.classList.remove("island-morphing", "island-title-in", "island-fold-fading");
+        headerEl.classList.remove("island-morph-flat");
         layer.classList.remove("show");
         if (islandTitleFade) { islandTitleFade.cancel(); islandTitleFade = null; }
         if (islandFoldAnims) { islandFoldAnims.forEach(a => { try { a.cancel(); } catch (e) {} }); islandFoldAnims = null; }
