@@ -2542,6 +2542,9 @@
       if (audioPoolIdle.length < AUDIO_POOL_SIZE) audioPoolIdle.push(a);
     }
     let pendingSpeakResolve = null; // v1.38：正在等发音结束的 speakText 的 resolve，暂停/停止时先把它放行
+    let speakGeneration = 0; // v1.91：点读代次——每次 speakText 入口递增；旧一次 speakText 的熔断/报错/结束回调凭它认出自己已过期，不再续取下一路、不再降级本地发声
+    let tripleSeqToken = 0; // v1.91：连读三遍序列号——每次 speakTriple 入口递增；旧三遍循环凭它认出自己已被新点按取代，不再重读旧词
+    let ttsSpeakingNow = false; // v1.91：当前这一遍是不是在走本地 TTS 降级——是的话 currentAudioObj 是上一路停掉的旧音频，回来续播时不能再碰它
 
     // 测验状态
     let quizState = {
@@ -3120,6 +3123,7 @@
     }
 
     function stopAllAudio() {
+      ttsSpeakingNow = false; // v1.91：停掉一切时本地 TTS 也取消了，不再算“在播”
       // v1.38：先把正在等发音结束的 speakText 放行——暂停/停止时 audio 只是被 pause 掉，不会触发 onended，speakText 的 Promise 永远等不到 resolve，顺序连读就卡在当前词、点“继续”也没用；放行后循环走到 paused 等待处，点“继续”就能接上
       if (pendingSpeakResolve) {
         const r = pendingSpeakResolve;
@@ -3154,13 +3158,19 @@
         : "bg-emerald-500/25 text-emerald-100 border border-emerald-300/30 text-xs font-semibold px-2.5 py-0.5 rounded-full";
     }
 
-    function speakText(text, isSlow = false, btnEl = null) {
+    // v1.91：owner 说明这次点读是谁发起的——"triple"（连读三遍循环里的一遍）、"phrase"（短语顺序朗读里的一段），不传就是单次读/慢速跟读/连读/测验自动读等。
+    // 不是三遍循环里的一遍，就让旧三遍循环停下来（tripleSeqToken++）；不是短语序列里的一段，就让旧短语序列停下来（phraseSeqToken++）——
+    // 新点按只播新点的，旧循环醒来看到序列号变了就退出，不再重读旧词。
+    function speakText(text, isSlow = false, btnEl = null, owner = null) {
       return new Promise((resolve) => {
         const cleanText = (text || "").trim();
         if (!cleanText) {
           resolve();
           return;
         }
+        const myGen = ++speakGeneration; // v1.91：这一遍点读的代次，旧遍的异步回调凭它自认过期
+        if (owner !== "triple") tripleSeqToken++;
+        if (owner !== "phrase") phraseSeqToken++;
         stopAllAudio();
         abortPendingPreloads(cleanText);
         dropQueuedPreloadsFor(cleanText); // v1.58：点到的词插队立即取，不等排队 // v1.46：点读优先——点了发音就先停掉后台预加载，把网络让给当前这一条；v1.52 只停低档，高档单词预加载和正在取的这一条留着
@@ -3168,12 +3178,15 @@
         if (btnEl) btnEl.classList.add("speaking-now");
 
         const finish = () => {
+          if (myGen !== speakGeneration) return; // v1.91：已被新点按取代的旧遍，结束回调不再碰新遍的 resolve/状态
+          ttsSpeakingNow = false;
           pendingSpeakResolve = null;
           if (btnEl) btnEl.classList.remove("speaking-now");
           resolve();
         };
 
         const fallbackLocalTTS = () => {
+          if (myGen !== speakGeneration) return; // v1.91：旧遍的熔断/降级不再出声——新点的词正在播，本地机器声不能再叠上来
           // v1.66：无 speechSynthesis（如 Via/vivo 内置浏览器）时本地语音根本
           // 发不出声，不算“离线就绪”——药丸显示灰点“无声”，不谎称离线。
           if (!("speechSynthesis" in window)) {
@@ -3192,6 +3205,7 @@
             utter.rate = isSlow ? 0.5 : 0.92;
             utter.onend = finish;
             utter.onerror = finish;
+            ttsSpeakingNow = true; // v1.91：本地 TTS 在播，currentAudioObj 是旧音频，回来续播时别碰它
             window.speechSynthesis.speak(utter);
           } catch (e) {
             finish();
@@ -3212,9 +3226,9 @@
           try { audio.currentTime = 0; } catch (e) {}
           updateEngineBadge(entry.source === "baidu" ? "🔵 百度翻译语音" : `🟢 有道真人在线发音 (${accentLabel(entry.type)})`, false);
           audio.onended = () => { if (!settled) { settled = true; finish(); } };
-          audio.onerror = () => { if (!settled) { settled = true; onPlayError(); } };
+          audio.onerror = () => { if (!settled) { settled = true; if (myGen === speakGeneration) onPlayError(); } }; // v1.91：旧遍播错不再续取下一路
           const p = audio.play();
-          if (p && typeof p.catch === "function") p.catch(() => { if (!settled) { settled = true; onPlayError(); } });
+          if (p && typeof p.catch === "function") p.catch(() => { if (!settled) { settled = true; if (myGen === speakGeneration) onPlayError(); } });
         };
 
         // 在线取一支有道音频；出错时（仅出错，不含超时）进下一路，超时直接降级本地
@@ -3240,6 +3254,7 @@
           }, 2500);
 
           const markOnlineSuccess = () => {
+            if (myGen !== speakGeneration) { releasePool(); return; } // v1.91：旧遍取到也晚了——不进缓存、不改徽章、不认作当前音频，对象回池
             clearTimeout(timeoutId);
             poolOwned = false; // v1.90：这支音频已进缓存归缓存管，不回对象池
             const key = type + "|" + cleanText;
@@ -3263,7 +3278,7 @@
               settled = true;
               clearTimeout(timeoutId);
               releasePool();
-              next();
+              if (myGen === speakGeneration) next(); // v1.91：旧遍出错不再续取下一路（百度那路的 onFatal 只调 fallbackLocalTTS，它自己有代次守卫）
             }
           };
           audio.onerror = onFatal;
@@ -3297,6 +3312,7 @@
           }, 2500);
 
           const markBaiduSuccess = () => {
+            if (myGen !== speakGeneration) { releasePool(); return; } // v1.91：同有道那路，旧遍取到也晚了
             clearTimeout(timeoutId);
             poolOwned = false; // v1.90：这支音频已进缓存归缓存管，不回对象池
             const key = "baidu|" + cleanText;
@@ -3381,6 +3397,7 @@
               }
             }, 2500);
             audio.addEventListener("playing", () => {
+              if (myGen !== speakGeneration) return; // v1.91：旧遍不再认领这支共享音频的播出
               started = true;
               clearTimeout(timeoutId);
               if (cached.status === "pending") cached.status = "ready";
@@ -3392,7 +3409,7 @@
               clearTimeout(timeoutId);
               cached.status = "failed";
               cached.failedAt = Date.now();
-              tryRung(i + 1);
+              if (myGen === speakGeneration) tryRung(i + 1); // v1.91：旧遍出错不再续取下一路
             };
             audio.addEventListener("error", onPendingError, { once: true });
             const pp = audio.play();
@@ -3411,14 +3428,27 @@
     // 单词本身不动；朗读短语按钮只走 .speaking-now，这里一点不动。
     // 注意顺序：speakText 里先调 stopAllAudio（会清掉 .speaking-triple），所以每次调完 speakText
     // 要立刻把强化 class 补回来，不然三遍读的时候根本亮不起来。
+    // v1.91：打断修——旧三遍循环醒来凭 token 认出自己已被取代就退出，不再重读旧词。
+    // 根因：旧循环只 await speakText 的 Promise；新点按经 stopAllAudio 把旧 Promise
+    // 放行后，旧循环睡完 320ms 间隔就接着调 speakText(旧词)，把新点的词又停掉，
+    // 两边循环你停我、我停你，来回切。修法：speakTriple 入口递增 tripleSeqToken，
+    // 每遍开始、每遍播完、间隔睡完都核对一次；单次读/慢速跟读/连读/测验自动读
+    // 走 speakText 时（owner 不是 "triple"）也会递增这个号，旧循环同样退出。
+    // 另：新三遍开始就让旧短语序列停下（phraseSeqToken++），不然短语序列醒来
+    // 还会接着读下一段、盖掉新三遍。
     async function speakTriple(word, btnEl = null) {
       if (batchController.active) stopBatchSequence();
+      const token = ++tripleSeqToken;
+      phraseSeqToken++; // v1.91：新三遍开始，旧短语序列停下
       try {
         for (let i = 0; i < 3; i++) {
-          const p = speakText(word, i === 1, btnEl);
+          if (token !== tripleSeqToken) return; // 已被新点按取代，不再读旧词
+          const p = speakText(word, i === 1, btnEl, "triple");
           if (btnEl) btnEl.classList.add("speaking-triple");
           await p;
+          if (token !== tripleSeqToken) return;
           if (i < 2) await sleep(320);
+          if (token !== tripleSeqToken) return;
         }
       } finally {
         if (btnEl) btnEl.classList.remove("speaking-triple");
@@ -3446,7 +3476,7 @@
         if (token !== phraseSeqToken) return;
         const clean = normalizePhraseForSpeech(t);
         if (!clean) continue;
-        await speakWithAbort(speakText(clean, isSlow, btnEl), token);
+        await speakWithAbort(speakText(clean, isSlow, btnEl, "phrase"), token);
         if (token !== phraseSeqToken) return;
         await speakWithAbort(sleep(700), token);
       }
@@ -3853,6 +3883,7 @@
     // =========================================================================
     const VOICE_PRELOAD_RESUME_KEY = "zsb700_voice_preload_resume";
     const VOICE_PRELOAD_RESUME_TTL_MS = 30 * 60 * 1000;
+    let voiceWasBackgrounded = false; // v1.91：藏过一次的标记，focus 回来凭它决定要不要续（见下面监听）
     function collectResumeFlashWords() {
       const words = [];
       const pushWord = (w) => { const t = (w || "").trim(); if (t && !words.includes(t)) words.push(t); };
@@ -3880,6 +3911,7 @@
       return words.slice(0, 12);
     }
     function saveVoicePreloadSnapshot() {
+      voiceWasBackgrounded = true; // v1.91：藏过一次，focus 回来凭它续上
       try {
         const quizWords = [];
         if (quizState.questions.length > 0) {
@@ -3899,6 +3931,7 @@
       } catch (e) {}
     }
     function resumeVoicePreloads() {
+      voiceWasBackgrounded = false; // v1.91：回来续上一次，标记清掉，免得 focus 再续一遍
       try {
         for (const [k, ent] of Array.from(audioPreloadCache.entries())) {
           if (!ent || ent.status !== "pending" || !ent.text) continue;
@@ -3922,10 +3955,68 @@
               const it = flashPreloadList[flashSingleIndex + k];
               if (it) preloadCardAudio(it);
             }
+          } else {
+            // v1.91：双列回来也把眼前这批词续上——快照过期（>30 分钟）或快照是另一屏时，
+            // 双列没有“当前活页重预热”这一路；观察器对已进屏的卡早已 unobserve，不会再触发。
+            collectResumeFlashWords().forEach(w => preloadAudioChain(w, "hi"));
           }
         }
         if (currentTab === "tab-quiz" && quizState.questions.length > 0) warmupQuizAudio();
+        try { warmupTodayVoice(); } catch (e) {} // v1.91：启动时若页面在后台、空闲预热没跑起来，回来这里补跑一次（一次性标志防重复）
+        resumeInterruptedPlayback(); // v1.91：切后台时正在播的那句回来续上/放行，见下
         pumpPreloadQueue();
+      } catch (e) {}
+    }
+    // v1.91：切后台/息屏/锁屏时正在播的那句，回来不要卡死、不要重复播。
+    // 根因：v1.89 只续了“预加载”，没管“正在播”——系统息屏/切后台时会把
+    // <audio> 按暂停，onended 永远不触发，speakText 的 Promise 就永远等不到
+    // resolve，连读三遍/顺序连读/短语序列全卡在当前词；本地 TTS 的 utterance
+    // 也可能在藏起期间被系统直接取消，同样没人 resolve。修法：每次回到前台
+    // （resumeVoicePreloads 本身就是可见/pageshow/启动/resume/focus 的汇合点）
+    // 都看一眼——有正在等的发音、音频只是被按暂停且没播完，就对同一支音频调
+    // 一次 play() 续播（不重新取、不重建、不从头播）；播不起来（回来常被自动
+    // 播放策略拦）就把等它的 Promise 放行，让循环走到下一句而不是卡死；
+    // 音频已播完但结束回调被吞了，同样放行；TTS 被取消了（既没在说也没排队）
+    // 也放行，TTS 只是被按暂停就 resume() 它。只动“正在等的那一句”，不碰
+    // 预加载队列、不重播已播完的词。
+    function resumeInterruptedPlayback() {
+      try {
+        if (!pendingSpeakResolve) return;
+        if (ttsSpeakingNow) {
+          try {
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            else if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+              const r = pendingSpeakResolve; pendingSpeakResolve = null; ttsSpeakingNow = false;
+              try { r(); } catch (e) {}
+            }
+          } catch (e) {}
+          return;
+        }
+        if (currentAudioObj) {
+          let paused = false, ended = false;
+          try { paused = currentAudioObj.paused; ended = currentAudioObj.ended; } catch (e) {}
+          if (ended) {
+            const r = pendingSpeakResolve; pendingSpeakResolve = null;
+            try { r(); } catch (e) {}
+            return;
+          }
+          if (paused) {
+            const p = currentAudioObj.play();
+            if (p && typeof p.catch === "function") p.catch(() => {
+              if (pendingSpeakResolve) { const r = pendingSpeakResolve; pendingSpeakResolve = null; try { r(); } catch (e) {} }
+            });
+          }
+          return;
+        }
+        // 在等发音、又没有音频对象、又不在 TTS——发音已死在后台，别让循环一直等
+        if ("speechSynthesis" in window) {
+          try {
+            if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+              const r = pendingSpeakResolve; pendingSpeakResolve = null;
+              try { r(); } catch (e) {}
+            }
+          } catch (e) {}
+        }
       } catch (e) {}
     }
     document.addEventListener("visibilitychange", () => {
@@ -3934,6 +4025,17 @@
     });
     window.addEventListener("pagehide", saveVoicePreloadSnapshot);
     window.addEventListener("pageshow", () => resumeVoicePreloads());
+    // v1.91：息屏/休眠/切后台/锁屏的回来路不止 visibilitychange 一条——
+    // 有的机型/壳在息屏锁屏时只发 freeze（页面被冻结）或只丢 blur（Activity
+    // 失焦），回来时只发 resume 或 focus，不再补 visibilitychange；v1.89
+    // 只接了 visibilitychange/pagehide/pageshow，那几路就续不上。freeze 存
+    // 快照、resume 续上；blur 存快照、focus 在“确实藏过”（voiceWasBackgrounded）
+    // 时才续上。save/resume 本身幂等（快照只记词、续载去重挡已 ready 的、
+    // 在途 pending 只重启断掉的），多一路触发也不会重复播、重复取。
+    document.addEventListener("freeze", saveVoicePreloadSnapshot);
+    document.addEventListener("resume", () => resumeVoicePreloads());
+    window.addEventListener("blur", saveVoicePreloadSnapshot);
+    window.addEventListener("focus", () => { if (voiceWasBackgrounded) resumeVoicePreloads(); });
 
     // =========================================================================
     // v1.90：启动/空闲时整批预热当天要用的词——不等进页才开始取

@@ -4,7 +4,7 @@
   "apkVersionCode": 20,
   "apkVersionName": "1.87",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.90：语音加载全体大优化——启动预热当天词、翻页指针按下先取、对象池、换口音补取、失败重试修好（只改 GitHub 网页）。",
+  "releaseNotes": "v1.91：连读三遍打断修干净、息屏切后台回来语音续上（只改 GitHub 网页）。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.90"
+  "webVersion": "1.91"
 }
