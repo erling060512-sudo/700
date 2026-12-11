@@ -2888,6 +2888,12 @@
     window.addEventListener("scroll", () => {
       if (!tickingScroll) {
         window.requestAnimationFrame(() => {
+          // v1.75：try/finally 硬化——v1.73 的教训：rAF 回调里任何一次抛错
+          // （当时是未声明的 lastIslandAutoSwitch）都会让 tickingScroll
+          // 永远卡在 true，之后所有滚动事件都被 if (!tickingScroll) 挡掉，
+          // 滚动监听永久死亡。现在就算里面再抛错，finally 也一定把
+          // tickingScroll 放回 false，下一次滚动还能正常处理。
+          try {
           const currentY = window.scrollY;
           const headerEl = document.getElementById("main-header");
           const fabEl = document.getElementById("expand-header-fab");
@@ -2932,7 +2938,7 @@
             }
           }
           lastScrollY = currentY;
-          tickingScroll = false;
+          } finally { tickingScroll = false; }
         });
         tickingScroll = true;
       }
@@ -2968,6 +2974,30 @@
     // 400ms 弹簧，形变期内容藏起、落定淡入；标题两态各一份，不再用独立
     // 标题层飞过去；外壳（.island-shell）是玻璃背景，形变期切一次实底。
     let islandToken = 0;
+    // v1.75：补回 v1.73 重写岛代码时误删的三个声明（逐项见 CHANGELOG 根因，
+    // 全部是 git diff 135df75 实锤的删除行，不是新增设计）：
+    // ① lastIslandAutoSwitch——没它，滚动监听第一次到阈值就抛
+    //    ReferenceError，tickingScroll 卡死、自动收起永久失效；
+    // ② islandSetSpace——没它，islandSetMini 在接近顶部（最常见情况）类已
+    //    切完、WAAPI 动画还没建就抛错，岛瞬切、无动画；islandMeasure 在页面
+    //    加载时也抛错，ResizeObserver/重测定时器全没挂上；
+    // ③ currentAudioRoute + setAudioRoute（及 AUDIO_ROUTE_LABELS）——没它，
+    //    islandInit 在 DOMContentLoaded 时抛错，发音徽章更新（updateEngineBadge）
+    //    每次切发音路径也抛错，药丸状态 emoji 永远停在默认“🟢 有道”。
+    let lastIslandAutoSwitch = 0;
+    const AUDIO_ROUTE_LABELS = { youdao: "有道", baidu: "百度", offline: "离线", none: "无声" };
+    let currentAudioRoute = "youdao";
+    function setAudioRoute(route) {
+      if (!AUDIO_ROUTE_LABELS[route]) return;
+      currentAudioRoute = route;
+      const h = document.getElementById("main-header");
+      if (h) h.dataset.audioRoute = route;
+      // v1.72：独立标题层已删，药丸状态只靠 h1::after（CSS，按 data-audio-route 换 emoji），这里不用再同步标题层
+    }
+    function islandSetSpace(px) {
+      islandSpace = px;
+      document.documentElement.style.setProperty("--island-space", px + "px");
+    }
     const ISLAND_MORPH_MS = 400;  // v1.73：形变时长（小说岛 440ms 略收一点）
     const ISLAND_MORPH_EASING = "cubic-bezier(.32,1.06,.36,1)"; // 过冲 1.06（小说岛 1.10 略收一点）
     let islandAnim = null, islandBodyAnim = null;
@@ -3127,6 +3157,12 @@
       if (!headerCollapsed && window.scrollY < 10) islandSetSpace(islandExpandedSpace);
     }
     function islandInit() {
+      // v1.75：幂等 guard——islandInit 里挂了岛的 click 处理器和空白处收起
+      // 处理器，若它被重复执行（例如页面重载逻辑多次调它），一次点按会触发
+      // 两次切换（收起后立刻又展开，看着像“点按没有动画/收不回去”），所以
+      // 只允许执行一次。
+      if (window.__zsb700IslandInitDone) return;
+      window.__zsb700IslandInitDone = true;
       const headerEl = document.getElementById("main-header");
       if (!headerEl) return;
       // 给要折叠的区块打标记（徽章行、工具行、进度行、分类导航），不改 DOM 结构，APK 注入锚点不变

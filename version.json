@@ -1,10 +1,1 @@
-{
-  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v1.74/ZSB700.apk",
-  "apkFileName": "ZSB700.apk",
-  "apkVersionCode": 16,
-  "apkVersionName": "1.74",
-  "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.74：APK 没发布就不显示更新——检查更新先探测安装包直链，包真实存在才显示有新版、才允许下载；包还没发布时只做网页热更新。",
-  "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.74"
-}
+{"apkDownloadUrl":"https://github.com/erling060512-sudo/700/releases/download/apk-v1.75/ZSB700.apk","apkFileName":"ZSB700.apk","apkVersionCode":17,"apkVersionName":"1.75","changelogUrl":"https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md","releaseNotes":"v1.75：修灵动岛三大故障——上下滑自动收起恢复、点按收起/展开恢复 400ms 形变动画、发音路径状态恢复跟随。","webDownloadUrl":"https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html","webVersion":"1.75"}
