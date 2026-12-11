@@ -4,7 +4,7 @@
   "apkVersionCode": 19,
   "apkVersionName": "1.84",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.85：帧率牌移到收起/展开胶囊正下方、挨着它（距胶囊下沿 6px）；更新日志滑动区下角改圆润是壳侧改动，补丁已备好，随下个 APK 版本发。",
+  "releaseNotes": "v1.86：顶栏/胶囊的实时模糊换静态磨砂（不透明度 0.96-0.98 的静态渐变 + 噪点纹理），视觉不变、滚动不再每帧重算模糊；更新日志滑动区下角改圆润是壳侧改动，补丁已备好，随下个 APK 版本发。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.85"
+  "webVersion": "1.86"
 }

@@ -132,6 +132,12 @@
     html.dark select,
     html.dark textarea { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
 
+    /* v1.86：静态磨砂噪点——内联 SVG 颗粒纹理，只光栅化一次，不每帧重算；
+       供顶栏/胶囊的静态磨砂渐变叠加使用，替代 backdrop-filter 实时模糊。
+       噪点本身是透明底 + 7% 不透明度的灰色颗粒，只给玻璃一点磨砂颗粒感，
+       不改底色、不改布局。 */
+    :root { --frost-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"); }
+
     /* v1.80：展开胶囊——平时隐藏；顶栏收起时只剩它一个（右上角 fixed 玻璃胶囊）。
        v1.81：display 瞬切改成 opacity+transform+visibility 过渡（淡入淡出 + 上浮 8px），
        与顶栏同一条弹簧曲线同步出现/消失，不再突然弹出。 */
@@ -143,9 +149,10 @@
       align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px;
       font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap;
       border-radius: 999px; cursor: pointer;
-      background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(219,234,254,0.92));
-      -webkit-backdrop-filter: blur(12px) saturate(1.35);
-      backdrop-filter: blur(12px) saturate(1.35);
+      /* v1.86：静态磨砂——去掉 backdrop-filter 实时模糊（每帧重算下面内容，
+         滚动时拖帧耗电）；改不透明度 0.96-0.98 的静态渐变 + 噪点纹理，
+         颜色/描边/阴影与原来一致。 */
+      background: var(--frost-noise), linear-gradient(135deg, rgba(255,255,255,0.98), rgba(219,234,254,0.97) 55%, rgba(191,219,254,0.96));
       color: #17457e; border: 1px solid rgba(255,255,255,0.95);
       box-shadow: 0 4px 12px rgba(37,99,235,0.14), inset 0 1px 0 rgba(255,255,255,0.95);
     }
@@ -154,7 +161,7 @@
       transition: opacity 0.35s cubic-bezier(.32,1.08,.36,1), transform 0.35s cubic-bezier(.32,1.08,.36,1), visibility 0s;
     }
     html.dark #expand-header-fab {
-      background: linear-gradient(135deg, rgba(30,58,110,0.92), rgba(15,35,70,0.9));
+      background: var(--frost-noise), linear-gradient(135deg, rgba(30,58,110,0.97), rgba(15,35,70,0.96));
       color: #eaf3ff; border-color: rgba(147,197,253,0.45);
     }
 
@@ -282,7 +289,7 @@
        布局按原版：全屏静态条，标题/工具/进度/分类的位置与尺寸不做
        覆盖——分类恢复原版通栏页签（flex-1 + 下边框指示），标题、按钮、
        进度恢复原版尺寸间距；岛版的椭圆胶囊分类、弱化层级全部去掉。
-       质感保留玻璃：浅蓝渐变 + blur(12px) + 描边/阴影/顶部高光。
+       质感保留玻璃：浅蓝渐变（v1.86 起静态磨砂，不再实时 blur）+ 描边/阴影/顶部高光。
        只保留为玻璃可读性必需的颜色适配（浅色玻璃上深字、深色玻璃上
        浅字），不改位置尺寸。无形变、无岛。
        展开/收起是同一个胶囊原地切换（v1.83：只留 #expand-header-fab 一个，
@@ -322,9 +329,13 @@
         transform: none;
         border-radius: 0;
         overflow: visible;
-        background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(219,234,254,0.84) 55%, rgba(191,219,254,0.8));
-        -webkit-backdrop-filter: blur(12px) saturate(1.35);
-        backdrop-filter: blur(12px) saturate(1.35);
+        /* v1.86：静态磨砂——去掉 backdrop-filter 实时模糊（顶栏是 sticky 全宽条，
+           滚动时每帧都要重算下面 813 张卡的模糊，是帧率/功耗的拖累点）；
+           底色不透明度提到 0.96-0.98（下面内容几乎不透上来），再叠噪点纹理
+           模拟原来 blur(12px) 的磨砂感；颜色、描边、阴影、顶部高光与原来
+           一致，不改布局。电脑端顶栏本来就是实色 bg-white，没有实时模糊，
+           本处只改手机端。 */
+        background: var(--frost-noise), linear-gradient(135deg, rgba(255,255,255,0.98), rgba(219,234,254,0.97) 55%, rgba(191,219,254,0.96));
         border: 1px solid rgba(255,255,255,0.95);
         border-left: 0;
         border-right: 0;
@@ -411,7 +422,7 @@
 
       /* 深色玻璃：颜色适配，深字换浅字 */
       html.dark #main-header {
-        background: linear-gradient(135deg, rgba(30,58,110,0.9), rgba(15,35,70,0.87) 55%, rgba(23,50,95,0.85));
+        background: var(--frost-noise), linear-gradient(135deg, rgba(30,58,110,0.97), rgba(15,35,70,0.96) 55%, rgba(23,50,95,0.96));
         border-color: rgba(147,197,253,0.45);
         box-shadow: 0 1px 8px rgba(0,0,0,0.30), inset 0 1px 0 rgba(191,219,254,0.30);
       }
@@ -443,7 +454,7 @@
   <!-- v1.79：悬浮胶囊已删——收起/展开按钮融进顶栏里面（标题行里的收起按钮 + 收起窄条里的展开按钮），不再 fixed 悬浮压字 -->
 
   <!-- 底部悬浮连读迷你控制条 -->
-  <div id="batch-floating-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-2xl bg-slate-900/95 text-white backdrop-blur-md px-5 py-4 rounded-2xl shadow-2xl border border-white/15 flex items-center justify-between gap-3">
+  <div id="batch-floating-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-2xl bg-slate-900/95 text-white px-5 py-4 rounded-2xl shadow-2xl border border-white/15 flex items-center justify-between gap-3">
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2 text-xs text-blue-300 font-bold">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
@@ -1030,7 +1041,7 @@
 
   <!-- ========================================================================= -->
   <!-- 单词弹卡：点短语 / 派生词 / 拓展考点里的单词时弹出 -->
-  <div id="word-popup-modal" class="hidden fixed inset-0 z-[75] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeWordPopup()">
+  <div id="word-popup-modal" class="hidden fixed inset-0 z-[75] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeWordPopup()">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
@@ -1051,7 +1062,7 @@
 
   <!-- 跨版本向后兼容「导出与导入」双模同步中心弹窗（Schema v3 + 万能解析器）     -->
   <!-- ========================================================================= -->
-  <div id="backup-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="backup-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
