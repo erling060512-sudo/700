@@ -232,17 +232,23 @@
         position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 60;
         pointer-events: none; padding: 5px 12px; border-radius: 999px;
         font-size: 12px; font-weight: 800; color: #12325e; font-variant-numeric: tabular-nums;
-        background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(219,234,254,0.85));
-        -webkit-backdrop-filter: blur(10px) saturate(1.35); backdrop-filter: blur(10px) saturate(1.35);
+        background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(219,234,254,0.96));
+        /* v1.76：帧率牌不再做背景模糊——它是常驻固定层，blur(10px) 是页面上
+           第二块实时模糊；实底渐变视觉几乎不变，滚动/形变少一层重算。 */
         border: 1px solid rgba(255,255,255,0.9);
         box-shadow: 0 8px 22px rgba(37,99,235,0.22), inset 0 1px 0 rgba(255,255,255,0.95);
       }
       #island-fps-badge.show { display: block; }
       html.dark #island-fps-badge { color: #eaf3ff; background: linear-gradient(135deg, rgba(30,58,110,0.88), rgba(15,35,70,0.85)); border-color: rgba(147,197,253,0.4); }
       #expand-header-fab { display: none !important; }
-      body > main { padding-top: var(--island-space, 320px) !important; transition: padding-top 0.40s cubic-bezier(0.32, 1.06, 0.36, 1); }
-      /* v1.72：切换时留白与岛同步瞬切——body.island-animating 关掉 padding
-         过渡，切换完再摘掉；非切换期的留白调整仍走上面这条过渡。 */
+      body > main { padding-top: var(--island-space, 320px) !important; transition: none; }
+      /* v1.76：留白过渡直接取消——根因：padding-top 过渡 0.40s 期间每帧
+         都要重排整个 813 张卡的网格；islandMeasure 在页面加载、+350/+1200ms、
+         每次展开落定、ResizeObserver 回调里都会调 islandSetSpace，等于每次
+         展开后都有一段 400ms 的全页布局动画，手机 WebView 上这就是一动就
+         掉到十几帧的窗口。留白改为瞬切（小说岛 v2.1.8 也是占位瞬间落定，
+         不动画占位高度）；形变期的视觉连续由 islandBodyAnim（main
+         translateY，合成器动画）承担，切换完归零无跳变。 */
       body.island-animating > main { transition: none !important; }
       /* v1.68：滚动中岛的 backdrop-filter 每帧重算下面 813 张卡，是闪卡双列
          顶部上下滑掉帧的主因之一（v1.65 的 content-visibility 只省了离屏卡的
@@ -273,8 +279,9 @@
         z-index: 40;
         border-radius: 30px;
         /* v1.70：玻璃材质从整岛移到空壳层 .island-shell；v1.73：形变恢复，
-           尺寸由 island-mini 类定、形变由 WAAPI FLIP 做（transform +
-           border-radius，合成器动画），不动画 width/height/max-height
+           尺寸由 island-mini 类定、形变由 WAAPI FLIP 做（只动 transform，
+           合成器动画；v1.76 起圆角不再进 WAAPI，圆角动画每帧重绘整岛，
+           圆角随类瞬切——小说岛 FLIP 同款），不动画 width/height/max-height
            （逐帧重排是掉帧与重影来源）。岛本身透明、无边框、无阴影；
            overflow 默认 visible，形变期 .island-morphing 改 hidden 裁掉
            缩放中的内容残影。 */
@@ -2886,6 +2893,13 @@
     let suppressHeaderShow = false;
 
     window.addEventListener("scroll", () => {
+      // v1.76：滚动第一帧就关岛模糊——原来只在 rAF 回调里加 island-scrolling，
+      // 手指动起来到 rAF 跑之间那几帧还在算 blur(12px)；类切换本身很便宜，
+      // 这里同步加、140ms 停稳后摘（rAF 里原有逻辑不动）。
+      if (islandMobile()) {
+        const _sh = document.getElementById("main-header");
+        if (_sh && !_sh.classList.contains("island-morphing")) document.body.classList.add("island-scrolling");
+      }
       if (!tickingScroll) {
         window.requestAnimationFrame(() => {
           // v1.75：try/finally 硬化——v1.73 的教训：rAF 回调里任何一次抛错
@@ -3057,14 +3071,12 @@
       const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       // FLIP 第一步：记旧几何、旧圆角与内容层位置（小说岛 createIsland.setState 同款）
       const firstRect = headerEl.getBoundingClientRect();
-      const rFrom = getComputedStyle(headerEl).borderTopLeftRadius;
       const bodyTopBefore = mainEl ? mainEl.offsetTop : 0;
       const scrollBefore = window.scrollY;
       headerEl.style.transition = ""; headerEl.style.transform = "";
       headerEl.classList.toggle("island-mini", mini);
       if (spaceTarget !== null) islandSetSpace(spaceTarget);
       const lastRect = headerEl.getBoundingClientRect();
-      const rTo = getComputedStyle(headerEl).borderTopLeftRadius;
       // 留白瞬间落定（小说岛 v2.1.8）：内容层用 transform 与岛同曲线同步，
       // 第一帧屏幕位置不变、随后全程贴岛底走、落定归零，不逐帧重排。
       const layoutShift = mainEl ? (mainEl.offsetTop - bodyTopBefore) + (scrollBefore - window.scrollY) : 0;
@@ -3092,16 +3104,18 @@
         const done = () => { if (myToken === islandToken) islandClearBodyShift(); };
         islandBodyAnim.onfinish = done; islandBodyAnim.oncancel = done;
       } else islandClearBodyShift();
-      // 形变：外壳 FLIP 真实尺寸比缩放，圆角也跟着形变（药丸 999px↔展开
-      // 30px，免得形变头几帧药丸看着方）；形变期 .island-morphing 藏起两套
-      // 内容（只留空壳），落定摘掉该类、目标内容 180ms 淡入交接。
+      // 形变：外壳 FLIP 真实尺寸比缩放，只动 transform（合成器动画）。
+      // v1.76：border-radius 不再进 WAAPI 关键帧——Chromium 里圆角动画
+      // 不是合成器动画，每帧都要重绘整岛；小说岛 createIsland 的 FLIP
+      // 也只动 transform（head.animate([{transform: from}, {transform: to}])),
+      // 圆角随类切换瞬切。形变期 .island-morphing 藏起两套内容（只留空壳），
+      // 落定摘掉该类、目标内容 180ms 淡入交接。
       headerEl.classList.add("island-morphing");
       const baseX = "-50%"; // 岛 left:50% 锚定水平中心，第一帧起中心对齐
       const from = `translate(calc(${baseX} + ${dx.toFixed(1)}px),${dy.toFixed(1)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
       const to = `translate(calc(${baseX} + 0px),0px) scale(1,1)`;
       islandAnim = headerEl.animate(
-        [{ transform: from, borderRadius: rFrom },
-         { transform: to, borderRadius: rTo }],
+        [{ transform: from }, { transform: to }],
         { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING });
       islandAnim.onfinish = () => {
         if (myToken !== islandToken) return;
@@ -5365,6 +5379,15 @@
     function appendGridChunk(state, grid, buildOne) {
       const p = state.pending;
       if (!p || p.token !== state.token) return; // 已被新一次渲染作废
+      // v1.76：滚动/形变期间暂停分批建卡——后台一帧 12 张卡的建卡与观察器
+      // 登记会抢滚动帧的预算；等停稳（island-scrolling 140ms 后摘）或形变
+      // 落定后再继续，卡片晚一拍出现、帧率不断。content-visibility 已保证
+      // 离屏卡不渲染，这里只是不让“建卡”本身发生在滚动帧里。
+      if (document.body.classList.contains("island-scrolling") ||
+          document.getElementById("main-header")?.classList.contains("island-morphing")) {
+        requestAnimationFrame(() => appendGridChunk(state, grid, buildOne));
+        return;
+      }
       const frag = document.createDocumentFragment();
       const end = Math.min(p.idx + GRID_CHUNK, p.list.length);
       for (; p.idx < end; p.idx++) frag.appendChild(buildOne(p.list[p.idx]));
