@@ -223,6 +223,7 @@
     .island-fps-btn { display: none; }
     #island-fps-badge { display: none; }
     #island-title-layer { display: none; }
+    .island-shell { display: none; }
     @media (max-width: 1023.98px) {
       html { overflow-anchor: none; }
       .island-fps-btn { display: inline-flex; align-items: center; }
@@ -249,11 +250,11 @@
          停稳 140ms 后恢复玻璃；形变期不切换（材质恒定），观感不断。
          v1.68 复核 content-visibility：规则直接挂在网格子元素上，卡片由
          buildWordCardElement 生成、无行内样式覆盖，离屏跳过是生效的。 */
-      body.island-scrolling #main-header {
+      body.island-scrolling .island-shell {
         -webkit-backdrop-filter: none; backdrop-filter: none;
         background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(219,234,254,0.96) 55%, rgba(191,219,254,0.95));
       }
-      html.dark body.island-scrolling #main-header {
+      html.dark body.island-scrolling .island-shell {
         background: linear-gradient(135deg, rgba(30,58,110,0.97), rgba(15,35,70,0.96) 55%, rgba(23,50,95,0.95));
       }
       /* v1.65 卡顿修：双列视图 813 张卡全量进 DOM，滚动重绘拖帧。离屏卡用
@@ -271,33 +272,60 @@
         width: calc(100% - 20px);
         z-index: 40;
         border-radius: 30px;
-        overflow: hidden;
+        /* v1.70：玻璃材质从整岛移到空壳层 .island-shell——v1.69 的 FLIP 缩放
+           作用在 #main-header 本身，54px 药丸被放大 ~6–13 倍，就是泰英
+           v1.69 录屏 0.9s 那个巨型空椭圆；缩放只作用在空壳上，内容层
+           完全不缩放。岛本身透明、无边框、无阴影；overflow 改 visible，
+           免得把缩放中的空壳裁掉；内容裁切靠形变期折叠区 opacity 0。 */
+        overflow: visible;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        transform: translate3d(-50%, 0, 0);
+        transform-origin: 50% 0;
+        /* 尺寸瞬时切换，形变走空壳层 WAAPI；不动画 width/height/max-height
+           （逐帧重排是掉帧与重影来源） */
+        transition: transform 0.18s cubic-bezier(0.32, 1.28, 0.36, 1);
+      }
+      /* v1.70 空壳背景层：岛上唯一的玻璃层，也是唯一参与 FLIP 缩放的元素。
+         内容（标题/徽章/工具/进度/分类）不在壳内，绝不被缩放拉伸；壳是空的，
+         形变期它是唯一可见的岛层，标题由独立标题层单层移动。 */
+      .island-shell {
+        display: block; position: absolute; inset: 0; z-index: -1;
+        border-radius: inherit; overflow: hidden;
         background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(219,234,254,0.84) 55%, rgba(191,219,254,0.8));
         -webkit-backdrop-filter: blur(12px) saturate(1.35);
         backdrop-filter: blur(12px) saturate(1.35);
         border: 1px solid rgba(255,255,255,0.95);
-        /* 阴影恒定零模糊半径：FLIP 大倍率缩放时带模糊的阴影逐帧重绘是收起掉帧主因（实测），凸起感靠边框+顶部高光层 */
+        /* 阴影恒定零模糊半径：缩放时带模糊的阴影逐帧重绘是掉帧主因，凸起感靠边框+顶部高光层 */
         box-shadow: 0 3px 0 rgba(37,99,235,0.10), inset 0 1px 0 rgba(255,255,255,0.95);
-        transform: translate3d(-50%, 0, 0);
         transform-origin: 50% 0;
-        /* 对齐小说阅读器灵动岛：尺寸瞬时切换 + WAAPI FLIP transform 弹簧缩放，
-           不动画 width/height/max-height（逐帧重排是掉帧与重影来源） */
-        transition: transform 0.18s cubic-bezier(0.32, 1.28, 0.36, 1);
+        pointer-events: none;
       }
-      /* 材质全程恒定（小说版 v2.0.9 教训）：展开/收起/形变/滚动中同一套
-         浅蓝玻璃 + 恒定 blur(12px) saturate(1.35)，动画全程不开关模糊、
-         不切换底色，否则模糊/清晰之间跳闪。帧率靠 FLIP 只动 transform、
-         标题独立层不参与拉伸、will-change 只在形变期加来保。 */
-      #main-header.island-morphing { will-change: transform; overflow: hidden; }
-      /* v1.69：形变期模糊只在边界切一次、形变中恒定——blur(12px) 在 FLIP
-         缩放时每帧重算岛后 813 张卡的模糊，是真机 41–46FPS 的主因之一。
-         形变开始切到近不透明实底 + backdrop-filter:none，落定恢复玻璃；
-         形变中途不再开关，不闪。 */
-      #main-header.island-morph-flat {
+      /* 顶部镜面高光层改挂在壳上（只动渐变，不加模糊层，保帧率） */
+      .island-shell::before {
+        content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+        background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.07) 38%, rgba(255,255,255,0) 62%);
+      }
+      html.dark .island-shell::before { background: linear-gradient(180deg, rgba(191,219,254,0.20), rgba(191,219,254,0.04) 42%, rgba(191,219,254,0) 65%); }
+      /* 壳 z-index:-1：岛本身（position:fixed，z-index:40）自成层叠上下文，
+         壳画在岛背景层、页面内容之上、岛内文字之下；内容层不用加定位——
+         尤其不能给 >div:first-child 加 position:relative，否则药丸态 h1
+         （absolute inset:0）的包含块会变成被折叠到 0 高的内容 div，标题错位。 */
+      /* 材质边界切换（小说版 v2.0.9 教训的修正版）：稳态同一套浅蓝玻璃 +
+         恒定 blur(12px)；模糊只在形变开始/落定、滚动开始/停稳这两个边界
+         切一次，形变与滚动中途恒定不开关，否则模糊/清晰之间跳闪。
+         帧率靠 FLIP 只动壳的 transform、标题独立层不参与拉伸、
+         will-change 只在形变期加在壳上来保。 */
+      /* v1.70：形变期模糊只在边界切一次——开始切到近不透明实底 +
+         backdrop-filter:none，落定恢复玻璃；形变中途恒定不开关，不闪。
+         类仍挂在 #main-header 上，选择器指到壳；will-change 也只加在壳上。 */
+      #main-header.island-morphing .island-shell { will-change: transform; }
+      #main-header.island-morph-flat .island-shell {
         -webkit-backdrop-filter: none; backdrop-filter: none;
         background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(219,234,254,0.96) 55%, rgba(191,219,254,0.95));
       }
-      html.dark #main-header.island-morph-flat {
+      html.dark #main-header.island-morph-flat .island-shell {
         background: linear-gradient(135deg, rgba(30,58,110,0.97), rgba(15,35,70,0.96) 55%, rgba(23,50,95,0.95));
       }
       /* 形变全程标题始终可见（泰英定）：独立固定标题层在岛外，不参与
@@ -312,19 +340,20 @@
       #island-title-layer.show { display: block; opacity: 1; visibility: visible; }
       html.dark #island-title-layer { color: #eaf3ff; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
       #main-header h1 { transition: opacity 0.12s ease-out; }
-      /* v1.69：形变改路子——外壳只形变、内容只淡入、标题单层移动。
-         根因（泰英 v1.68 真机录屏：展开 130FPS→46/41FPS，中间帧两层岛/
-         两层标题/两层搜索框重叠，文字顿一下才闪出来）：①旧代码用
-         `#main-header.island-morphing h1, .island-content-hide .island-fold
-         { opacity: 0 !important }`，!important 会盖掉 WAAPI 淡入动画，
-         折叠区在形变全程被强制透明、落定清类后才整块闪出来；②整岛 FLIP
-         缩放时内容若可见会被拉伸，与独立标题层叠成重影。修法：形变期
-         真实标题 h1 只 opacity 0（无 !important），折叠区不设 !important、
-         透明度全权交给 WAAPI；外壳 FLIP 缩放时折叠区透明度为 0，缩放只
-         作用在玻璃外壳上，内容绝不参与缩放；展开内容在形变约 65% 处才
-         开始淡入（130ms，纯 opacity），落定即交接；标题层是形变中唯一
-         移动的文字，真实标题在 75% 处与它交叉淡入淡出，同一帧标题总
-         透明度约 1。 */
+      /* v1.70：单层渲染——岛同一时刻只有一层可见，缩放只作用在空壳上。
+         根因（泰英 v1.69 真机录屏：132FPS→88/98FPS，0.9s 出现巨型空椭圆，
+         药丸周围一圈淡框）：①v1.69 的缩放仍挂在 #main-header 本身
+         （islandSetMini 里 headerEl.animate），54px 药丸被放大 ~6–13 倍，
+         那个巨型空椭圆就是被放大的整岛，淡入时序调得再好也消不掉它；
+         ②island-content-hide 是死代码（全仓库只 remove、从不 add）；
+         ③形变被打断时旧 done() 因 token 过期直接返回，island-morphing /
+         island-morph-flat 残留，合成器里留一层展开态淡影。修法：玻璃
+         材质全移到空壳层 .island-shell，FLIP 缩放 + 圆角动画只作用在壳上
+         （收起 30px→999px、展开反之），内容层完全不缩放、不位移；
+         形变期折叠区 opacity 0、真实标题 opacity 0，只留独立标题层
+         单层移动；展开内容在形变约 65% 处才开始淡入（130ms，纯 opacity），
+         落定即交接；真实标题在 75% 处与标题层交叉淡入淡出，同一帧标题
+         总透明度约 1；形变开始先清掉残留的形变类与旧动画/定时器。 */
       #main-header.island-morphing h1 { opacity: 0; transition: none; }
       #main-header.island-morphing .island-fold { transition: none; }
       /* 交叉淡入：h1 在标题层快到终点时接手，同一帧里标题总透明度约 1 */
@@ -334,12 +363,7 @@
       /* 收起时折叠区先淡出、再被 island-mini 藏起：淡出这 200ms 里 visibility
          不能先行隐藏，否则文字突然消失（特异性高于 island-mini 那条） */
       #main-header.island-mini.island-fold-fading .island-fold { visibility: visible !important; }
-      /* 借鉴液态玻璃项目的三层玻璃：顶部镜面高光层（只动渐变，不加模糊层，保帧率） */
-      #main-header::before {
-        content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
-        background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0.07) 38%, rgba(255,255,255,0) 62%);
-      }
-      html.dark #main-header::before { background: linear-gradient(180deg, rgba(191,219,254,0.20), rgba(191,219,254,0.04) 42%, rgba(191,219,254,0) 65%); }
+      /* 高光层已移到 .island-shell::before（见上），不在整岛上。 */
       /* 按压反馈：只动 transform（借鉴 Dynamic Island 的 whileTap 缩放） */
       #main-header.island-mini:active { transform: translate3d(-50%, 0, 0) scale(0.97); }
       #main-header .tab-btn:active, #main-header > div:first-child button:not(.tab-btn):active { transform: scale(0.975); }
@@ -448,7 +472,7 @@
       }
 
       /* 深色模式：深色玻璃，层级不变 */
-      html.dark #main-header {
+      html.dark .island-shell {
         background: linear-gradient(135deg, rgba(30,58,110,0.9), rgba(15,35,70,0.87) 55%, rgba(23,50,95,0.85));
         border-color: rgba(147,197,253,0.45);
         box-shadow: 0 3px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(191,219,254,0.35);
@@ -617,6 +641,10 @@
         </button>
       </div>
     </nav>
+    <!-- v1.70 空壳背景层：必须放最后——APK 壳注入样式用 #main-header>div:first-child
+         给内容层加状态栏内边距，壳放第一会抢走这个选择器；壳 absolute inset:0，
+         内容层用 position:relative;z-index:1 盖在壳上面，DOM 顺序不影响层叠。 -->
+    <div class="island-shell" aria-hidden="true"></div>
   </header>
 
   <!-- 主内容区 -->
@@ -2940,14 +2968,14 @@
     let islandSpace = 320; // 当前内容区顶部留白（px）
     let islandMode = "auto"; // auto | manual-open | manual-closed
     let islandManualBaseY = 0;
-    let islandAnim = null, islandToken = 0, islandTitleAnim = null;
+    let islandShellAnim = null, islandToken = 0, islandTitleAnim = null;
     // v1.68：文字时序——折叠区淡入/淡出动画、标题交叉淡入定时器与淡出动画，
     // 形变被打断重开时一并取消，见 islandSetMini。
     let islandFoldAnims = null, islandTitleInTimer = null, islandTitleFade = null;
     // v1.68：自动形变冷却——顶部快滑时两次自动收放至少隔 200ms，防反复取消/重开
     let lastIslandAutoMorph = 0;
-    // v1.69：形变 380ms、过冲再收（1.06→1.04），岛外壳、标题层、
-    // 留白滑动三者同一时长同一曲线、同一时钟起步，不再各走各的。
+    // v1.70：形变 380ms、过冲 1.04 不变，空壳层、标题层、留白滑动三者
+    // 同一时长同一曲线、同一时钟起步，不再各走各的；缩放只作用在空壳层上。
     const ISLAND_MORPH_MS = 380;
     const ISLAND_MORPH_EASING = "cubic-bezier(.32,1.04,.36,1)";
     let islandSpaceAnim = null;
@@ -3015,7 +3043,7 @@
       layer.classList.add("show");
       const layerW = layer.offsetWidth;
       const titleFrom = islandTitleCenter(headerEl, wasMini, layerW);
-      if (islandAnim) { islandAnim.cancel(); islandAnim = null; }
+      if (islandShellAnim) { islandShellAnim.cancel(); islandShellAnim = null; }
       if (islandTitleAnim) { islandTitleAnim.cancel(); islandTitleAnim = null; }
       if (islandSpaceAnim) { islandSpaceAnim.cancel(); islandSpaceAnim = null; }
       // v1.68：上一次形变若是被取消的，残留的文字淡入/交叉淡入也要一并清掉，
@@ -3024,6 +3052,10 @@
       if (islandTitleFade) { islandTitleFade.cancel(); islandTitleFade = null; }
       if (islandFoldAnims) { islandFoldAnims.forEach(a => { try { a.cancel(); } catch (e) {} }); islandFoldAnims = null; }
       headerEl.classList.remove("island-title-in", "island-fold-fading");
+      // v1.70：形变被打断时旧 done() 因 token 过期直接返回，island-morphing /
+      // island-morph-flat 可能残留，合成器里留一层展开态的淡影（泰英 v1.69
+      // 录屏药丸周围那圈淡框）；每次形变开始先清掉，绝不带旧类进新形变。
+      headerEl.classList.remove("island-morphing", "island-morph-flat");
       // v1.68：形变开始时清掉滚动模糊降级，形变期材质恒定、不中途切换。
       document.body.classList.remove("island-scrolling");
       if (islandScrollEndTimer) { clearTimeout(islandScrollEndTimer); islandScrollEndTimer = null; }
@@ -3056,7 +3088,6 @@
           (Math.abs(sx - 1) <= .01 && Math.abs(sy - 1) <= .01 && Math.abs(dx) <= 1 && Math.abs(dy) <= 1)) {
         if (spaceTarget !== null) islandSetSpace(spaceTarget);
         headerEl.classList.remove("island-morphing");
-        headerEl.classList.remove("island-content-hide");
         headerEl.classList.remove("island-title-in", "island-fold-fading");
         layer.classList.remove("show");
         if (!mini) requestAnimationFrame(islandMeasure);
@@ -3064,19 +3095,17 @@
       }
       const myToken = ++islandToken;
       headerEl.classList.add("island-morphing");
-      // v1.69：形变期切一次实底（island-morph-flat，见 CSS），模糊在形变
-      // 中途恒定为 none，落定恢复玻璃；外壳缩放只作用在玻璃壳上。
+      // v1.70：形变期切一次实底（island-morph-flat，见 CSS，作用在壳上），
+      // 模糊在形变中途恒定为 none，落定恢复玻璃。
       headerEl.classList.add("island-morph-flat");
-      // v1.69：内容只淡入淡出、绝不参与缩放——形变前半段折叠区透明度
-      // 为 0（WAAPI fill:"both"，无 !important 盖掉），缩放的只是空壳；
-      // 展开在形变约 65%（247ms）处开始 130ms 纯 opacity 淡入，落定即
-      // 交接；收起反向 150ms 淡出，文字跟着岛一起收走、不突然消失。
-      // 旧版 0ms 起分层淡入的问题：内容一边淡入一边被 FLIP 缩放，拉伸
-      // 的半透明文字与标题层叠成重影；且 !important 盖掉了淡入，内容
-      // 全程透明、落定才整块闪出来（泰英 v1.68 实测的“顿一下”）。
+      // v1.70：内容只淡入淡出、绝不参与缩放——形变前半段折叠区透明度
+      // 为 0（WAAPI fill:"both"），缩放的只是空壳层；展开在形变约 65%
+      // （247ms）处开始 130ms 纯 opacity 淡入，落定即交接；收起反向
+      // 150ms 淡出，文字跟着岛一起收走、不突然消失。v1.69 的教训：
+      // 缩放挂在整岛上时，内容一边淡入一边被 FLIP 缩放，拉伸的半透明
+      // 文字与标题层叠成重影——所以缩放必须只在壳上。
       const foldEls = Array.from(headerEl.querySelectorAll(".island-fold"));
       if (!mini) {
-        headerEl.classList.remove("island-content-hide");
         islandFoldAnims = foldEls.map((el) => el.animate(
           [{ opacity: 0 }, { opacity: 1 }],
           { duration: 130, delay: Math.round(ISLAND_MORPH_MS * 0.65), easing: "ease-out", fill: "both" }));
@@ -3104,17 +3133,29 @@
           ], { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING });
         }
       }
-      islandAnim = headerEl.animate([
-        { transform: `translate(calc(-50% + ${dx.toFixed(1)}px), ${dy.toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` },
-        { transform: "translate(-50%, 0px) scale(1, 1)" }
-      ], { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING });
+      // v1.70：FLIP 只作用在空壳层上——壳是岛上唯一被缩放的元素，内容层
+      // 完全不缩放、不位移。壳是 absolute inset:0，岛本身负责水平居中，
+      // 所以壳的位移不带 -50%。圆角同步走 WAAPI（收起 30px→999px、
+      // 展开 999px→30px），与 transform 同一时长同一曲线；圆角动画只
+      // 重绘壳，不触发布局。v1.69 的问题正在这里：缩放挂在 #main-header
+      // 本身上，54px 药丸被放大 ~6–13 倍，录屏 0.9s 那个巨型空椭圆就是
+      // 被放大的整岛；淡入时序调得再好也消不掉这个椭圆。
+      const shell = headerEl.querySelector(".island-shell");
+      const radiusFrom = mini ? "30px" : "999px";
+      const radiusTo = mini ? "999px" : "30px";
+      if (shell) {
+        islandShellAnim = shell.animate([
+          { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`, borderRadius: radiusFrom },
+          { transform: "translate(0px, 0px) scale(1, 1)", borderRadius: radiusTo }
+        ], { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING });
+      }
       // 标题层同曲线同时长移动：收起时从展开标题处滑到药丸正中，展开时反之；
       // 全程 opacity 1，只动 transform，不拉糊、不消失。形变期只留这一层文字。
       islandTitleAnim = layer.animate([
         { transform: `translate(${titleFrom.x.toFixed(1)}px, ${titleFrom.y.toFixed(1)}px) translate(-50%, -50%)`, opacity: 1 },
         { transform: `translate(${titleTo.x.toFixed(1)}px, ${titleTo.y.toFixed(1)}px) translate(-50%, -50%)`, opacity: 1 }
       ], { duration: ISLAND_MORPH_MS, easing: ISLAND_MORPH_EASING, fill: "forwards" });
-      // v1.69：真实标题 h1 不等落定——形变 75%（285ms）时弹簧已基本到位，
+      // v1.70：真实标题 h1 不等落定——形变 75%（285ms）时弹簧已基本到位，
       // 标题层与真实标题位置只差几个像素，此时交叉淡入淡出（h1 0→1、层 1→0，
       // 各 100ms），同一帧里标题总透明度约 1，看着是一个标题落稳、不叠字、
       // 也不顿。收起时不走这条：药丸标题是 h1::before，层在 done 里 80ms 淡出交接。
@@ -3142,9 +3183,8 @@
       };
       const done = () => {
         if (myToken !== islandToken) return;
-        islandAnim = null;
+        islandShellAnim = null;
         if (islandTitleInTimer) { clearTimeout(islandTitleInTimer); islandTitleInTimer = null; }
-        headerEl.classList.remove("island-content-hide");
         if (mini) {
           // 收起：药丸标题（h1::before）与标题层同一位置，先露出来、层再 80ms 淡出
           headerEl.classList.remove("island-morphing", "island-title-in");
@@ -3156,8 +3196,8 @@
           finishCleanup();
         }
       };
-      islandAnim.onfinish = done;
-      islandAnim.oncancel = done;
+      if (islandShellAnim) { islandShellAnim.onfinish = done; islandShellAnim.oncancel = done; }
+      else done();
     }
     // v1.68：顶部临界加滞回——展开 <8px、收起 >48px，中间 8–48px 是死区，
     // 顶部上下快滑不再反复横跳；自动形变之间至少隔 200ms（lastIslandAutoMorph
@@ -3340,8 +3380,8 @@
         islandMeasure();
         applyHeaderCollapsedLayout();
       } else {
-        headerEl.classList.remove("island-mini", "island-prep", "island-morphing");
-        if (islandAnim) { islandAnim.cancel(); islandAnim = null; }
+        headerEl.classList.remove("island-mini", "island-prep", "island-morphing", "island-morph-flat");
+        if (islandShellAnim) { islandShellAnim.cancel(); islandShellAnim = null; }
         document.documentElement.style.removeProperty("--island-space");
         if (mainEl) mainEl.style.marginTop = "0px";
         if (headerCollapsed) { headerEl.classList.add("header-hidden"); fabEl?.classList.remove("hidden"); }
