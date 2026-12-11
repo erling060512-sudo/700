@@ -2834,10 +2834,19 @@
     let tickingScroll = false;
     // v1.34：点“下一题”滚回时，不让顶栏滑下来——程序滚动期间先拦住“上滑就显示顶栏”那条分支，滚完 700ms 后恢复；滚到离顶端 40px 以内仍正常显示顶栏
     let suppressHeaderShow = false;
+    // v1.87：距离触发，不看速度——根因：旧逻辑要求“单帧位移 > 8px”
+    //（currentY > lastScrollY + 8）才收起/展开，而 lastScrollY 每帧都更新；
+    // 手指滑得特别慢时每帧只动 1-2px，条件永远不成立，累计的距离每帧都被
+    // 丢掉，所以一直不收起。改成累计滑动距离：往下累计 24px 收起，往上
+    // 累计 24px 展开（回顶部 40px 内也展开），方向一变就把反方向的累计清零；
+    // 慢速小步滑动的累计不再每帧重置。手动点按锁定不变：点了收起
+    // （headerCollapsed 为真）滚动监听整段跳过，无论怎么滑、往下拉也不展开，
+    // 只有点了展开（setHeaderCollapsed(false)）才解除锁定；点了展开后
+    // headerCollapsed 为假，往上滑的自动收起照常恢复。
+    let scrollAccumDown = 0;
+    let scrollAccumUp = 0;
+    const HEADER_SCROLL_TRIGGER = 24;
 
-    // v1.77：灵动岛已删——手机端与电脑端走同一条滚动分支（电脑端原版）：
-    // 往下滚过 80px 藏顶栏、右上角显示“展开菜单”胶囊；回顶部 40px 内或往上
-    // 滑超 8px 显示顶栏、隐藏胶囊；胶囊出现/消失只是 hidden 类切换，无形变。
     window.addEventListener("scroll", () => {
       if (!tickingScroll) {
         window.requestAnimationFrame(() => {
@@ -2848,16 +2857,37 @@
           try {
           const currentY = window.scrollY;
           const headerEl = document.getElementById("main-header");
+          const dy = currentY - lastScrollY;
 
           if (!headerCollapsed) {
-            // v1.79：收起只剩窄条（CSS 按 header-hidden 类切换显示），不用再给胶囊摘 hidden
-            if (currentY > 80 && currentY > lastScrollY + 8) {
-              headerEl.classList.add("header-hidden");
-            } else if (currentY <= 40) {
+            const hidden = headerEl.classList.contains("header-hidden");
+            if (currentY <= 40) {
+              // 回顶部附近：展开，累计清零
               headerEl.classList.remove("header-hidden");
-            } else if (currentY < lastScrollY - 8 && !suppressHeaderShow) {
-              headerEl.classList.remove("header-hidden");
+              scrollAccumDown = 0; scrollAccumUp = 0;
+            } else if (!hidden) {
+              // 顶栏展开态：只关心往下累计
+              if (dy > 0) { scrollAccumDown += dy; scrollAccumUp = 0; }
+              else if (dy < 0) { scrollAccumDown = 0; }
+              if (scrollAccumDown >= HEADER_SCROLL_TRIGGER && currentY > 80) {
+                headerEl.classList.add("header-hidden");
+                scrollAccumDown = 0;
+              }
+            } else {
+              // 顶栏收起态（自动收起）：只关心往上累计
+              if (dy < 0) { scrollAccumUp += -dy; scrollAccumDown = 0; }
+              else if (dy > 0) { scrollAccumUp = 0; }
+              if (suppressHeaderShow) {
+                // 程序滚动期间不攒“上滑展开”，免得滚完立刻弹出来
+                scrollAccumUp = 0;
+              } else if (scrollAccumUp >= HEADER_SCROLL_TRIGGER) {
+                headerEl.classList.remove("header-hidden");
+                scrollAccumUp = 0;
+              }
             }
+          } else {
+            // 手动锁定收起：累计清零，滚动什么都不做
+            scrollAccumDown = 0; scrollAccumUp = 0;
           }
           updateFabLabel();
           lastScrollY = currentY;

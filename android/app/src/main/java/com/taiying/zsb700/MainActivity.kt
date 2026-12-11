@@ -11,6 +11,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.Outline
+import android.view.ViewOutlineProvider
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableStringBuilder
@@ -1702,6 +1704,16 @@ class MainActivity : AppCompatActivity() {
         list.addView(loading)
         val scroll = ScrollView(this).apply {
             addView(list)
+            // v1.87：滑动区域四角同圆——之前 ScrollView 没有背景也不裁剪子 View，
+            // 列表比视口长时，底部可视边缘是被截断的卡片直边（矩形），只有顶部
+            // 首张卡片的圆角看得见；给滑动区一个 18dp 圆角 outline 并裁剪，
+            // 上下四角同圆（只裁剪、不加背景、不改卡片样式、不改懒加载）。
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(18).toFloat())
+                }
+            }
+            clipToOutline = true
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 minOf(dp(560), (resources.displayMetrics.heightPixels * 0.62).toInt())
