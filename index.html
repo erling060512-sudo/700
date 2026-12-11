@@ -158,26 +158,35 @@
       color: #eaf3ff; border-color: rgba(147,197,253,0.45);
     }
 
-    /* v1.80：美音/英音分段选择器——同一条胶囊底，选中项白色实底 + 深蓝字，
-       未选中项透明 + 白字（电脑端深蓝底）/深蓝字（手机端玻璃上由下方规则改色）；
-       切换只换底色（淡入），无滑动条、无大阴影。 */
+    /* v1.82：美音/英音切换——长胶囊外框（玻璃同款：和旁边单个按钮一样的
+       白底半透明 + 白描边 + 圆角），里面一个小胶囊指示块（实底高亮）；
+       点美音小胶囊滑到左边、点英音滑到右边，0.25s 弹簧缓动；两格等宽
+       等高（flex:1 各占一半、文字居中）、只文字不同、中间无分隔线。
+       小胶囊是绝对定位的指示块，盖住选中那格的文字区域，文字层在它上面。 */
     .accent-seg {
-      display: inline-flex; align-items: center; gap: 2px; padding: 3px;
-      border-radius: 999px; background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.25);
+      position: relative; display: inline-flex; align-items: stretch; padding: 3px;
+      border-radius: 999px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
     }
+    .accent-seg .accent-thumb {
+      position: absolute; top: 3px; left: 3px; height: calc(100% - 6px); width: calc(50% - 3px);
+      border-radius: 999px; background: #ffffff; box-shadow: 0 1px 4px rgba(15,23,42,0.18);
+      transition: transform 0.25s cubic-bezier(.32,1.08,.36,1); pointer-events: none;
+    }
+    .accent-seg.accent-uk .accent-thumb { transform: translateX(100%); }
     .accent-seg .accent-btn {
-      padding: 7px 13px; border-radius: 999px; border: 0; background: transparent;
+      position: relative; z-index: 1; flex: 1 1 0; min-width: 0; text-align: center;
+      padding: 7px 13px; border: 0; border-radius: 999px; background: transparent;
       font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; cursor: pointer;
-      color: rgba(255,255,255,0.82); transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+      color: rgba(255,255,255,0.82); transition: color 0.25s ease;
     }
-    .accent-seg .accent-btn.accent-on {
-      background: #ffffff; color: #1e40af; font-weight: 800;
-      box-shadow: 0 1px 4px rgba(15,23,42,0.18);
-    }
+    @media (min-width: 640px) { .accent-seg .accent-btn { font-size: 14px; } }
+    .accent-seg .accent-btn.accent-on { color: #1e40af; font-weight: 800; }
     @media (max-width: 1023.98px) {
-      .accent-seg { background: rgba(23,69,126,0.10); border-color: rgba(255,255,255,0.7); }
+      /* 手机端玻璃上：外框与旁边按钮同款浅蓝玻璃，小胶囊深蓝实底 */
+      .accent-seg { background: rgba(219,234,254,0.94); border-color: rgba(255,255,255,0.85); }
+      .accent-seg .accent-thumb { background: #1e40af; }
       .accent-seg .accent-btn { color: #17457e; }
-      .accent-seg .accent-btn.accent-on { background: #1e40af; color: #ffffff; }
+      .accent-seg .accent-btn.accent-on { color: #ffffff; }
     }
 
     /* 顶部智能防遮挡收起动画
@@ -385,6 +394,10 @@
       html.dark #main-header h1 { color: #eaf3ff; }
       html.dark #engine-status-pill { background: rgba(6,78,59,0.85) !important; color: #d1fae5 !important; border-color: rgba(52,211,153,0.4) !important; }
       html.dark #main-header > div:first-child button:not(.tab-btn):not(.accent-btn) { background: rgba(30,64,140,0.8) !important; color: #eaf3ff !important; border-color: rgba(147,197,253,0.35) !important; }
+      html.dark .accent-seg { background: rgba(30,64,140,0.8) !important; border-color: rgba(147,197,253,0.35) !important; }
+      html.dark .accent-seg .accent-thumb { background: #2563eb; }
+      html.dark .accent-seg .accent-btn { color: #eaf3ff; }
+      html.dark .accent-seg .accent-btn.accent-on { color: #ffffff; }
       html.dark #stat-days, html.dark #stat-progress-pct { color: #fcd34d !important; }
       html.dark #stat-mastered { color: #6ee7b7 !important; }
       html.dark #stat-stubborn { color: #fda4af !important; }
@@ -464,7 +477,8 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <div class="accent-seg" role="group" aria-label="发音口音">
+            <div class="accent-seg" id="accent-seg" role="group" aria-label="发音口音">
+              <span class="accent-thumb" aria-hidden="true"></span>
               <button onclick="setAccent('US')" id="btn-accent-us" class="accent-btn accent-on">
                 🇺🇸 美音 US
               </button>
@@ -3674,13 +3688,17 @@
       showToast(`已切换为 ${acc === "US" ? "🇺🇸 美音 (US)" : "🇬🇧 英音 (UK)"}`, "🔊", 1800);
     }
 
-    // v1.80：分段选择器只切换 accent-on 类（选中项实底高亮），不再整串重写 className
+    // v1.82：滑动小胶囊——只切换 accent-on 类（选中那格文字变色）与外框的
+    // accent-uk 类（小胶囊 translateX(0) 滑左 / translateX(100%) 滑右），
+    // 不再整串重写 className；收起/展开按钮不做滑动胶囊，保持 v1.81 原样
     function updateAccentUI() {
       const usBtn = document.getElementById("btn-accent-us");
       const ukBtn = document.getElementById("btn-accent-uk");
       if (!usBtn || !ukBtn) return;
       usBtn.classList.toggle("accent-on", appState.accent === "US");
       ukBtn.classList.toggle("accent-on", appState.accent === "UK");
+      const seg = document.getElementById("accent-seg");
+      if (seg) seg.classList.toggle("accent-uk", appState.accent === "UK");
     }
 
     // =========================================================================
