@@ -4,7 +4,7 @@
   "apkVersionCode": 20,
   "apkVersionName": "1.87",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.88：帧率牌修到紧挨着收起/展开胶囊（牌子改成胶囊的子元素锚定在胶囊身上，不再用 58px 硬编码 top）。",
+  "releaseNotes": "v1.89：语音预加载再提前、量再加大，切后台/锁屏回来续上（只改 GitHub 网页）。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.88"
+  "webVersion": "1.89"
 }

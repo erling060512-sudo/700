@@ -583,7 +583,7 @@
         <button onclick="switchTab('tab-flash')" id="nav-tab-flash" class="tab-btn flex-1 min-w-[136px] py-3 px-2.5 text-xs sm:text-sm md:text-base font-semibold border-b-4 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap transition">
           🎧 3.发音闪卡背诵
         </button>
-        <button onclick="switchTab('tab-quiz')" id="nav-tab-quiz" class="tab-btn flex-1 min-w-[136px] py-3 px-2.5 text-xs sm:text-sm md:text-base font-semibold border-b-4 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap transition">
+        <button onmouseenter="warmupQuizAudio()" onpointerdown="warmupQuizAudio()" onclick="switchTab('tab-quiz')" id="nav-tab-quiz" class="tab-btn flex-1 min-w-[136px] py-3 px-2.5 text-xs sm:text-sm md:text-base font-semibold border-b-4 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap transition">
           ⚡ 4.反应力测验
         </button>
         <button onclick="switchTab('tab-stubborn')" id="nav-tab-stubborn" class="tab-btn flex-1 min-w-[152px] py-3 px-2.5 text-xs sm:text-sm md:text-base font-semibold border-b-4 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap transition">
@@ -894,7 +894,7 @@
           </div>
 
           <div class="md:col-span-6 relative" id="quiz-bank-dropdown">
-            <button type="button" id="quiz-bank-btn" onclick="toggleBankDropdown('quiz', event)" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-slate-900 text-xs sm:text-sm font-extrabold rounded-xl px-3 py-2.5 focus:outline-none cursor-pointer text-left flex items-center justify-between gap-2">
+            <button type="button" id="quiz-bank-btn" onmouseenter="warmupQuizAudio()" onpointerdown="warmupQuizAudio()" onclick="toggleBankDropdown('quiz', event)" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-slate-900 text-xs sm:text-sm font-extrabold rounded-xl px-3 py-2.5 focus:outline-none cursor-pointer text-left flex items-center justify-between gap-2">
               <span id="quiz-bank-btn-label" class="truncate">📚 测验题库：全部高频词库（随机抽10题）</span>
               <span class="text-slate-500 shrink-0">▼</span>
             </button>
@@ -3432,7 +3432,7 @@
     // v1.14：预加载按发音链走（有道所选口音 → 有道另一口音 → 百度），每一路记在自己的键下。
     // =========================================================================
     const audioPreloadCache = new Map(); // key -> { status: "pending"|"ready"|"failed", audio, type, source }
-    const AUDIO_CACHE_MAX = 300; // v1.71：180→300，测验一轮 10 题×3 路 + 闪卡双列一屏十几张卡，180 条在来回切模块时会被挤掉、轮到又要重取；内存音频只存 Audio 对象，不进存档
+    const AUDIO_CACHE_MAX = 400; // v1.89：300→400，测验提前预热一池子词 + 闪卡当前及后 7 张 + 连读往后 10 张，300 条在来回切模块时会被挤掉、轮到又要重取；内存音频只存 Audio 对象，不进存档
     const AUDIO_FAILED_RETRY_MS = 30000; // v1.58：取失败只记 30 秒，过期可重试，避免一次网络抖动整场降级
 
     function youdaoUrl(text, type) {
@@ -3530,19 +3530,41 @@
     // 所以低档只有不到 2 路在取时才能新开，高档随时能进
     let preloadQueueHi = [];
     let preloadQueueLo = [];
-    const PRELOAD_LO_QUEUE_MAX = 48;
+    const PRELOAD_LO_QUEUE_MAX = 64; // v1.89：48→64，预热的词多了，低档队跟着放宽；并发仍 6 路，不抢正在播的音频
     let preloadInFlight = 0;
     const PRELOAD_MAX_INFLIGHT = 6; // v1.71：4→6，测验一轮 10 题同时预热时 4 路不够、后几题排队等；6 路并行仍在浏览器常规并发内，Youdao/Baidu 都是短音频
     const PRELOAD_HI_RESERVE = 2;
+    // v1.89：正在播的音频别被预加载抢通道——低档（短语）只在没播音时才填空闲
+    // 位置，播音时最多只留 2 路慢慢 trickle；高档（马上要读的单词）不受影响，
+    // 本来就是下一句要播的。低档进队后约一个空闲时段再取（requestIdleCallback，
+    // 不支持就 120ms 后跑），播完/空闲就补上，不丢。
+    function isAudioPlayingNow() {
+      try { return !!currentAudioObj && !currentAudioObj.paused && !currentAudioObj.ended; } catch (e) { return false; }
+    }
+    let idlePreloadPumpScheduled = false;
+    function scheduleIdlePreloadPump() {
+      if (idlePreloadPumpScheduled) return;
+      idlePreloadPumpScheduled = true;
+      const run = () => {
+        idlePreloadPumpScheduled = false;
+        pumpPreloadQueue();
+        if ((preloadQueueHi.length > 0 || preloadQueueLo.length > 0) && isAudioPlayingNow()) scheduleIdlePreloadPump();
+      };
+      if ("requestIdleCallback" in window) {
+        try { window.requestIdleCallback(run, { timeout: 1500 }); return; } catch (e) {}
+      }
+      setTimeout(run, 120);
+    }
     function pumpPreloadQueue() {
       while (preloadInFlight < PRELOAD_MAX_INFLIGHT && (preloadQueueHi.length > 0 || preloadQueueLo.length > 0)) {
         if (preloadQueueHi.length > 0) {
           const job = preloadQueueHi.shift();
           startPreloadRung(job.text, job.step, job.prio);
-        } else if (preloadInFlight < PRELOAD_MAX_INFLIGHT - PRELOAD_HI_RESERVE) {
+        } else if (preloadInFlight < (isAudioPlayingNow() ? 2 : PRELOAD_MAX_INFLIGHT - PRELOAD_HI_RESERVE)) {
           const job = preloadQueueLo.shift();
           startPreloadRung(job.text, job.step, job.prio);
         } else {
+          if (preloadQueueLo.length > 0) scheduleIdlePreloadPump(); // 播音时被拦下的低档，空闲时再补
           break; // 低档不占单词留的位置，等位置空出来再补
         }
       }
@@ -3574,11 +3596,12 @@
       if (prio === "hi") {
         preloadQueueHi.push(job);
         // v1.58：高档队太长说明划得太快，队首多半是已经划过去的卡，丢最旧的别堵当前卡
-        while (preloadQueueHi.length > 48) preloadQueueHi.shift();
+        while (preloadQueueHi.length > 64) preloadQueueHi.shift(); // v1.89：48→64
       }
       else {
         if (preloadQueueLo.length >= PRELOAD_LO_QUEUE_MAX) preloadQueueLo.shift();
         preloadQueueLo.push(job);
+        scheduleIdlePreloadPump(); // v1.89：低档进队后约个空闲时段再取，不抢正在播的音频
       }
     }
 
@@ -3635,7 +3658,7 @@
       if (audioPreloadCache.has(key)) return; // 排队期间已被处理过
       const audio = new Audio();
       audio.preload = "auto";
-      const entry = { status: "pending", audio, type: step === 2 ? null : (step === 0 ? prefType : altType), source: step === 2 ? "baidu" : "youdao", prio: p };
+      const entry = { status: "pending", audio, type: step === 2 ? null : (step === 0 ? prefType : altType), source: step === 2 ? "baidu" : "youdao", prio: p, text, step, startedAt: Date.now() }; // v1.89：记下文本/第几路/开始取的时间，切后台回来断掉的 pending 项靠这三项判断、重排
       audioPreloadCache.set(key, entry);
       evictAudioCache(key);
       preloadInFlight++;
@@ -3727,10 +3750,12 @@
             .forEach(en => {
               const idx = Number(en.target.dataset.flashIdx || 0);
               preloadCardAudio(flashPreloadList[idx]);
+              // v1.89：这张卡进来时，后面 4 张卡的单词也一起预热（双列一屏十几张，
+              // 只预热进屏那张，往下翻一屏还是现取）；短语仍走低档，不抢单词位置
+              for (let k = 1; k <= 4; k++) preloadCardAudio(flashPreloadList[idx + k]);
               flashPreloadObserver.unobserve(en.target);
             });
-        }, { rootMargin: "2400px" }); // v1.58：200px→1200px，约提前一屏多开始取，滚到时已取好
-        // v1.71 追加：1200px→2400px，约提前两屏多开始取，双列一屏卡多，滚到时更多卡已取好
+        }, { rootMargin: "3600px" }); // v1.89：2400px→3600px，约提前三屏开始取，双列一屏卡多，滚到时更多卡已取好
       }
       Array.from(grid.children).forEach((el, i) => {
         el.dataset.flashIdx = i;
@@ -3753,6 +3778,99 @@
         el.onpointerdown = boost;
       });
     }
+
+    // =========================================================================
+    // v1.89：切后台/锁屏/休眠回来，语音预加载续上——不丢进度、不从头来
+    // 页面只是藏起来（visibilitychange/pagehide）时，内存里的队列和已取好的音频
+    // 都还在，但藏着期间在途的取音可能断掉、2.5s 熔断定时器也可能被系统压住，
+    // 回来时 pending 项可能永远等不到 canplay。修法分三步：
+    // ①藏起来时把“回来接着预热哪几个词”存一份快照（localStorage，
+    // zsb700_voice_preload_resume，只记词、不记音频对象，不进 appState、不参与
+    // 存档导出/导入；30 分钟内回来才认，过期按正常进页流程重新预热）；
+    // ②回来时只重启断掉的 pending 项（取了 3 秒以上、连能出声的数据都还没拿到
+    // 的才重启；已 ready 的不动、刚开始取的也不动），删掉旧项再走 preloadRung
+    // 重新排队——旧音频的熔断/报错回调里有“缓存里的已不是我”守卫，会自己结算、
+    // 把并发计数还回去，不会多算一路；
+    // ③按快照 + 当前活页把词再预热一遍（ready 的去重挡掉，不重复取），再 pump
+    // 队列。页面真被系统回收重载过，队列已空，快照就是续上的凭据（启动时也调
+    // 一次 resumeVoicePreloads）。发音链顺序与 2.5s 熔断一律不动。
+    // =========================================================================
+    const VOICE_PRELOAD_RESUME_KEY = "zsb700_voice_preload_resume";
+    const VOICE_PRELOAD_RESUME_TTL_MS = 30 * 60 * 1000;
+    function collectResumeFlashWords() {
+      const words = [];
+      const pushWord = (w) => { const t = (w || "").trim(); if (t && !words.includes(t)) words.push(t); };
+      try {
+        if (currentTab === "tab-flash" && Array.isArray(flashPreloadList) && flashPreloadList.length) {
+          if (flashViewMode === "single") {
+            for (let k = 0; k < 8 && flashSingleIndex + k < flashPreloadList.length; k++) pushWord(flashPreloadList[flashSingleIndex + k].word);
+          } else {
+            // 双列：取视口附近（上下各放宽一屏多）的卡，回来先续上眼前这批
+            const grid = document.getElementById("flash-cards-grid");
+            const vh = window.innerHeight || 800;
+            if (grid) Array.from(grid.children).forEach(el => {
+              try {
+                const r = el.getBoundingClientRect();
+                if (r.bottom > -1200 && r.top < vh + 1200) {
+                  const item = flashPreloadList[Number(el.dataset.flashIdx || 0)];
+                  if (item) pushWord(item.word);
+                }
+              } catch (e) {}
+            });
+            if (!words.length) flashPreloadList.slice(0, 12).forEach(it => it && pushWord(it.word));
+          }
+        }
+      } catch (e) {}
+      return words.slice(0, 12);
+    }
+    function saveVoicePreloadSnapshot() {
+      try {
+        const quizWords = [];
+        if (quizState.questions.length > 0) {
+          for (let i = quizState.index; i < quizState.questions.length; i++) {
+            const q = quizState.questions[i];
+            if (q && q.target && q.target.word) quizWords.push(q.target.word.trim());
+          }
+        }
+        const snap = { v: 1, savedAt: Date.now(), tab: currentTab, flashWords: collectResumeFlashWords(), quizWords: quizWords.slice(0, 10) };
+        try { localStorage.setItem(VOICE_PRELOAD_RESUME_KEY, JSON.stringify(snap)); } catch (e) {}
+      } catch (e) {}
+    }
+    function resumeVoicePreloads() {
+      try {
+        for (const [k, ent] of Array.from(audioPreloadCache.entries())) {
+          if (!ent || ent.status !== "pending" || !ent.text) continue;
+          const rs = ent.audio ? ent.audio.readyState : 0;
+          if (rs < 2 && Date.now() - (ent.startedAt || 0) > 3000) {
+            try { if (ent.audio) { ent.audio.pause(); ent.audio.removeAttribute("src"); } } catch (e) {}
+            audioPreloadCache.delete(k);
+            preloadRung(ent.text, ent.step || 0, ent.prio || "lo");
+          }
+        }
+        let snap = null;
+        try { snap = JSON.parse(localStorage.getItem(VOICE_PRELOAD_RESUME_KEY) || "null"); } catch (e) {}
+        if (snap && snap.v === 1 && Date.now() - (snap.savedAt || 0) < VOICE_PRELOAD_RESUME_TTL_MS) {
+          (snap.quizWords || []).forEach(w => preloadAudioChain(w, "hi"));
+          (snap.flashWords || []).forEach(w => preloadAudioChain(w, "hi"));
+        }
+        if (currentTab === "tab-flash" && Array.isArray(flashPreloadList) && flashPreloadList.length) {
+          if (flashViewMode === "single") {
+            for (let k = 0; k < 8 && flashSingleIndex + k < flashPreloadList.length; k++) {
+              const it = flashPreloadList[flashSingleIndex + k];
+              if (it) preloadCardAudio(it);
+            }
+          }
+        }
+        if (currentTab === "tab-quiz" && quizState.questions.length > 0) warmupQuizAudio();
+        pumpPreloadQueue();
+      } catch (e) {}
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) saveVoicePreloadSnapshot();
+      else resumeVoicePreloads();
+    });
+    window.addEventListener("pagehide", saveVoicePreloadSnapshot);
+    window.addEventListener("pageshow", () => resumeVoicePreloads());
 
     function sleep(ms) {
       return new Promise(r => setTimeout(r, ms));
@@ -3964,7 +4082,8 @@
 
       // v1.36：连读时提前预加载后续单词的语音——开始先预热前 4 个卡片的语音，卡片弹出来时语音已经就绪、不用等现取；慢速只加长词间停顿，单词发音一直是正常语速
       // v1.52：预热 6 张——单词走高档先取，短语走低档慢慢补，轮到那张词时读音已就绪
-      for (let k = 0; k < Math.min(6, list.length); k++) preloadCardAudio(list[k]);
+      // v1.89：预热 10 张——连读是顺序往下读，往后多备几张，读到时语音已就绪
+      for (let k = 0; k < Math.min(10, list.length); k++) preloadCardAudio(list[k]);
 
       const bar = document.getElementById("batch-floating-bar");
       const barMode = document.getElementById("batch-bar-mode");
@@ -4032,7 +4151,8 @@
 
         // v1.36：保持 4 个领先——读第 i 个时，把第 i+4 个的语音也预热上，当前词读着、停顿着，后面的语音就在后台取好了
         // v1.52：保持 6 个领先——单词高档先取，短语低档慢慢补
-        preloadCardAudio(list[i + 6]);
+        // v1.89：保持 10 个领先——顺序连读往后多备几张
+        preloadCardAudio(list[i + 10]);
 
         await speakText(item.word, false);
         if (batchController.abort) break;
@@ -4210,6 +4330,7 @@
       if (tabId === "tab-flash") renderFlashCards();
       if (tabId === "tab-quiz") populateDailyWrongQuizOptions();
       if (tabId === "tab-quiz" && quizState.questions.length === 0) startNewQuiz();
+      else if (tabId === "tab-quiz") warmupQuizAudio(); // v1.89：已有本轮时回测验页，把还没答的题再预热一遍（startNewQuiz 只在没题时才开新轮）
       if (tabId === "tab-stubborn") renderStubbornCards();
       updateManualSingleSpacer(); // v1.50：切页签时垫高块跟着走——进闪卡单张就留着，离开就收回；连读进行中不动
     }
@@ -5123,6 +5244,7 @@
       if (flashSingleIndex < 0) flashSingleIndex = 0;
       // 随机打乱模式：按洗牌后的顺序显示，词还是同一组、词数不变
       list = applyFlashShuffle(list);
+      flashPreloadList = list; // v1.89：单张也记下当前词表，切后台回来按快照续预热时找得到当前及后几张
 
       if (flashViewMode === "single") {
         grid.className = "grid grid-cols-1 gap-5 max-w-2xl mx-auto";
@@ -5135,10 +5257,16 @@
         // v1.71：再多预热一张（当前 + 下两张）——点“下一个”切卡时第二张的音频也已
         // 就绪，切卡即读不用等；短语仍走低档，不抢单词位置
         // v1.71 追加：再往后加一张（当前 + 下三张）
+        // v1.89：当前 + 下七张——单张一次只显示一张，往后多备几张，连续点“下一个”
+        // 切卡即读不用等；短语仍走低档，不抢单词位置
         preloadCardAudio(list[flashSingleIndex]);
         preloadCardAudio(list[flashSingleIndex + 1]);
         preloadCardAudio(list[flashSingleIndex + 2]);
         preloadCardAudio(list[flashSingleIndex + 3]);
+        preloadCardAudio(list[flashSingleIndex + 4]);
+        preloadCardAudio(list[flashSingleIndex + 5]);
+        preloadCardAudio(list[flashSingleIndex + 6]);
+        preloadCardAudio(list[flashSingleIndex + 7]);
         // v1.46：单张模式一个一个读完本组——读到最后一张时，上方弹一次“恭喜你背诵完本日的单词！”；
         // 连读时不弹（连读有自己的完成提示）；同一组只弹一次
         if (!batchController.active && list.length > 0 && flashSingleIndex === list.length - 1 && flashReadDoneToastFor !== sig) {
@@ -5405,6 +5533,55 @@
       // 本来就是随机抽的，再打乱一次仍是随机的，没有任何影响。
       const selectedWords = shuffleArray(pool);
       startQuizFromWords(selectedWords);
+    }
+
+    // v1.89：测验语音提前到“进测验页之前”就预热——点测验页签/题库下拉之前（悬停/
+    // 按下）就开始取，不再等 switchTab 里 startNewQuiz 现抽现取。触发点：
+    // ①测验页签按钮的 onmouseenter/onpointerdown；②测验题库下拉按钮的
+    // onmouseenter/onpointerdown；③切回测验页时（switchTab 已有本轮分支）。
+    // 能提前定的是“题库范围确定”的轮次：单天 DAY_N、顽固本 STUBBORN、高频错词
+    // HIGH_RISK、当天错题 DAYWRONG_N、多选拼起来的范围——开题就是把这池子词
+    // 洗牌，全池都会考到，先取前 40 个（再多会把闪卡刚取好的挤掉；开题时
+    // startQuizFromWords 会补全整轮）；ALL 是全库随机抽 10 题，抽之前不知道
+    // 抽到谁，提前定不了，仍走 v1.71 的“开题整轮预载 + Q1 提到队首”。
+    // 已有本轮时（回测验页/切后台回来）：把还没答的题从当前题起重新预热、提到队首。
+    function quizWarmupPool() {
+      const scopeEl = document.getElementById("quiz-scope-select");
+      const scope = scopeEl ? scopeEl.value : "ALL";
+      if (quizBankMulti.length > 0) {
+        if (quizBankMulti.includes("ALL")) return [];
+        const seen = new Set();
+        const out = [];
+        for (const v of quizBankMulti) {
+          for (const w of quizScopePool(v)) {
+            if (!seen.has(w.id)) { seen.add(w.id); out.push(w); }
+          }
+        }
+        return out;
+      }
+      if (scope === "ALL") return [];
+      try { return quizScopePool(scope); } catch (e) { return []; }
+    }
+    function warmupQuizAudio() {
+      try {
+        if (quizState.questions.length > 0) {
+          for (let i = quizState.index; i < quizState.questions.length; i++) {
+            const q = quizState.questions[i];
+            if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
+          }
+          for (let i = quizState.questions.length - 1; i >= quizState.index; i--) {
+            const q = quizState.questions[i];
+            if (q && q.target && q.target.word) prioritizeQueuedPreloadsFor(q.target.word.trim());
+          }
+          return;
+        }
+        const pool = quizWarmupPool();
+        const warm = pool.slice(0, 40);
+        warm.forEach(w => { if (w && w.word) preloadAudioChain(w.word.trim(), "hi"); });
+        for (let i = warm.length - 1; i >= 0; i--) {
+          if (warm[i] && warm[i].word) prioritizeQueuedPreloadsFor(warm[i].word.trim());
+        }
+      } catch (e) {}
     }
 
     // 按给定词表开一轮测验（startNewQuiz 和“再测本轮错题”共用）
@@ -6303,6 +6480,7 @@
       updateFlashViewToggleUI(); // v1.74：启动时胶囊跟记住的视图一致（存的是单张就亮单张，没记录默认双列）
       renderFlashCards();
       renderStubbornCards();
+      resumeVoicePreloads(); // v1.89：启动时也续一次——页面若是切后台后被系统回收重载的，按快照把当时的词再预热一遍，不从头来
 
       if ("speechSynthesis" in window && window.speechSynthesis.getVoices) {
         window.speechSynthesis.getVoices();
