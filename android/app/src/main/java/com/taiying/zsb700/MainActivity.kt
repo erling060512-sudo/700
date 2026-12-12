@@ -380,11 +380,30 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // v2.07 返回键：先问网页有没有浮层开着（备份/资源包/单词弹卡等
+        // 网页弹窗），关掉一层就不退出；没浮层才走 WebView 历史/退出。
+        // 原生弹窗（检查更新/更新日志/关于）由系统先关，不进这里。
+        // backHandling 防连按返回时多次 evaluate 叠层关过头。
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+            private var backHandling = false
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack() else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
+                if (backHandling) return
+                backHandling = true
+                val fallback = {
+                    backHandling = false
+                    if (webView.canGoBack()) webView.goBack() else {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+                try {
+                    webView.evaluateJavascript(
+                        "(function(){try{return !!(window.__zsb700CloseTopOverlay&&window.__zsb700CloseTopOverlay());}catch(e){return false;}})()"
+                    ) { result ->
+                        if (result == "true") backHandling = false else fallback()
+                    }
+                } catch (e: Exception) {
+                    fallback()
                 }
             }
         })
