@@ -4,7 +4,13 @@
   "apkVersionCode": 20,
   "apkVersionName": "1.87",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.01：语音资源包清单补齐 2 条弹窗发音文本，资源包全覆盖 2144 条（只改 GitHub 网页，空间同步与 APK 随后）。",
+  "releaseNotes": "v2.02：语音资源包可下载包文件后导入，手机 App 在线下载整包；公开文案口径调整。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "2.01"
+  "webVersion": "2.02",
+  "voicePack": {
+    "version": "1.0",
+    "url": "https://github.com/erling060512-sudo/700/releases/download/voice-pack-v1/zsb700-voice-pack-v1.zip",
+    "size": 79417106,
+    "sha256": "0766c474f0c333c1c5843fb1f6d6ac5a6f8035929af51c03c98cc1fe792e2750"
+  }
 }

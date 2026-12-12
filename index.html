@@ -1254,10 +1254,11 @@
         <button onclick="closeVoicePackModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center">✕</button>
       </div>
       <div id="voice-pack-status" class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-sm font-bold text-slate-700">正在读取资源包状态…</div>
-      <div id="voice-pack-desc" class="text-sm text-slate-600 leading-relaxed">下载/导入后离线可听真人发音，点读直接播本地音频，不等网络。电脑浏览器无法在线下载，请导入资源包文件（zsb700-voice-pack-v1.zip）。</div>
+      <div id="voice-pack-desc" class="text-sm text-slate-600 leading-relaxed">语音资源包可离线听真人发音。第一步点「下载包文件」保存资源包，第二步点「导入资源包」选择刚下载的文件。</div>
       <div id="voice-pack-progress" class="hidden text-sm font-bold text-[#1e3a8a]"></div>
       <div class="flex flex-wrap gap-2.5">
         <button onclick="voicePackOnlineDownload()" id="btn-voice-pack-download" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap">在线下载</button>
+        <a id="btn-voice-pack-file-download" href="https://github.com/erling060512-sudo/700/releases/download/voice-pack-v1/zsb700-voice-pack-v1.zip" target="_blank" rel="noopener" download class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap text-center">下载包文件</a>
         <button onclick="voicePackImportClick()" id="btn-voice-pack-import" class="flex-1 py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap">导入资源包</button>
         <button onclick="voicePackDeleteClick()" id="btn-voice-pack-delete" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold transition whitespace-nowrap">删除资源包</button>
       </div>
@@ -3254,9 +3255,46 @@
     // 未命中/IDB 不可用静默走现有在线链（v1.95 口径不退步）；预加载跳过
     // 已本地化条目。APK 壳端：桥 ZSB700App.voicePackStatus 存在才算有桥，
     // 在线下载/导入/删除走桥、进度听 window.__voicePackEvent，播放靠壳
-    // 拦截有道/百度请求喂本地文件，页面发音逻辑不动。
+    // 拦截在线发音请求喂本地文件，页面发音逻辑不动。
     // =========================================================================
     const VOICE_PACK_DB = "zsb700-voice";
+    // v2.02：资源包托管在项目 Release；version.json 的 voicePack 可改配置，
+    // 拉不到配置时用这里的直链兜底。浏览器只打开直链下载文件，不自动抓包。
+    const VOICE_PACK_FALLBACK_CONFIG = {
+      version: "1.0",
+      url: "https://github.com/erling060512-sudo/700/releases/download/voice-pack-v1/zsb700-voice-pack-v1.zip",
+      size: 79417106,
+      sha256: "0766c474f0c333c1c5843fb1f6d6ac5a6f8035929af51c03c98cc1fe792e2750"
+    };
+    let voicePackRemoteConfig = { ...VOICE_PACK_FALLBACK_CONFIG };
+    let voicePackConfigPromise = null;
+
+    function validVoicePackConfig(cfg) {
+      if (!cfg || typeof cfg !== "object") return null;
+      const url = String(cfg.url || "");
+      const sha256 = String(cfg.sha256 || "").toLowerCase();
+      const size = Number(cfg.size) || 0;
+      if (!/^https:\/\/github\.com\/erling060512-sudo\/700\/releases\/download\/[^/]+\/[^/?#]+\.zip$/.test(url)) return null;
+      if (!/^[0-9a-f]{64}$/.test(sha256) || size <= 0) return null;
+      return { version: String(cfg.version || VOICE_PACK_FALLBACK_CONFIG.version), url, size, sha256 };
+    }
+    function applyVoicePackConfig(cfg) {
+      const valid = validVoicePackConfig(cfg);
+      if (!valid) return voicePackRemoteConfig;
+      voicePackRemoteConfig = valid;
+      const link = document.getElementById("btn-voice-pack-file-download");
+      if (link) link.href = valid.url;
+      return valid;
+    }
+    function fetchVoicePackConfig() {
+      if (voicePackConfigPromise) return voicePackConfigPromise;
+      voicePackConfigPromise = fetch("https://erling060512-sudo.github.io/700/version.json?t=" + Date.now())
+        .then((res) => { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+        .then((data) => applyVoicePackConfig(data && data.voicePack))
+        .catch(() => voicePackRemoteConfig)
+        .finally(() => { voicePackConfigPromise = null; });
+      return voicePackConfigPromise;
+    }
     let voicePackKeys = new Set(); // 已导入 key 集合 `${accent}|${text}`，启动加载、导入/删除后更新
     let voicePackMeta = null; // {packVersion, counts, totalBytes, importedAt, imported}
     let voicePackDbPromise = null;
@@ -3401,10 +3439,12 @@
       const statusEl = document.getElementById("voice-pack-status");
       const descEl = document.getElementById("voice-pack-desc");
       const dlBtn = document.getElementById("btn-voice-pack-download");
+      const fileBtn = document.getElementById("btn-voice-pack-file-download");
       if (!statusEl) return;
       if (hasVoicePackBridge()) {
         if (dlBtn) dlBtn.classList.remove("hidden");
-        if (descEl) descEl.textContent = "下载/导入后离线可听真人发音，点读直接播本地音频，不等网络。在线下载会把全部单词、短语和拓展发音（美音+英音）存到本机，已下载的会跳过，可断点续传；也可以导入已有的资源包文件。";
+        if (fileBtn) fileBtn.classList.add("hidden");
+        if (descEl) descEl.textContent = "语音资源包可离线听真人发音。点「在线下载」存到本机，或导入已有资源包文件。";
         let st = null;
         try {
           const raw = window.ZSB700App.voicePackStatus();
@@ -3415,13 +3455,16 @@
             (st.packVersion ? " · 包版本 " + st.packVersion : "") + (st.downloading ? " · 正在下载…" : "");
         } else if (st && st.downloading) {
           statusEl.textContent = "正在下载资源包…";
+        } else if (st && st.partialBytes) {
+          statusEl.textContent = "已下载 " + formatVoicePackBytes(st.partialBytes) + "，点「在线下载」可继续。";
         } else {
           statusEl.textContent = "未下载资源包，点「在线下载」把真人发音存到本机。";
         }
         return;
       }
       if (dlBtn) dlBtn.classList.add("hidden");
-      if (descEl) descEl.textContent = "下载/导入后离线可听真人发音，点读直接播本地音频，不等网络。电脑浏览器无法在线下载，请导入资源包文件（zsb700-voice-pack-v1.zip）。";
+      if (fileBtn) fileBtn.classList.remove("hidden");
+      if (descEl) descEl.textContent = "语音资源包可离线听真人发音。第一步点「下载包文件」保存资源包，第二步点「导入资源包」选择刚下载的文件。";
       if (voicePackMeta) {
         const count = voicePackMeta.imported != null ? voicePackMeta.imported : voicePackKeys.size;
         statusEl.textContent = "已导入 " + count + " 条 · " + formatVoicePackBytes(voicePackMeta.totalBytes) +
@@ -3438,17 +3481,19 @@
       // 无桥时先刷新一遍 IDB 状态（启动加载可能还没回来），再渲染
       if (!hasVoicePackBridge()) initVoicePackLocal();
       renderVoicePackStatus();
+      fetchVoicePackConfig();
       if (!hasVoicePackBridge()) setTimeout(renderVoicePackStatus, 300);
     }
     function closeVoicePackModal() {
       document.getElementById("voice-pack-modal").classList.add("hidden");
     }
 
-    function voicePackOnlineDownload() {
+    async function voicePackOnlineDownload() {
       if (!hasVoicePackBridge()) return;
-      setVoicePackProgress("正在准备清单…");
+      setVoicePackProgress("正在准备下载…");
       try {
-        window.ZSB700App.downloadVoicePack(JSON.stringify(collectVoicePackInventory()));
+        const cfg = await fetchVoicePackConfig();
+        window.ZSB700App.downloadVoicePack(JSON.stringify({ voicePack: cfg }));
       } catch (e) {
         setVoicePackProgress("在线下载启动失败：" + (e && e.message ? e.message : e));
       }
@@ -3478,7 +3523,16 @@
       if (!ev || !ev.type) return;
       if (ev.type === "progress") {
         const pct = ev.total ? Math.floor((ev.done || 0) * 100 / ev.total) : 0;
-        setVoicePackProgress("正在下载… " + (ev.done || 0) + "/" + (ev.total || 0) + "（" + pct + "%）· " + formatVoicePackBytes(ev.bytes));
+        if (ev.unit === "bytes" || ev.phase === "download") {
+          setVoicePackProgress("正在下载资源包… " + formatVoicePackBytes(ev.done) + " / " +
+            formatVoicePackBytes(ev.total) + "（" + pct + "%）");
+        } else if (ev.phase === "verify") {
+          setVoicePackProgress("正在校验资源包…");
+        } else if (ev.phase === "unpack") {
+          setVoicePackProgress("正在解包… " + (ev.done || 0) + "/" + (ev.total || 0) + "（" + pct + "%）");
+        } else {
+          setVoicePackProgress("正在下载… " + (ev.done || 0) + "/" + (ev.total || 0) + "（" + pct + "%）· " + formatVoicePackBytes(ev.bytes));
+        }
       } else if (ev.type === "done") {
         setVoicePackProgress("完成：共 " + (ev.count || 0) + " 条 · " + formatVoicePackBytes(ev.bytes) +
           (ev.missing ? "，缺 " + ev.missing + " 条（缺的仍走在线发音）" : ""));
@@ -7417,7 +7471,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.01";
+    const WEB_VERSION = "2.02";
     let changelogLoaded = false;
 
     function isInAppShell() {
