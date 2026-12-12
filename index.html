@@ -3334,6 +3334,34 @@
       const key = (appState.accent === "UK" ? "UK" : "US") + "|" + (text || "").trim();
       return voicePackKeys.has(key) ? key : null;
     }
+    // v2.09：本地包全覆盖时关掉在线预加载预热。泰英反馈大词库测验卡顿：
+    // 包已装好时点读播本地即时出声，后台再排几百条在线预加载（App 壳里
+    // 页面不知道包覆盖了哪些文本、voicePackKeys 是空的，预热照常排队，
+    // 壳拦截喂本地也要逐个走媒体管线解码）纯属负担。完整包 4288 条，
+    // 覆盖全部可发音文本清单；条数到 4000 以上即视为全覆盖。网页看
+    // IndexedDB key 数，App 壳查桥 status 的 installed/count。未装/残包
+    // 不触发本门控，逐条 voicePackLocalKey 与 v1.95 预热口径照常。
+    const VOICE_PACK_FULL_MIN = 4000;
+    let voicePackBridgeFull = false;
+    let voicePackBridgeChecked = false;
+    function voicePackFullCoverage() {
+      return voicePackBridgeFull || voicePackKeys.size >= VOICE_PACK_FULL_MIN;
+    }
+    function refreshVoicePackBridgeCoverage() {
+      if (!hasVoicePackBridge()) return;
+      voicePackBridgeChecked = true;
+      try {
+        const raw = window.ZSB700App.voicePackStatus();
+        const st = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const full = !!(st && st.installed && (st.count || 0) >= VOICE_PACK_FULL_MIN);
+        if (full && !voicePackBridgeFull) {
+          voicePackBridgeFull = true;
+          purgePreloadsCoveredByPack();
+        } else if (!full) {
+          voicePackBridgeFull = false;
+        }
+      } catch (e) {}
+    }
     function formatVoicePackBytes(n) {
       const b = Number(n) || 0;
       if (b >= 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + " MB";
@@ -3409,6 +3437,7 @@
         const meta = await voicePackIdbRequest(tx.objectStore("meta").get("pack"));
         voicePackKeys = new Set(keys || []);
         voicePackMeta = meta || null;
+        if (voicePackFullCoverage()) purgePreloadsCoveredByPack(); // v2.09：key 集合回来前排上的预热清掉
       }).catch(() => { /* IDB 不可用：静默走在线链 */ });
     }
     function voicePackGetBlob(key) {
@@ -3680,6 +3709,7 @@
           setVoicePackProgress("正在下载… " + (ev.done || 0) + "/" + (ev.total || 0) + "（" + pct + "%）· " + formatVoicePackBytes(ev.bytes));
         }
       } else if (ev.type === "done" && ev.deleted) {
+        voicePackBridgeFull = false; // v2.09：包删了，预热门控解除
         // v2.06 修串话：壳删除完成也发 type=done（带 deleted:true），
         // 旧版不分青红皂白弹“已就绪”下载完成提示；删除就提示已删除。
         setVoicePackProgress("资源包已删除，点读回到在线发音。");
@@ -3688,6 +3718,7 @@
       } else if (ev.type === "done") {
         setVoicePackProgress("完成：共 " + (ev.count || 0) + " 条 · " + formatVoicePackBytes(ev.bytes) +
           (ev.missing ? "，缺 " + ev.missing + " 条（缺的仍走在线发音）" : ""));
+        refreshVoicePackBridgeCoverage(); // v2.09：下载/导入完成，确认全覆盖就停在线预热
         renderVoicePackStatus();
         showToast("语音资源包已就绪，离线可听真人发音", "✅", 3500);
       } else if (ev.type === "error") {
@@ -3753,6 +3784,7 @@
         await voicePackIdbTx(db, ["meta"], "readwrite", (tx) => {
           tx.objectStore("meta").put(voicePackMeta, "pack");
         });
+        if (voicePackFullCoverage()) purgePreloadsCoveredByPack(); // v2.09：导入完成即停在线预热
         setVoicePackProgress("导入完成：共 " + done + " 条 · " + formatVoicePackBytes(totalBytes) +
           (missing ? "，缺 " + missing + " 条（缺的仍走在线发音）" : ""));
         renderVoicePackStatus();
@@ -3787,6 +3819,7 @@
       }
     }
     initVoicePackLocal();
+    refreshVoicePackBridgeCoverage(); // v2.09：App 壳已装全量包时启动即关在线预热
 
 
     function stopAllAudio() {
@@ -4372,6 +4405,8 @@
     function preloadAudioChain(cleanText, prio) {
       const text = (cleanText || "").trim();
       if (!text) return;
+      if (hasVoicePackBridge() && !voicePackBridgeChecked) refreshVoicePackBridgeCoverage();
+      if (voicePackFullCoverage()) return; // v2.09：本地包全覆盖，关在线预热
       if (voicePackLocalKey(text)) return; // v2.00：已本地化的不预加载，点读直接播本地
       const p = prio === "hi" ? "hi" : "lo";
       const prefType = appState.accent === "UK" ? 1 : 2;
@@ -4543,6 +4578,24 @@
       preloadQueueHi = preloadQueueHi.filter(j => !flashWords.has(j.text) || keep.has(j.text));
     }
 
+    // v2.09：确认本地包全覆盖后，把已排队/在途的在线预加载清掉——启动时
+    // key 集合/桥状态还没回来就排上的预热、导入前排的队，都不再取。
+    // 正在播的那支不动（点读可能正播一支 pending 预加载音频）。
+    function purgePreloadsCoveredByPack() {
+      try {
+        preloadQueueHi = [];
+        preloadQueueLo = [];
+        for (const [k, ent] of Array.from(audioPreloadCache.entries())) {
+          if (ent && ent.status === "pending" && ent.audio && ent.audio !== currentAudioObj) {
+            try { ent.audio.pause(); ent.audio.removeAttribute("src"); } catch (e) {}
+            audioPreloadCache.delete(k);
+            if (ent.settle) ent.settle(true);
+          }
+        }
+        restWarmupList = [];
+      } catch (e) {}
+    }
+
     // v1.58：点读时把这个词排队中的预加载删掉——马上就在线取它，不让排队任务之后重复取
     function dropQueuedPreloadsFor(text) {
       const t = (text || "").trim();
@@ -4576,6 +4629,7 @@
       const prefType = appState.accent === "UK" ? 1 : 2;
       const altType = prefType === 1 ? 2 : 1;
       const key = step === 0 ? prefType + "|" + text : step === 1 ? altType + "|" + text : "baidu|" + text;
+      if (voicePackFullCoverage()) return; // v2.09：全覆盖后排队中的也不再取（含失败续取下一路）
       if (step === 0 && voicePackLocalKey(text)) return; // v2.00：导入前排的队，导入后不再取
       if (audioPreloadCache.has(key)) return; // 排队期间已被处理过
       const audio = new Audio();
@@ -6502,9 +6556,50 @@
       return new Set((m || "").split(/[,，；;、]/).map(s => s.replace(/\([^)]*\)/g, "").replace(/（[^）]*）/g, "").trim()).filter(Boolean));
     }
 
+    // v2.09：出题生成等价优化——大词库一轮几百题，pickSmartDistractors
+    // 每题多趟全库比对（编辑距离/公共子串/释义切分），同步阻塞近秒级。
+    // 下面只做缓存与布尔早退：释义切分结果缓存、字母计数缓存、编辑距离
+    // 只判 ≤2（行最小值 >2 提前判否）、公共子串只判 ≥4（4-gram 集合）。
+    // 判定结果与原函数逐条一致，shuffle 次数/顺序不变，选词打乱逻辑不动。
+    const meaningSegCache = new Map();
+    function meaningSegsCached(m) {
+      let v = meaningSegCache.get(m);
+      if (!v) { v = { first: firstMeaningSeg(m), set: meaningSegSet(m) }; meaningSegCache.set(m, v); }
+      return v;
+    }
+    const letterCountCache = new Map();
+    function letterCountsCached(w) {
+      let v = letterCountCache.get(w);
+      if (!v) { v = {}; for (const c of w) v[c] = (v[c] || 0) + 1; letterCountCache.set(w, v); }
+      return v;
+    }
+    function editDistanceAtMost2(a, b) {
+      if (Math.abs(a.length - b.length) > 2) return false;
+      const m = a.length, n = b.length;
+      let prev = Array.from({ length: n + 1 }, (_, j) => j);
+      for (let i = 1; i <= m; i++) {
+        const cur = [i];
+        let rowMin = i;
+        for (let j = 1; j <= n; j++) {
+          cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+          if (cur[j] < rowMin) rowMin = cur[j];
+        }
+        if (rowMin > 2) return false;
+        prev = cur;
+      }
+      return prev[n] <= 2;
+    }
+    function hasCommonSubstrAtLeast4(a, b) {
+      if (a.length < 4 || b.length < 4) return false;
+      const grams = new Set();
+      for (let j = 0; j + 4 <= b.length; j++) grams.add(b.slice(j, j + 4));
+      for (let i = 0; i + 4 <= a.length; i++) if (grams.has(a.slice(i, i + 4))) return true;
+      return false;
+    }
     function isSameMeaning(a, b) {
-      if (firstMeaningSeg(a) === firstMeaningSeg(b)) return true;
-      const sa = meaningSegSet(a), sb = meaningSegSet(b);
+      const ma = meaningSegsCached(a), mb = meaningSegsCached(b);
+      if (ma.first === mb.first) return true;
+      const sa = ma.set, sb = mb.set;
       if (sa.size === 0 || sa.size !== sb.size) return false;
       for (const s of sa) if (!sb.has(s)) return false;
       return true;
@@ -6541,9 +6636,7 @@
 
     // 共享字母数（按字母计数取交集）
     function commonLetterCount(a, b) {
-      const ca = {}, cb = {};
-      for (const c of a) ca[c] = (ca[c] || 0) + 1;
-      for (const c of b) cb[c] = (cb[c] || 0) + 1;
+      const ca = letterCountsCached(a), cb = letterCountsCached(b);
       let s = 0;
       for (const c in ca) if (cb[c]) s += Math.min(ca[c], cb[c]);
       return s;
@@ -6554,8 +6647,8 @@
     function isFormSimilarStrong(a, b) {
       const x = String(a || "").toLowerCase(), y = String(b || "").toLowerCase();
       if (!x || !y || x === y) return false;
-      if (editDistance(x, y) <= 2) return true;
-      if (longestCommonSubstr(x, y) >= 4) return true;
+      if (editDistanceAtMost2(x, y)) return true;
+      if (hasCommonSubstrAtLeast4(x, y)) return true;
       const minLen = Math.min(x.length, y.length);
       if (minLen >= 4 && commonLetterCount(x, y) >= minLen) return true;
       return false;
@@ -6570,9 +6663,17 @@
       return x[0] === y[0] && Math.abs(x.length - y.length) <= 1 && commonLetterCount(x, y) >= Math.ceil(minLen * 2 / 3);
     }
 
+    // v2.09：干扰项候选池按题缓存——池子成员只取决于目标词（词表不变），
+    // 每轮重抽靠 addFrom 里的 shuffle，不靠重算过滤。缓存的数组与现算
+    // filter 结果逐条同序，shuffle 输入不变，同种子结果完全一致；
+    // 重复开轮/大词库第二轮起免掉每题多趟全库形近比对。
+    const distractorPoolCache = new Map();
     function pickSmartDistractors(target) {
       const seen = new Set([target.id]);
       const pool = [];
+      let pools = distractorPoolCache.get(target.id);
+      if (!pools) { pools = {}; distractorPoolCache.set(target.id, pools); }
+      const cachedPool = (step, compute) => pools[step] || (pools[step] = compute());
       const isBad = w => seen.has(w.id) || isSameMeaning(w.meaning, target.meaning);
       const addFrom = list => {
         for (const w of shuffleArray(list)) {
@@ -6586,19 +6687,19 @@
       const isStrongSimilar = w => isFormSimilarStrong(w.word, target.word);
       const relatedSet = new Set((target.related_words || []).map(r => r.word.toLowerCase()));
       // 1. 同一天且强字形相近的词（一起学、长得最像，最容易混淆）
-      addFrom(VOCAB_DATA.filter(w => w.day === target.day && isStrongSimilar(w)));
+      addFrom(cachedPool(1, () => VOCAB_DATA.filter(w => w.day === target.day && isStrongSimilar(w))));
       // 2. 同一天且字形相近的词（池子满了就不再往下算，避免全库比对）
-      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => w.day === target.day && isSimilar(w)));
+      if (pool.length < 3) addFrom(cachedPool(2, () => VOCAB_DATA.filter(w => w.day === target.day && isSimilar(w))));
       // 3. 同一天的其他词
-      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => w.day === target.day));
+      if (pool.length < 3) addFrom(cachedPool(3, () => VOCAB_DATA.filter(w => w.day === target.day)));
       // 4. 全库强字形相近的词
-      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => isStrongSimilar(w)));
+      if (pool.length < 3) addFrom(cachedPool(4, () => VOCAB_DATA.filter(w => isStrongSimilar(w))));
       // 5. 全库字形相近的词
-      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => isSimilar(w)));
+      if (pool.length < 3) addFrom(cachedPool(5, () => VOCAB_DATA.filter(w => isSimilar(w))));
       // 6. related_words 里的词 + 同首字母同词性的词（形近 / 义近）
-      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => relatedSet.has(w.word.toLowerCase()) || (w.word[0].toLowerCase() === target.word[0].toLowerCase() && w.pos === target.pos)));
+      if (pool.length < 3) addFrom(cachedPool(6, () => VOCAB_DATA.filter(w => relatedSet.has(w.word.toLowerCase()) || (w.word[0].toLowerCase() === target.word[0].toLowerCase() && w.pos === target.pos))));
       // 7. 同词性的词
-      if (pool.length < 3) addFrom(VOCAB_DATA.filter(w => w.pos === target.pos));
+      if (pool.length < 3) addFrom(cachedPool(7, () => VOCAB_DATA.filter(w => w.pos === target.pos)));
       // 8. 全库补齐
       if (pool.length < 3) addFrom(VOCAB_DATA);
       return pool.slice(0, 3);
@@ -6700,17 +6801,26 @@
       if (scope === "ALL") return [];
       try { return quizScopePool(scope); } catch (e) { return []; }
     }
+    // v2.09：测验预载只备接下来 16 题、切题时滚动补齐。大词库一轮几百题，
+    // 原来整轮剩余题目全进高档队，后台持续取音/解码是卡顿主因之一；高档队
+    // 上限 128，排几百条还会把最早的题挤掉。16 题足够覆盖答题速度，
+    // nextQuizQuestion/quizNextBoost 每题补窗口，点读出声不受影响。
+    const QUIZ_PRELOAD_AHEAD = 16;
+    function preloadQuizWindow(fromIdx) {
+      const end = Math.min(quizState.questions.length, fromIdx + QUIZ_PRELOAD_AHEAD);
+      for (let i = fromIdx; i < end; i++) {
+        const q = quizState.questions[i];
+        if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
+      }
+      for (let i = end - 1; i >= fromIdx; i--) {
+        const q = quizState.questions[i];
+        if (q && q.target && q.target.word) prioritizeQueuedPreloadsFor(q.target.word.trim());
+      }
+    }
     function warmupQuizAudio() {
       try {
         if (quizState.questions.length > 0) {
-          for (let i = quizState.index; i < quizState.questions.length; i++) {
-            const q = quizState.questions[i];
-            if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
-          }
-          for (let i = quizState.questions.length - 1; i >= quizState.index; i--) {
-            const q = quizState.questions[i];
-            if (q && q.target && q.target.word) prioritizeQueuedPreloadsFor(q.target.word.trim());
-          }
+          preloadQuizWindow(quizState.index);
           return;
         }
         const pool = quizWarmupPool();
@@ -6741,7 +6851,7 @@
       // （有道所选口音 → 有道另一口音 → 百度），只取音频、不自动播
       // v1.52：题目单词走高档——每题自动读会停掉低档预加载，但高档单词预加载留着，
       // 不会被自己的自动读删光
-      questions.forEach(q => {
+      questions.slice(0, QUIZ_PRELOAD_AHEAD).forEach(q => {
         if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
       });
       // v1.71：测验弹窗一出来就要马上出语音——预载从切到测验页才开始，用户一点“开始”
@@ -6751,7 +6861,7 @@
       // 仍按有道→另一口音→百度→本地的链子走。
       // v1.71 追加：不只前三题——整轮 10 题全部高档预载（上面 forEach 已进队），
       // 再按倒序全提到队首，Q1 最终在最前面、Q10 在最后；并发仍 6 路，Q1 不被挤后。
-      for (let qi = questions.length - 1; qi >= 0; qi--) {
+      for (let qi = Math.min(questions.length, QUIZ_PRELOAD_AHEAD) - 1; qi >= 0; qi--) {
         const nq = questions[qi];
         if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
       }
@@ -6790,14 +6900,14 @@
 
       if (limit === 0) {
         if (textEl) textEl.textContent = "♾️ 不限时思考";
-        if (barEl) barEl.style.width = "100%";
+        if (barEl) barEl.style.transform = "scaleX(1)";
         return;
       }
 
       let remaining = limit;
       quizState.timeLeft = remaining;
       if (textEl) textEl.textContent = `⏱️ 剩余 ${remaining.toFixed(1)} 秒`;
-      if (barEl) barEl.style.width = "100%";
+      if (barEl) barEl.style.transform = "scaleX(1)";
 
       quizState.timerId = setInterval(() => {
         remaining = Math.max(0, remaining - 0.1);
@@ -6805,9 +6915,10 @@
         if (textEl) textEl.textContent = `⏱️ 剩余 ${remaining.toFixed(1)} 秒`;
         if (barEl) {
           const pct = (remaining / limit) * 100;
-          barEl.style.width = `${pct}%`;
-          if (pct < 35) {
-            barEl.className = "h-full bg-rose-500 transition-all duration-100";
+          barEl.style.transform = `scaleX(${pct / 100})`; // v2.09：transform 代替 width，计时条不触发布局重排
+          if (pct < 35 && !barEl.classList.contains("bg-rose-500")) {
+            barEl.className = "h-full bg-rose-500 transition-transform duration-100";
+            barEl.style.transformOrigin = "left center";
           }
         }
 
@@ -6817,7 +6928,7 @@
           quizState.timeLeft = 0;
           // 超时只作提示，不判错、不显示答案、不进错题本；题目保持可答，继续选
           if (textEl) textEl.textContent = "⏰ 时间到，继续作答";
-          if (barEl) barEl.style.width = "0%";
+          if (barEl) barEl.style.transform = "scaleX(0)";
         }
       }, 100);
     }
@@ -6889,7 +7000,7 @@
               <span id="quiz-timer-text" class="text-amber-700">${isPreStart ? "⏱️ 等待开始" : "⏱️ 准备中..."}</span>
             </div>
             <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-              <div id="quiz-timer-bar" class="h-full bg-amber-500 transition-all duration-100" style="width: 100%"></div>
+              <div id="quiz-timer-bar" class="h-full bg-amber-500 transition-transform duration-100" style="width: 100%; transform-origin: left center"></div>
             </div>
           </div>
 
@@ -7047,10 +7158,7 @@
       try {
         if (!quizState.questions.length) return;
         const idx = quizState.index + 1;
-        for (let k = idx; k < quizState.questions.length; k++) {
-          const q = quizState.questions[k];
-          if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
-        }
+        preloadQuizWindow(idx); // v2.09：只补接下来 16 题窗口
         const nq = quizState.questions[idx];
         if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
       } catch (e) {}
@@ -7065,15 +7173,7 @@
       // 弹出来时读音已就绪
       // v1.71 追加：不只接下来 3 题——出第 N 题时把本轮剩下所有题的单词都高档预载上，
       // 再按倒序全提到队首，当前题最终在最前面；失败不阻塞出题。
-      const remaining = quizState.questions.length - quizState.index;
-      for (let k = 0; k < remaining; k++) {
-        const nq = quizState.questions[quizState.index + k];
-        if (nq && nq.target && nq.target.word) preloadAudioChain(nq.target.word.trim(), "hi");
-      }
-      for (let k = remaining - 1; k >= 0; k--) {
-        const nq = quizState.questions[quizState.index + k];
-        if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
-      }
+      preloadQuizWindow(quizState.index); // v2.09：滚动补齐接下来 16 题，不再整轮剩余全排队
       renderQuizQuestion();
       // v1.33：点了“下一题”后，把新题目的卡片顶端平滑滚回屏幕最顶端（卡片顶端对齐屏幕顶端），不管之前页面滚到多下还是多上，点了下一题就对齐到那个位置，不用自己往回滚，直接安心作答
       // v1.34：滚回期间不让顶栏滑下来（顶栏如果已经收起来了就保持收起），免得顶栏盖住卡片顶端
@@ -7623,7 +7723,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.08";
+    const WEB_VERSION = "2.09";
     let changelogLoaded = false;
 
     function isInAppShell() {
