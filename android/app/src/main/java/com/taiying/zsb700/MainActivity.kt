@@ -297,7 +297,7 @@ class MainActivity : AppCompatActivity() {
                 view: WebView?,
                 request: WebResourceRequest?
             ): WebResourceResponse? {
-                // v2.00 语音资源包：有道/百度发音请求命中本地包就喂本地文件，
+                // v2.00 语音资源包：在线发音请求命中本地包就喂本地文件，
                 // 未命中返回 null 放行网络，页面发音逻辑不动。
                 voicePack.intercept(request?.url)?.let { return it }
                 val url = request?.url?.toString() ?: return null
@@ -606,8 +606,8 @@ class MainActivity : AppCompatActivity() {
         fun voicePackStatus(): String = voicePack.statusJson()
 
         @JavascriptInterface
-        fun downloadVoicePack(inventoryJson: String) {
-            voicePack.startDownload(inventoryJson)
+        fun downloadVoicePack(payloadJson: String) {
+            voicePack.startDownload(payloadJson)
         }
 
         @JavascriptInterface

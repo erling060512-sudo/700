@@ -3,43 +3,29 @@ package com.taiying.zsb700
 import android.content.Context
 import android.net.Uri
 import android.webkit.WebResourceResponse
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.ZipInputStream
 
 /**
- * 专升本700词 · 语音资源包（v2.00 壳端）。
+ * 专升本700词 · 语音资源包（壳端）。
  *
- * 格式规格见仓库外 work/voice-pack/FORMAT.md（手机/网页/空间通用）：
- *  - 存储：filesDir/voice-pack/audio/<sha1>.mp3 + manifest.json，
- *    sha1 = SHA-1 hex of UTF-8 bytes of "<accent>\n<text>"，accent ∈ {US, UK}。
- *  - 音源顺序（与打包一致）：有道对应口音（dictvoice type=2 美音 / type=1 英音）
- *    → 失败/无音频用百度（gettts 无口音区分，同一份音频供双口音，source 标 baidu）。
- *    百度补齐时把同一份字节写进双口音各自的 sha1 文件（两份物理拷贝），
- *    这样播放拦截按 sha1 直接命中、不必查 manifest 映射。
- *  - 验文件：大小 > 0 且 MP3 头合法（ID3 或帧同步 0xFFEx）。
+ * 在线下载拉项目 Release 托管的整包 zip：Range 断点续传，下载后校验
+ * 大小与 SHA-256，再暂存解包、核对 manifest 条数，全部通过才替换现有包。
+ * 导入走 SAF 选 zip，同一套暂存解包。播放时拦截在线发音请求，命中本地
+ * 文件直接喂 WebResourceResponse，未命中放行网络，页面发音逻辑不动。
  *
- * 页面经 ZSB700App 桥调用（见 MainActivity.AppBridge），进度/完成/失败经
- * window.__voicePackEvent(<json>) 回调；播放时 shouldInterceptRequest 拦截
- * 有道/百度音频请求，命中本地文件直接喂 WebResourceResponse，未命中放行网络，
- * 页面发音逻辑不动。
- *
- * 线程/生命周期口径：下载在进程级共享的后台线程池里跑（并发 ≤4 个文本），
- * Activity 切后台/销毁不中断、不崩——事件回调在 Activity 销毁后自动丢弃，
- * 文件照常落盘；进程被杀则靠“已有且校验通过跳过”断点续传。
+ * 存储：filesDir/voice-pack/audio/<sha1>.mp3 + manifest.json，
+ * sha1 = SHA-1 hex of UTF-8 bytes of "<accent>\n<text>"，accent ∈ {US, UK}。
+ * 未下完的整包留在 filesDir/voice-pack-<sha 前 12 位>.zip.part，
+ * 失败保留进度，下次点在线下载继续；校验/解包失败不替换已有资源包。
  */
 class VoicePackManager(context: Context) {
 
@@ -50,14 +36,43 @@ class VoicePackManager(context: Context) {
     @Volatile
     var eventSink: ((JSONObject) -> Unit)? = null
 
+    private data class PackConfig(
+        val version: String,
+        val url: String,
+        val size: Long,
+        val sha256: String
+    )
+
+    private data class InstallResult(
+        val count: Int,
+        val bytes: Long,
+        val missing: Int,
+        val packVersion: String?
+    )
+
     companion object {
-        private const val PACK_VERSION = "1.0"
         private const val FORMAT = "zsb700-voice-pack"
-        private const val FORMAT_VERSION = 1
-        private const val MAX_CONCURRENCY = 4
         private const val USER_AGENT =
             "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) " +
                 "Chrome/120.0 Mobile Safari/537.36"
+
+        // version.json 拉不到/配置无效时的兜底，与仓库 version.json 同步维护。
+        private val FALLBACK_CONFIG = PackConfig(
+            version = "1.0",
+            url = "https://github.com/erling060512-sudo/700/releases/download/" +
+                "voice-pack-v1/zsb700-voice-pack-v1.zip",
+            size = 79417106L,
+            sha256 = "0766c474f0c333c1c5843fb1f6d6ac5a6f8035929af51c03c98cc1fe792e2750"
+        )
+        private val VERSION_JSON_URLS = listOf(
+            "https://erling060512-sudo.github.io/700/version.json",
+            "https://raw.githubusercontent.com/erling060512-sudo/700/main/version.json",
+            "https://cdn.jsdelivr.net/gh/erling060512-sudo/700@main/version.json"
+        )
+        private val PACK_URL_REGEX = Regex(
+            """^https://github\.com/erling060512-sudo/700/releases/download/[^/]+/[^/?#]+\.zip$"""
+        )
+        private val SHA256_REGEX = Regex("""^[0-9a-fA-F]{64}$""")
 
         // 进程级共享：Activity 重建后新 Manager 也能看到“正在下载”，防重复启动。
         private val downloading = AtomicBoolean(false)
@@ -68,24 +83,6 @@ class VoicePackManager(context: Context) {
             val digest = MessageDigest.getInstance("SHA-1")
                 .digest("$accent\n$text".toByteArray(Charsets.UTF_8))
             return digest.joinToString("") { "%02x".format(it.toInt() and 0xFF) } + ".mp3"
-        }
-
-        /** 与页面 encodeURIComponent 对齐的编码（空格 %20，不是 URLEncoder 的 +）。 */
-        fun encodeURIComponent(s: String): String {
-            val sb = StringBuilder()
-            for (b in s.toByteArray(Charsets.UTF_8)) {
-                val c = b.toInt() and 0xFF
-                val ch = c.toChar()
-                if ((ch in 'A'..'Z') || (ch in 'a'..'z') || (ch in '0'..'9') ||
-                    ch == '-' || ch == '_' || ch == '.' || ch == '!' || ch == '~' ||
-                    ch == '*' || ch == '\'' || ch == '(' || ch == ')'
-                ) {
-                    sb.append(ch)
-                } else {
-                    sb.append('%').append("%02X".format(c))
-                }
-            }
-            return sb.toString()
         }
 
         /** MP3 头校验：ID3 标签，或帧同步 0xFFEx。 */
@@ -116,6 +113,8 @@ class VoicePackManager(context: Context) {
     private fun packDir(): File = File(appContext.filesDir, "voice-pack")
     private fun audioDir(): File = File(packDir(), "audio")
     private fun manifestFile(): File = File(packDir(), "manifest.json")
+    private fun partialFile(config: PackConfig): File =
+        File(appContext.filesDir, "voice-pack-${config.sha256.take(12)}.zip.part")
 
     private fun emit(event: JSONObject) {
         try {
@@ -129,20 +128,41 @@ class VoicePackManager(context: Context) {
         emit(JSONObject().put("type", "error").put("message", message))
     }
 
+    private fun emitProgress(phase: String, done: Long, total: Long, unit: String? = null) {
+        val event = JSONObject()
+            .put("type", "progress")
+            .put("phase", phase)
+            .put("done", done)
+            .put("total", total)
+            .put("bytes", done)
+        if (unit != null) event.put("unit", unit)
+        emit(event)
+    }
+
     // ---------- 状态 ----------
 
-    /** {installed, count, bytes, packVersion, downloading}，桥上以 JSON 字符串返回。 */
+    /**
+     * {installed, count, bytes, packVersion, downloading, partialBytes}。
+     * count 按 manifest 条目里本地文件齐全的条数算（双口音共用同一物理
+     * 文件时也算两条），bytes 是本地音频文件总大小。
+     */
     fun statusJson(): String {
-        var count = 0
-        var bytes = 0L
-        try {
-            audioDir().listFiles()?.forEach { f ->
-                if (f.isFile && f.name.endsWith(".mp3") && f.length() > 0L) {
-                    count++
-                    bytes += f.length()
-                }
-            }
+        val files = try {
+            audioDir().listFiles()?.filter {
+                it.isFile && it.name.endsWith(".mp3") && it.length() > 0L
+            } ?: emptyList()
         } catch (_: Exception) {
+            emptyList()
+        }
+        val bytes = files.sumOf { it.length() }
+        val fileNames = files.mapTo(HashSet()) { it.name }
+        val count = manifestEntryCount(fileNames) ?: files.size
+        val partialBytes = try {
+            appContext.filesDir.listFiles()
+                ?.filter { it.isFile && it.name.startsWith("voice-pack-") && it.name.endsWith(".zip.part") }
+                ?.maxOfOrNull { it.length() } ?: 0L
+        } catch (_: Exception) {
+            0L
         }
         return JSONObject()
             .put("installed", count > 0)
@@ -150,10 +170,30 @@ class VoicePackManager(context: Context) {
             .put("bytes", bytes)
             .put("packVersion", readPackVersion() ?: JSONObject.NULL)
             .put("downloading", downloading.get())
+            .put("partialBytes", partialBytes)
             .toString()
     }
 
-    // manifest 可能有 4284 条，不必整份解析；packVersion 在文件头几 KB 内。
+    private fun readManifest(): JSONObject? {
+        return try {
+            val f = manifestFile()
+            if (!f.isFile) null else JSONObject(f.readText(Charsets.UTF_8))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun manifestEntryCount(fileNames: Set<String>): Int? {
+        val entries = readManifest()?.optJSONArray("entries") ?: return null
+        var count = 0
+        for (i in 0 until entries.length()) {
+            val file = entries.optJSONObject(i)?.optString("file") ?: continue
+            if (file.substringAfterLast('/') in fileNames) count++
+        }
+        return count
+    }
+
+    // manifest 可能有四千多条，不必整份解析；packVersion 在文件头几 KB 内。
     private fun readPackVersion(): String? {
         return try {
             val f = manifestFile()
@@ -169,36 +209,14 @@ class VoicePackManager(context: Context) {
         }
     }
 
-    // 旧 manifest 里 file -> source，断点续传跳过已有文件时沿用原标注。
-    private fun readExistingSources(): Map<String, String> {
-        return try {
-            val f = manifestFile()
-            if (!f.isFile) return emptyMap()
-            val entries = JSONObject(f.readText(Charsets.UTF_8)).optJSONArray("entries")
-                ?: return emptyMap()
-            val map = HashMap<String, String>()
-            for (i in 0 until entries.length()) {
-                val e = entries.optJSONObject(i) ?: continue
-                val file = e.optString("file")
-                val source = e.optString("source")
-                if (file.isNotEmpty() && source.isNotEmpty()) {
-                    map[file.substringAfterLast('/')] = source
-                }
-            }
-            map
-        } catch (_: Exception) {
-            emptyMap()
-        }
-    }
-
-    // ---------- 在线下载 ----------
+    // ---------- 在线下载整包 ----------
 
     /**
-     * inventoryJson 为文本数组 JSON（页面 collectVoicePackInventory() 产出），
-     * 壳展开双口音逐个下载。已有且校验通过跳过（断点续传）；单个失败记 missing
-     * 不中断整批；进度/完成/失败经 __voicePackEvent 回调。
+     * payloadJson 可为页面传来的 {"voicePack": {version,url,size,sha256}}，
+     * 也兼容旧版清单数组（内容忽略）。配置优先用页面传的，其次拉
+     * version.json，最后用内置直链兜底。
      */
-    fun startDownload(inventoryJson: String) {
+    fun startDownload(payloadJson: String) {
         if (importing.get()) {
             emitError("语音包正在导入，请稍后再下载")
             return
@@ -209,224 +227,419 @@ class VoicePackManager(context: Context) {
         }
         Thread {
             try {
-                downloadAll(inventoryJson)
+                downloadWholePack(payloadJson)
             } catch (e: Exception) {
-                emitError("语音包下载失败：${e.message ?: "未知错误"}")
+                emitError("语音资源包下载失败：${e.message ?: "未知错误"}，可点「在线下载」重试")
             } finally {
                 downloading.set(false)
             }
         }.apply { isDaemon = true }.start()
     }
 
-    private class EntryResult(
-        val text: String,
-        val accent: String,
-        val fileName: String,
-        val source: String?, // null = missing
-        val size: Long
-    )
+    private fun parsePackConfig(obj: JSONObject?): PackConfig? {
+        if (obj == null) return null
+        val version = obj.optString("version").trim()
+        val url = obj.optString("url").trim()
+        val size = obj.optLong("size", 0L)
+        val sha256 = obj.optString("sha256").trim().lowercase()
+        if (version.isEmpty() || size <= 0L) return null
+        if (!PACK_URL_REGEX.matches(url)) return null
+        if (!SHA256_REGEX.matches(sha256)) return null
+        return PackConfig(version, url, size, sha256)
+    }
 
-    private fun downloadAll(inventoryJson: String) {
-        val texts = LinkedHashSet<String>()
-        try {
-            val arr = JSONArray(inventoryJson)
-            for (i in 0 until arr.length()) {
-                val t = arr.optString(i)
-                // 清单文本与页面 speakText 请求逐字一致，不做 trim/改写，只丢空串。
-                if (t.isNotEmpty()) texts.add(t)
-            }
+    private fun configFromPayload(payloadJson: String): PackConfig? {
+        return try {
+            parsePackConfig(JSONObject(payloadJson).optJSONObject("voicePack"))
         } catch (_: Exception) {
-            emitError("语音清单格式不对，无法下载")
-            return
+            null
         }
-        if (texts.isEmpty()) {
-            emitError("语音清单为空，无法下载")
-            return
-        }
-        val audio = audioDir()
-        if (!audio.isDirectory && !audio.mkdirs()) {
-            emitError("无法创建语音包目录")
-            return
-        }
-        val existingSources = readExistingSources()
-        val total = texts.size * 2
-        val done = AtomicInteger(0)
-        val localBytes = AtomicLong(0)
-        val results = java.util.Collections.synchronizedList(mutableListOf<EntryResult>())
-        val lastProgressAt = AtomicLong(0)
-
-        fun reportProgress(force: Boolean = false) {
-            val now = System.currentTimeMillis()
-            val prev = lastProgressAt.get()
-            if (!force && now - prev < 400L) return
-            if (!lastProgressAt.compareAndSet(prev, now) && !force) return
-            emit(
-                JSONObject()
-                    .put("type", "progress")
-                    .put("done", done.get())
-                    .put("total", total)
-                    .put("bytes", localBytes.get())
-            )
-        }
-
-        reportProgress(force = true)
-        val pool = Executors.newFixedThreadPool(MAX_CONCURRENCY)
-        try {
-            val futures = texts.map { text ->
-                pool.submit<Unit> {
-                    // 以文本为单位：双口音在同一任务里顺序下，百度兜底最多取一次。
-                    var baiduBytes: ByteArray? = null
-                    var baiduTried = false
-                    for (accent in listOf("US", "UK")) {
-                        val fileName = fileNameFor(accent, text)
-                        val dest = File(audio, fileName)
-                        if (isValidMp3File(dest)) {
-                            // 断点续传：已有且校验通过直接跳过，source 沿用旧 manifest。
-                            results.add(
-                                EntryResult(
-                                    text, accent, fileName,
-                                    existingSources[fileName] ?: "local", dest.length()
-                                )
-                            )
-                            localBytes.addAndGet(dest.length())
-                        } else {
-                            var bytes = fetchAudio(youdaoUrl(text, accent))
-                            var source = "youdao"
-                            if (bytes == null) {
-                                if (!baiduTried) {
-                                    baiduTried = true
-                                    baiduBytes = fetchAudio(baiduUrl(text))
-                                }
-                                bytes = baiduBytes
-                                source = "baidu"
-                            }
-                            if (bytes != null && writeAtomically(dest, bytes)) {
-                                results.add(
-                                    EntryResult(text, accent, fileName, source, bytes.size.toLong())
-                                )
-                                localBytes.addAndGet(bytes.size.toLong())
-                            } else {
-                                // 网络失败/无音频逐个记 missing，不中断整批、不放坏文件。
-                                if (dest.exists() && !isValidMp3File(dest)) dest.delete()
-                                results.add(EntryResult(text, accent, fileName, null, 0L))
-                            }
-                        }
-                        done.incrementAndGet()
-                        reportProgress()
-                    }
-                }
-            }
-            futures.forEach { it.get() }
-        } finally {
-            pool.shutdown()
-        }
-
-        // manifest 与包内同格式；条目按清单顺序（每条 US 后 UK）稳定输出。
-        val order = HashMap<String, Int>()
-        texts.forEachIndexed { idx, t -> order[t] = idx }
-        val sorted = results.sortedWith(
-            compareBy<EntryResult> { order[it.text] ?: Int.MAX_VALUE }
-                .thenBy { if (it.accent == "US") 0 else 1 }
-        )
-        var youdaoCount = 0
-        var baiduCount = 0
-        var missingCount = 0
-        var totalBytes = 0L
-        val entriesJson = JSONArray()
-        val missingJson = JSONArray()
-        for (r in sorted) {
-            if (r.source == null) {
-                missingCount++
-                missingJson.put(JSONObject().put("text", r.text).put("accent", r.accent))
-            } else {
-                when (r.source) {
-                    "youdao" -> youdaoCount++
-                    "baidu" -> baiduCount++
-                }
-                totalBytes += r.size
-                entriesJson.put(
-                    JSONObject()
-                        .put("text", r.text)
-                        .put("accent", r.accent)
-                        .put("file", "audio/${r.fileName}")
-                        .put("source", r.source)
-                        .put("size", r.size)
-                )
-            }
-        }
-        val manifest = JSONObject()
-            .put("format", FORMAT)
-            .put("formatVersion", FORMAT_VERSION)
-            .put("packVersion", PACK_VERSION)
-            .put(
-                "createdAt",
-                SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            )
-            .put("appVersion", BuildConfig.VERSION_NAME)
-            .put(
-                "counts", JSONObject()
-                    .put("total", total)
-                    .put("youdao", youdaoCount)
-                    .put("baidu", baiduCount)
-                    .put("missing", missingCount)
-            )
-            .put("entries", entriesJson)
-            .put("missing", missingJson)
-        writeAtomically(manifestFile(), manifest.toString().toByteArray(Charsets.UTF_8))
-
-        emit(
-            JSONObject()
-                .put("type", "done")
-                .put("count", entriesJson.length())
-                .put("bytes", totalBytes)
-                .put("missing", missingCount)
-                .put("total", total)
-        )
     }
 
-    private fun youdaoUrl(text: String, accent: String): String {
-        val type = if (accent == "UK") 1 else 2
-        return "https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=$type"
-    }
-
-    private fun baiduUrl(text: String): String =
-        "https://fanyi.baidu.com/gettts?lan=en&text=${encodeURIComponent(text)}&spd=3&source=web"
-
-    // 单个音频：最多 2 次尝试（首次 + 1 次重试），校验 MP3 头后才算成功。
-    private fun fetchAudio(urlStr: String): ByteArray? {
-        repeat(2) { attempt ->
+    private fun fetchRemotePackConfig(): PackConfig? {
+        for (url in VERSION_JSON_URLS) {
             try {
-                val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8000
-                    readTimeout = 20000
+                    readTimeout = 12000
                     instanceFollowRedirects = true
                     requestMethod = "GET"
                     setRequestProperty("User-Agent", USER_AGENT)
                 }
                 try {
-                    if (conn.responseCode in 200..299) {
-                        val bytes = conn.inputStream.use { it.readBytes() }
-                        if (isValidMp3(bytes)) return bytes
+                    if (conn.responseCode !in 200..299) continue
+                    val text = conn.inputStream.use { input ->
+                        val buf = ByteArray(64 * 1024)
+                        var total = 0
+                        while (total < buf.size) {
+                            val n = input.read(buf, total, buf.size - total)
+                            if (n < 0) break
+                            total += n
+                        }
+                        String(buf, 0, total, Charsets.UTF_8)
+                    }
+                    parsePackConfig(JSONObject(text).optJSONObject("voicePack"))?.let {
+                        return it
                     }
                 } finally {
                     conn.disconnect()
                 }
             } catch (_: Exception) {
-                // 落到重试/兜底，不抛给整批。
-            }
-            if (attempt == 0) {
-                try {
-                    Thread.sleep(600)
-                } catch (_: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    return null
-                }
+                // 换下一条直链；全失败用兜底配置。
             }
         }
         return null
     }
 
-    // 先写临时文件再改名，半截文件不会被拦截误喂、也不会被续传误判为已有。
+    private fun resolvePackConfig(payloadJson: String): PackConfig =
+        configFromPayload(payloadJson) ?: fetchRemotePackConfig() ?: FALLBACK_CONFIG
+
+    private fun sha256Of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                if (n > 0) digest.update(buf, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+    }
+
+    private fun downloadWholePack(payloadJson: String) {
+        val config = resolvePackConfig(payloadJson)
+        val partial = partialFile(config)
+        partial.parentFile?.mkdirs()
+
+        // 已下完但上次解包没成功：先校验，过了直接重试解包，不重复下载。
+        if (partial.isFile && partial.length() == config.size) {
+            emitProgress("verify", config.size, config.size, "bytes")
+            if (sha256Of(partial) == config.sha256) {
+                installDownloadedPack(partial, config)
+                return
+            }
+            partial.delete()
+        }
+        if (partial.isFile && partial.length() > config.size) partial.delete()
+
+        var existing = if (partial.isFile) partial.length() else 0L
+        emitProgress("download", existing, config.size, "bytes")
+
+        val conn = (URL(config.url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 30000
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", USER_AGENT)
+            if (existing > 0L) setRequestProperty("Range", "bytes=$existing-")
+        }
+        try {
+            val code = conn.responseCode
+            val append = when {
+                code == HttpURLConnection.HTTP_PARTIAL -> {
+                    val range = conn.getHeaderField("Content-Range") ?: ""
+                    val start = Regex("""bytes\s+(\d+)-""").find(range)
+                        ?.groupValues?.get(1)?.toLongOrNull()
+                    if (existing <= 0L || start != existing) {
+                        throw IllegalStateException("服务器续传位置对不上")
+                    }
+                    true
+                }
+                code in 200..299 -> {
+                    // 服务器没理 Range：从头下，覆盖半包。
+                    existing = 0L
+                    false
+                }
+                code == 416 && existing == config.size -> {
+                    // 已下满但本地校验没过/还没校验：走下面统一校验。
+                    false
+                }
+                else -> throw IllegalStateException("服务器返回 HTTP $code")
+            }
+
+            if (!(code == 416 && existing == config.size)) {
+                var current = existing
+                var lastProgressAt = 0L
+                conn.inputStream.use { input ->
+                    FileOutputStream(partial, append).use { output ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            if (n == 0) continue
+                            output.write(buf, 0, n)
+                            current += n
+                            if (current > config.size) {
+                                throw IllegalStateException("下载大小超过资源包大小")
+                            }
+                            val now = System.currentTimeMillis()
+                            if (now - lastProgressAt >= 400L) {
+                                lastProgressAt = now
+                                emitProgress("download", current, config.size, "bytes")
+                            }
+                        }
+                        output.flush()
+                    }
+                }
+                emitProgress("download", current, config.size, "bytes")
+                if (current != config.size) {
+                    throw IllegalStateException(
+                        "下载未完成（已下 ${current}/${config.size} 字节），进度已保留"
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            // 大小超限说明文件不可信，删掉避免下次续传卡死；其余失败保留半包续传。
+            if (partial.isFile && partial.length() > config.size) partial.delete()
+            throw e
+        } finally {
+            conn.disconnect()
+        }
+
+        emitProgress("verify", config.size, config.size, "bytes")
+        if (partial.length() != config.size || sha256Of(partial) != config.sha256) {
+            partial.delete()
+            throw IllegalStateException("资源包校验失败，已删除坏文件")
+        }
+        installDownloadedPack(partial, config)
+    }
+
+    private fun installDownloadedPack(partial: File, config: PackConfig) {
+        val result = installFromZip(
+            openStream = { FileInputStream(partial) },
+            expectedConfig = config,
+            emitUnpackProgress = true
+        )
+        partial.delete()
+        emit(
+            JSONObject()
+                .put("type", "done")
+                .put("count", result.count)
+                .put("bytes", result.bytes)
+                .put("missing", result.missing)
+                .put("total", result.count + result.missing)
+        )
+    }
+
+    // ---------- 导入资源包（SAF 选 zip） ----------
+
+    /**
+     * 校验 manifest 后暂存解包，全部成功才替换现有包；失败/取消不破坏
+     * 已下载的包。防 zip 路径穿越：只接受 manifest.json 与
+     * audio/<40位hex>.mp3，且解出路径必须落在暂存目录内。
+     */
+    fun importFromUri(uri: Uri) {
+        if (downloading.get()) {
+            emitError("语音包正在下载中，请下完再导入")
+            return
+        }
+        if (!importing.compareAndSet(false, true)) {
+            emitError("语音包正在导入中")
+            return
+        }
+        Thread {
+            try {
+                val result = installFromZip(
+                    openStream = { appContext.contentResolver.openInputStream(uri) },
+                    expectedConfig = null,
+                    emitUnpackProgress = false
+                )
+                emit(
+                    JSONObject()
+                        .put("type", "done")
+                        .put("count", result.count)
+                        .put("bytes", result.bytes)
+                        .put("missing", result.missing)
+                        .put("imported", true)
+                )
+            } catch (e: Exception) {
+                emitError("语音包导入失败：${e.message ?: "未知错误"}")
+            } finally {
+                importing.set(false)
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun installFromZip(
+        openStream: () -> InputStream?,
+        expectedConfig: PackConfig?,
+        emitUnpackProgress: Boolean
+    ): InstallResult {
+        // 第一遍只找 manifest.json 并校验，不对就整包拒绝、不动现有文件。
+        var manifestText: String? = null
+        val first = openStream() ?: throw IllegalStateException("打不开资源包文件")
+        ZipInputStream(first).use { zip ->
+            var entry = zip.nextEntry
+            while (entry != null) {
+                if (!entry.isDirectory && entry.name == "manifest.json") {
+                    manifestText = zip.readBytes().toString(Charsets.UTF_8)
+                    break
+                }
+                entry = zip.nextEntry
+            }
+        }
+        val manifest = try {
+            manifestText?.let { JSONObject(it) }
+        } catch (_: Exception) {
+            null
+        }
+        if (manifest == null || manifest.optString("format") != FORMAT) {
+            throw IllegalStateException("这不是专升本700词语音资源包（manifest 校验不过）")
+        }
+        val packVersion = manifest.optString("packVersion").ifEmpty { null }
+        if (expectedConfig != null && packVersion != expectedConfig.version) {
+            throw IllegalStateException("资源包版本对不上")
+        }
+        val entries = manifest.optJSONArray("entries")
+            ?: throw IllegalStateException("资源包清单不完整")
+        val referenced = LinkedHashMap<String, Long>()
+        for (i in 0 until entries.length()) {
+            val e = entries.optJSONObject(i)
+                ?: throw IllegalStateException("资源包清单不完整")
+            val file = e.optString("file").substringAfterLast('/')
+            if (!Regex("""[0-9a-f]{40}\.mp3""").matches(file)) {
+                throw IllegalStateException("资源包清单不完整")
+            }
+            val size = e.optLong("size", 0L)
+            val old = referenced[file]
+            if (old != null && old > 0L && size > 0L && old != size) {
+                throw IllegalStateException("资源包清单不完整")
+            }
+            referenced[file] = maxOf(old ?: 0L, size)
+        }
+        if (referenced.isEmpty()) throw IllegalStateException("资源包里没有可用的音频文件")
+        val countsTotal = manifest.optJSONObject("counts")?.optInt("total", -1) ?: -1
+        if (expectedConfig != null && countsTotal > 0 && countsTotal != entries.length()) {
+            throw IllegalStateException("资源包清单条数对不上")
+        }
+
+        val staging = File(appContext.filesDir, "voice-pack-importing")
+        staging.deleteRecursively()
+        val stagingAudio = File(staging, "audio")
+        if (!stagingAudio.mkdirs()) {
+            throw IllegalStateException("无法创建导入目录")
+        }
+        val stagingCanonical = staging.canonicalPath
+        val audioEntryName = Regex("""audio/[0-9a-f]{40}\.mp3""")
+        val extracted = HashMap<String, Long>()
+        var skipped = 0
+        try {
+            val second = openStream()
+                ?: throw IllegalStateException("打不开资源包文件")
+            ZipInputStream(second).use { zip ->
+                var entry = zip.nextEntry
+                var lastProgressAt = 0L
+                while (entry != null) {
+                    val name = entry.name
+                    if (!entry.isDirectory && audioEntryName.matches(name)) {
+                        val dest = File(staging, name)
+                        // 路径穿越防线：解出路径必须在暂存目录内。
+                        if (dest.canonicalPath.startsWith(stagingCanonical + File.separator)) {
+                            val data = zip.readBytes()
+                            if (isValidMp3(data) && writeAtomically(dest, data)) {
+                                extracted[dest.name] = data.size.toLong()
+                            } else {
+                                skipped++
+                            }
+                        } else {
+                            skipped++
+                        }
+                        if (emitUnpackProgress) {
+                            val now = System.currentTimeMillis()
+                            if (now - lastProgressAt >= 400L) {
+                                lastProgressAt = now
+                                emitProgress(
+                                    "unpack",
+                                    extracted.size.toLong(),
+                                    referenced.size.toLong()
+                                )
+                            }
+                        }
+                    }
+                    entry = zip.nextEntry
+                }
+            }
+        } catch (e: Exception) {
+            staging.deleteRecursively()
+            throw e
+        }
+
+        if (extracted.isEmpty()) {
+            staging.deleteRecursively()
+            throw IllegalStateException("资源包里没有可用的音频文件")
+        }
+        if (expectedConfig != null) {
+            // 在线整包必须与 manifest 逐条对齐，缺一条都不替换现有包。
+            if (extracted.keys != referenced.keys) {
+                staging.deleteRecursively()
+                throw IllegalStateException("资源包文件不齐全")
+            }
+            for ((file, size) in referenced) {
+                if (size > 0L && extracted[file] != size) {
+                    staging.deleteRecursively()
+                    throw IllegalStateException("资源包文件大小对不上")
+                }
+            }
+        }
+        if (emitUnpackProgress) {
+            emitProgress("unpack", extracted.size.toLong(), referenced.size.toLong())
+        }
+
+        // manifest 最后写入暂存目录，再整体替换现有包。
+        if (!writeAtomically(
+                File(staging, "manifest.json"),
+                manifestText!!.toByteArray(Charsets.UTF_8)
+            )
+        ) {
+            staging.deleteRecursively()
+            throw IllegalStateException("资源包写入失败")
+        }
+        replacePackDir(staging)
+
+        var represented = 0
+        for (i in 0 until entries.length()) {
+            val file = entries.optJSONObject(i)?.optString("file")
+                ?.substringAfterLast('/') ?: continue
+            if (file in extracted) represented++
+        }
+        val missing = maxOf(entries.length() - represented, if (expectedConfig == null) skipped else 0)
+        return InstallResult(
+            count = represented,
+            bytes = extracted.values.sum(),
+            missing = missing,
+            packVersion = packVersion
+        )
+    }
+
+    // 先把旧包挪到备份位，新包就位成功才删备份；失败尽量恢复旧包。
+    private fun replacePackDir(staging: File) {
+        val target = packDir()
+        val backup = File(appContext.filesDir, "voice-pack-backup")
+        backup.deleteRecursively()
+        var backedUp = false
+        if (target.exists()) {
+            backedUp = target.renameTo(backup)
+            if (!backedUp) {
+                staging.deleteRecursively()
+                throw IllegalStateException("无法替换现有资源包")
+            }
+        }
+        try {
+            if (!staging.renameTo(target)) {
+                staging.copyRecursively(target, overwrite = true)
+                staging.deleteRecursively()
+            }
+        } catch (e: Exception) {
+            target.deleteRecursively()
+            if (backedUp) backup.renameTo(target)
+            staging.deleteRecursively()
+            throw IllegalStateException("资源包写入失败：${e.message ?: "未知错误"}")
+        }
+        if (backedUp) backup.deleteRecursively()
+    }
+
+    // 先写临时文件再改名，半截文件不会被拦截误喂。
     private fun writeAtomically(dest: File, bytes: ByteArray): Boolean {
         val tmp = File(dest.parentFile, dest.name + ".tmp-" + Thread.currentThread().id)
         return try {
@@ -447,141 +660,6 @@ class VoicePackManager(context: Context) {
         }
     }
 
-    // ---------- 导入资源包（SAF 选 zip） ----------
-
-    /**
-     * 校验 manifest.json 的 format 后解包到私有目录。先解到暂存目录，
-     * 全部成功才替换现有 voice-pack，失败/取消不破坏已下载的包。
-     * 防 zip 路径穿越：只接受 manifest.json 与 audio/<40位hex>.mp3，
-     * 且解出路径必须落在暂存目录内。
-     */
-    fun importFromUri(uri: Uri) {
-        if (downloading.get()) {
-            emitError("语音包正在下载中，请下完再导入")
-            return
-        }
-        if (!importing.compareAndSet(false, true)) {
-            emitError("语音包正在导入中")
-            return
-        }
-        Thread {
-            try {
-                doImport(uri)
-            } catch (e: Exception) {
-                emitError("语音包导入失败：${e.message ?: "未知错误"}")
-            } finally {
-                importing.set(false)
-            }
-        }.apply { isDaemon = true }.start()
-    }
-
-    private fun doImport(uri: Uri) {
-        val resolver = appContext.contentResolver
-        // 第一遍只找 manifest.json 并校验 format，不对就整包拒绝、不动现有文件。
-        var manifestText: String? = null
-        val first = resolver.openInputStream(uri)
-            ?: run {
-                emitError("打不开所选文件")
-                return
-            }
-        ZipInputStream(first).use { zip ->
-            var entry = zip.nextEntry
-            while (entry != null) {
-                if (!entry.isDirectory && entry.name == "manifest.json") {
-                    manifestText = zip.readBytes().toString(Charsets.UTF_8)
-                    break
-                }
-                entry = zip.nextEntry
-            }
-        }
-        val manifest = try {
-            manifestText?.let { JSONObject(it) }
-        } catch (_: Exception) {
-            null
-        }
-        if (manifest == null || manifest.optString("format") != FORMAT) {
-            emitError("这不是专升本700词语音资源包（manifest 校验不过）")
-            return
-        }
-
-        val staging = File(appContext.filesDir, "voice-pack-importing")
-        staging.deleteRecursively()
-        val stagingAudio = File(staging, "audio")
-        if (!stagingAudio.mkdirs()) {
-            emitError("无法创建导入目录")
-            return
-        }
-        val stagingCanonical = staging.canonicalPath
-        val audioEntryName = Regex("""audio/[0-9a-f]{40}\.mp3""")
-        var count = 0
-        var bytes = 0L
-        var skipped = 0
-        try {
-            val second = resolver.openInputStream(uri)
-                ?: run {
-                    emitError("打不开所选文件")
-                    staging.deleteRecursively()
-                    return
-                }
-            ZipInputStream(second).use { zip ->
-                var entry = zip.nextEntry
-                while (entry != null) {
-                    val name = entry.name
-                    if (!entry.isDirectory && audioEntryName.matches(name)) {
-                        val dest = File(staging, name)
-                        // 路径穿越防线：解出路径必须在暂存目录内。
-                        if (dest.canonicalPath.startsWith(stagingCanonical + File.separator)) {
-                            val data = zip.readBytes()
-                            if (isValidMp3(data) && writeAtomically(dest, data)) {
-                                count++
-                                bytes += data.size.toLong()
-                            } else {
-                                skipped++
-                            }
-                        } else {
-                            skipped++
-                        }
-                    }
-                    entry = zip.nextEntry
-                }
-            }
-        } catch (e: Exception) {
-            staging.deleteRecursively()
-            emitError("语音包导入失败：${e.message ?: "解包出错"}")
-            return
-        }
-        if (count == 0) {
-            staging.deleteRecursively()
-            emitError("资源包里没有可用的音频文件")
-            return
-        }
-        // manifest 最后写入暂存目录，再整体替换现有包。
-        writeAtomically(
-            File(staging, "manifest.json"),
-            manifestText!!.toByteArray(Charsets.UTF_8)
-        )
-        val target = packDir()
-        target.deleteRecursively()
-        if (!staging.renameTo(target)) {
-            // 改名失败兜底：逐文件拷贝过去。
-            try {
-                staging.copyRecursively(target, overwrite = true)
-                staging.deleteRecursively()
-            } catch (e: Exception) {
-                emitError("语音包导入失败：${e.message ?: "写入出错"}")
-                return
-            }
-        }
-        emit(
-            JSONObject()
-                .put("type", "done")
-                .put("count", count)
-                .put("bytes", bytes)
-                .put("missing", skipped)
-                .put("imported", true)
-        )
-    }
-
     /** SAF 里用户取消选择时回调页面，别让页面一直等。 */
     fun importCancelled() {
         emitError("已取消导入")
@@ -598,6 +676,13 @@ class VoicePackManager(context: Context) {
             try {
                 packDir().deleteRecursively()
                 File(appContext.filesDir, "voice-pack-importing").deleteRecursively()
+                File(appContext.filesDir, "voice-pack-backup").deleteRecursively()
+                appContext.filesDir.listFiles()
+                    ?.filter {
+                        it.isFile && it.name.startsWith("voice-pack-") &&
+                            it.name.endsWith(".zip.part")
+                    }
+                    ?.forEach { it.delete() }
                 emit(
                     JSONObject()
                         .put("type", "done")
@@ -615,11 +700,9 @@ class VoicePackManager(context: Context) {
     // ---------- 播放拦截 ----------
 
     /**
-     * shouldInterceptRequest 调用（后台线程）：拦截有道 dictvoice
-     * （audio 参数=文本，type 2=US/1=UK）与百度 gettts（text 参数，
-     * 先 US 后 UK 找文件）。命中本地文件喂 audio/mpeg，未命中返回 null 放行网络。
-     * Uri.getQueryParameter 已做 URL 解码，与页面 encodeURIComponent 对应，
-     * 文本逐字匹配 sha1 文件名。
+     * shouldInterceptRequest 调用（后台线程）：拦截在线发音请求，命中本地
+     * 文件喂 audio/mpeg，未命中返回 null 放行网络。Uri.getQueryParameter
+     * 已做 URL 解码，文本逐字匹配 sha1 文件名。
      */
     fun intercept(uri: Uri?): WebResourceResponse? {
         // 拦截里任何异常都放行网络，绝不拖崩 WebView 播放链。
