@@ -18,7 +18,7 @@
       if (!location.hash) window.scrollTo(0, 0);
     });
   </script>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- v2.10：Tailwind 改预编译静态 CSS 内嵌（见 head 末尾 #tw-static），去掉 Play CDN 运行时——它常驻 MutationObserver 扫 DOM、每次增删节点/改文字都触发类扫描与样式表重算，是手机/电脑持续掉帧的主因之一；静态 CSS 由同一 Tailwind v3 按本文件全部类名生成，视觉不变，离线/App 内也不再依赖 CDN 加载。 -->
   <script>
     // 检查版：深色三档（跟随系统默认 → 浅色 → 深色）。旧 zsb700_theme
     // 手动值迁移回跟随系统，不再永久覆盖系统（泰英定）；先给 html 加
@@ -220,9 +220,16 @@
       transform: translateY(-100%);
       box-shadow: none;
     }
-    /* v1.37：顶栏收起时主内容区上移贴顶（跟顶栏一起滑动，无空隙）；点展开菜单时再推下来 */
+    /* v1.37：顶栏收起时主内容区上移贴顶（跟顶栏一起滑动，无空隙）；点展开菜单时再推下来。
+       v2.10：动画改走 transform（FLIP，见 applyHeaderCollapsedLayout）——原来 transition
+       margin-top 每帧触发布局，813 张卡的整页每帧重排；margin 瞬间到位、transform 合成层滑动。 */
     main {
-      transition: margin-top 0.42s cubic-bezier(.32,1.08,.36,1);
+      transition: transform 0.42s cubic-bezier(.32,1.08,.36,1);
+    }
+    /* v2.10：主题切换瞬间全站禁 transition——813 张卡 + 全部按钮带 transition 类，
+       切深色时颜色过渡动画全站同时跑、整页重绘；切换改为瞬间换色（常规做法）。 */
+    html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after {
+      transition: none !important;
     }
     /* v1.45：跳转收起顶栏时瞬间到位、零过渡（跟空间一样）——顶栏 margin-top 和 transform 都带 0.3s 过渡时，跳转后新模块会被慢慢往上拉一个顶栏高度（约 330px），看着就是从下往上跳了一段；v1.44 只去了入场动画的上滑，没去这处。手动收起/展开和滚动自动隐藏的滑动动画保留 */
     #main-header.header-no-anim,
@@ -242,16 +249,28 @@
     }
 
     /* 发音按钮高亮脉冲 */
+    /* v2.10：脉冲光圈改伪元素 transform+opacity（合成层动画）——原来 keyframes 里
+       动画 box-shadow 每帧重绘按钮及周围，点读/连读全程持续掉帧；视觉等价（光圈扩散淡出）。 */
     @keyframes pulseRing {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
-      50% { transform: scale(1.03); box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+      0%, 100% { transform: scale(1); opacity: 0.55; }
+      50% { transform: scale(1.10); opacity: 0; }
+    }
+    @keyframes pulseBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
     }
 
     .speaking-now {
-      animation: pulseRing 0.95s infinite;
+      position: relative;
+      animation: pulseBtn 0.95s infinite;
       background-color: #1d4ed8 !important;
       color: #ffffff !important;
       border-color: #1d4ed8 !important;
+    }
+    .speaking-now::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.45);
+      animation: pulseRing 0.95s infinite;
     }
 
     /* v1.54：读三遍专用的强化发音状态——只用于“连读3遍”按钮（speakTriple），比 .speaking-now 更醒目：
@@ -259,15 +278,26 @@
        定义在 .speaking-now 之后，同级选择器后出现的规则赢，所以三遍进行中它压过 .speaking-now。
        朗读短语按钮只走 .speaking-now，这里一点不动；不加“第几遍”计数文字；单词本身不动。 */
     @keyframes pulseRingStrong {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(30, 64, 175, 0.55), 0 0 0 3px rgba(30, 64, 175, 0.35); }
-      50% { transform: scale(1.07); box-shadow: 0 0 0 12px rgba(30, 64, 175, 0), 0 0 0 3px rgba(30, 64, 175, 0.35); }
+      0%, 100% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.16); opacity: 0; }
+    }
+    @keyframes pulseBtnStrong {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
     }
 
     .speaking-triple {
-      animation: pulseRingStrong 0.8s infinite;
+      position: relative;
+      animation: pulseBtnStrong 0.8s infinite;
       background-color: #1e40af !important;
       color: #ffffff !important;
       border-color: #1e40af !important;
+      box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.35);
+    }
+    .speaking-triple::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      box-shadow: 0 0 0 4px rgba(30, 64, 175, 0.55);
+      animation: pulseRingStrong 0.8s infinite;
     }
 
     /* 正在连读的卡片边框呼吸高亮 */
@@ -363,6 +393,10 @@
        卡片内容/发音/双列单张选择都不变。 */
     #flash-cards-grid > div, #stubborn-cards-grid > div {
       content-visibility: auto; contain-intrinsic-size: auto 340px;
+    }
+    /* v2.10：打卡计划 26 张日卡同样离屏跳过渲染。 */
+    #plan-grid > div {
+      content-visibility: auto; contain-intrinsic-size: auto 240px;
     }
 
     /* 玻璃（保留 v1.77）：浅蓝渐变 + 模糊 + 描边/阴影/顶部高光 */
@@ -506,11 +540,17 @@
       }
     }
   </style>
+  <!-- v2.10：Tailwind v3.4.17 预编译静态 CSS（按本文件全部类名生成，含 JS 模板里的类；
+       改类名后需重新生成：tailwindcss -i input.css --minify，content 指向本文件）。
+       放在自定义样式之后，与原 Play CDN 注入位置一致，层叠顺序不变。 -->
+  <style id="tw-static">
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.visible{visibility:visible}.static{position:static}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-4{bottom:1rem}.left-0{left:0}.left-1\/2{left:50%}.right-0{right:0}.top-0{top:0}.top-4{top:1rem}.isolate{isolation:isolate}.z-10{z-index:10}.z-40{z-index:40}.z-50{z-index:50}.z-\[70\]{z-index:70}.z-\[75\]{z-index:75}.z-\[80\]{z-index:80}.col-span-full{grid-column:1/-1}.-mx-1{margin-left:-.25rem;margin-right:-.25rem}.mx-auto{margin-left:auto;margin-right:auto}.mr-1{margin-right:.25rem}.mr-1\.5{margin-right:.375rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:.5rem}.mt-2\.5{margin-top:.625rem}.mt-3{margin-top:.75rem}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.\!grid{display:grid!important}.grid{display:grid}.contents{display:contents}.\!hidden{display:none!important}.hidden{display:none}.h-16{height:4rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.max-h-\[60vh\]{max-height:60vh}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-2{width:.5rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[92\%\]{width:92%}.w-\[94\%\]{width:94%}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[136px\]{min-width:136px}.min-w-\[152px\]{min-width:152px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-6xl{max-width:72rem}.max-w-\[92vw\]{max-width:92vw}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes ping{75%,to{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0,0,.2,1) infinite}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.items-stretch{align-items:stretch}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.space-y-6>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-4{border-bottom-width:4px}.border-t{border-top-width:1px}.border-\[\#1e3a8a\]{--tw-border-opacity:1;border-color:rgb(30 58 138/var(--tw-border-opacity,1))}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-amber-200\/60{border-color:hsla(48,97%,77%,.6)}.border-amber-200\/80{border-color:hsla(48,97%,77%,.8)}.border-amber-200\/90{border-color:hsla(48,97%,77%,.9)}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77/var(--tw-border-opacity,1))}.border-amber-300\/40{border-color:rgba(252,211,77,.4)}.border-amber-500{--tw-border-opacity:1;border-color:rgb(245 158 11/var(--tw-border-opacity,1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254/var(--tw-border-opacity,1))}.border-blue-200\/80{border-color:rgba(191,219,254,.8)}.border-blue-300{--tw-border-opacity:1;border-color:rgb(147 197 253/var(--tw-border-opacity,1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208/var(--tw-border-opacity,1))}.border-emerald-200\/80{border-color:rgba(167,243,208,.8)}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183/var(--tw-border-opacity,1))}.border-emerald-300\/30{border-color:rgba(110,231,183,.3)}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153/var(--tw-border-opacity,1))}.border-emerald-500{--tw-border-opacity:1;border-color:rgb(16 185 129/var(--tw-border-opacity,1))}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105/var(--tw-border-opacity,1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211/var(--tw-border-opacity,1))}.border-rose-200\/80{border-color:rgba(254,205,211,.8)}.border-rose-300{--tw-border-opacity:1;border-color:rgb(253 164 175/var(--tw-border-opacity,1))}.border-rose-500{--tw-border-opacity:1;border-color:rgb(244 63 94/var(--tw-border-opacity,1))}.border-rose-600{--tw-border-opacity:1;border-color:rgb(225 29 72/var(--tw-border-opacity,1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249/var(--tw-border-opacity,1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240/var(--tw-border-opacity,1))}.border-slate-200\/80{border-color:rgba(226,232,240,.8)}.border-slate-200\/90{border-color:rgba(226,232,240,.9)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225/var(--tw-border-opacity,1))}.border-transparent{border-color:transparent}.border-white\/10{border-color:hsla(0,0%,100%,.1)}.border-white\/15{border-color:hsla(0,0%,100%,.15)}.border-white\/25{border-color:hsla(0,0%,100%,.25)}.bg-\[\#1e3a8a\]{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.bg-\[\#f8fafc\]{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-400\/25{background-color:rgba(251,191,36,.25)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-amber-50\/80{background-color:rgba(255,251,235,.8)}.bg-amber-50\/90{background-color:rgba(255,251,235,.9)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6/var(--tw-bg-opacity,1))}.bg-black\/30{background-color:rgba(0,0,0,.3)}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.bg-blue-50\/60{background-color:rgba(239,246,255,.6)}.bg-blue-50\/70{background-color:rgba(239,246,255,.7)}.bg-blue-900{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.bg-emerald-100\/80{background-color:rgba(209,250,229,.8)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.bg-emerald-50\/35{background-color:rgba(236,253,245,.35)}.bg-emerald-50\/40{background-color:rgba(236,253,245,.4)}.bg-emerald-50\/70{background-color:rgba(236,253,245,.7)}.bg-emerald-500\/25{background-color:rgba(16,185,129,.25)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.bg-orange-500{--tw-bg-opacity:1;background-color:rgb(249 115 22/var(--tw-bg-opacity,1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.bg-rose-100\/80{background-color:rgba(255,228,230,.8)}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.bg-rose-50\/60{background-color:rgba(255,241,242,.6)}.bg-rose-50\/70{background-color:rgba(255,241,242,.7)}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-sky-500{--tw-bg-opacity:1;background-color:rgb(14 165 233/var(--tw-bg-opacity,1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-200\/70{background-color:rgba(226,232,240,.7)}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225/var(--tw-bg-opacity,1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-slate-50\/50{background-color:rgba(248,250,252,.5)}.bg-slate-50\/70{background-color:rgba(248,250,252,.7)}.bg-slate-50\/80{background-color:rgba(248,250,252,.8)}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.bg-slate-900\/95{background-color:rgba(15,23,42,.95)}.bg-slate-950\/70{background-color:rgba(2,6,23,.7)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/15{background-color:hsla(0,0%,100%,.15)}.bg-white\/30{background-color:hsla(0,0%,100%,.3)}.bg-white\/50{background-color:hsla(0,0%,100%,.5)}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-\[\#1e3a8a\]{--tw-gradient-from:#1e3a8a var(--tw-gradient-from-position);--tw-gradient-to:rgba(30,58,138,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-amber-300{--tw-gradient-from:#fcd34d var(--tw-gradient-from-position);--tw-gradient-to:rgba(252,211,77,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-\[\#1d4ed8\]{--tw-gradient-to:rgba(29,78,216,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#1d4ed8 var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-\[\#1e40af\]{--tw-gradient-to:#1e40af var(--tw-gradient-to-position)}.to-emerald-400{--tw-gradient-to:#34d399 var(--tw-gradient-to-position)}.p-1{padding:.25rem}.p-10{padding:2.5rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-8{padding-left:2rem;padding-right:2rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\.5{padding-top:.875rem;padding-bottom:.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-1{padding-bottom:.25rem}.pb-2\.5{padding-bottom:.625rem}.pb-24{padding-bottom:6rem}.pb-28{padding-bottom:7rem}.pb-3{padding-bottom:.75rem}.pb-3\.5{padding-bottom:.875rem}.pl-4{padding-left:1rem}.pr-10{padding-right:2.5rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-2\.5{padding-top:.625rem}.pt-3{padding-top:.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.-indent-3{text-indent:-.75rem}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-5xl{font-size:3rem;line-height:1}.text-\[0\.85em\]{font-size:.85em}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.text-\[\#1e293b\]{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-\[\#1e3a8a\]{--tw-text-opacity:1;color:rgb(30 58 138/var(--tw-text-opacity,1))}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199/var(--tw-text-opacity,1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138/var(--tw-text-opacity,1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-600\/80{color:rgba(217,119,6,.8)}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-amber-800\/90{color:rgba(146,64,14,.9)}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3/var(--tw-text-opacity,1))}.text-blue-300{--tw-text-opacity:1;color:rgb(147 197 253/var(--tw-text-opacity,1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70/var(--tw-text-opacity,1))}.text-emerald-950{--tw-text-opacity:1;color:rgb(2 44 34/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-rose-900{--tw-text-opacity:1;color:rgb(136 19 55/var(--tw-text-opacity,1))}.text-rose-950{--tw-text-opacity:1;color:rgb(76 5 25/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-white\/30{color:hsla(0,0%,100%,.3)}.underline{text-decoration-line:underline}.line-through{text-decoration-line:line-through}.decoration-dotted{text-decoration-style:dotted}.underline-offset-2{text-underline-offset:2px}.accent-\[\#1e3a8a\]{accent-color:#1e3a8a}.accent-rose-600{accent-color:#e11d48}.opacity-0{opacity:0}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-md,.shadow-sm{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-100{transition-duration:.1s}.duration-300{transition-duration:.3s}.duration-500{transition-duration:.5s}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:border-\[\#1e3a8a\]:hover{--tw-border-opacity:1;border-color:rgb(30 58 138/var(--tw-border-opacity,1))}.hover\:border-blue-300:hover{--tw-border-opacity:1;border-color:rgb(147 197 253/var(--tw-border-opacity,1))}.hover\:bg-\[\#1e3a8a\]:hover{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.hover\:bg-amber-500:hover{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.hover\:bg-amber-600:hover{--tw-bg-opacity:1;background-color:rgb(217 119 6/var(--tw-bg-opacity,1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.hover\:bg-blue-50\/50:hover{background-color:rgba(239,246,255,.5)}.hover\:bg-blue-50\/60:hover{background-color:rgba(239,246,255,.6)}.hover\:bg-blue-900:hover{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.hover\:bg-rose-600:hover{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60/var(--tw-bg-opacity,1))}.hover\:bg-sky-600:hover{--tw-bg-opacity:1;background-color:rgb(2 132 199/var(--tw-bg-opacity,1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.hover\:bg-white\/25:hover{background-color:hsla(0,0%,100%,.25)}.hover\:text-emerald-700:hover{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.focus\:border-\[\#1e3a8a\]:focus{--tw-border-opacity:1;border-color:rgb(30 58 138/var(--tw-border-opacity,1))}.focus\:border-amber-600:focus{--tw-border-opacity:1;border-color:rgb(217 119 6/var(--tw-border-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}@media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:gap-3{gap:.75rem}.sm\:gap-4{gap:1rem}.sm\:gap-5{gap:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:p-8{padding:2rem}.sm\:px-3\.5{padding-left:.875rem;padding-right:.875rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.sm\:py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.sm\:py-3{padding-top:.75rem;padding-bottom:.75rem}.sm\:py-4{padding-top:1rem;padding-bottom:1rem}.sm\:py-7{padding-top:1.75rem;padding-bottom:1.75rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width:768px){.md\:col-span-5{grid-column:span 5/span 5}.md\:col-span-6{grid-column:span 6/span 6}.md\:col-span-7{grid-column:span 7/span 7}.md\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}.md\:text-2xl{font-size:1.5rem;line-height:2rem}.md\:text-base{font-size:1rem;line-height:1.5rem}}@media (min-width:1024px){.lg\:col-span-6{grid-column:span 6/span 6}.lg\:min-w-0{min-width:0}.lg\:flex-1{flex:1 1 0%}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:flex-row{flex-direction:row}.lg\:flex-col{flex-direction:column}.lg\:items-end{align-items:flex-end}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}}
+  </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#f8fafc] text-[#1e293b] pb-24">
 
   <!-- 全局消息提示框（替代 alert） -->
-  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] pointer-events-none opacity-0 transition-all duration-300 max-w-[92vw]">
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] pointer-events-none opacity-0 transition-opacity duration-300 max-w-[92vw]">
     <div class="bg-slate-900/95 text-white px-5 py-3 rounded-2xl shadow-xl text-sm sm:text-base font-bold flex items-center gap-2 border border-white/10">
       <span id="toast-icon">🔔</span>
       <span id="toast-text" class="leading-snug">提示内容</span>
@@ -636,7 +676,7 @@
           </div>
           <div class="flex-1 flex items-center gap-2.5">
             <div class="flex-1 h-2 bg-black/30 rounded-full overflow-hidden">
-              <div id="stat-progress-bar" class="h-full bg-gradient-to-r from-amber-300 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              <div id="stat-progress-bar" class="h-full w-full bg-gradient-to-r from-amber-300 to-emerald-400 rounded-full transition-transform duration-500" style="transform: scaleX(0); transform-origin: left center"></div>
             </div>
             <span id="stat-progress-pct" class="text-xs font-extrabold text-amber-300 w-10 text-right">0%</span>
           </div>
@@ -856,7 +896,7 @@
           </div>
 
           <div class="md:col-span-7 relative">
-            <input type="text" id="flash-search-input" oninput="renderFlashCards()" placeholder="🔍 搜索英文单词、PDF原编号（如 A-12）、中文意思或考纲短语..." class="w-full bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-sm sm:text-base rounded-2xl px-4 py-3 focus:outline-none" />
+            <input type="text" id="flash-search-input" oninput="onFlashSearchInput()" placeholder="🔍 搜索英文单词、PDF原编号（如 A-12）、中文意思或考纲短语..." class="w-full bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-sm sm:text-base rounded-2xl px-4 py-3 focus:outline-none" />
           </div>
         </div>
 
@@ -2402,7 +2442,17 @@
       return out.filter(Boolean);
     }
 
+    // v2.10：纯函数结果缓存——短语解析/清洗/linkify 输入只来自固定词表，
+    // 原来每建一张卡、每次预加载、每道测验反馈都重算（linkify 还要跑全库短语大正则）；
+    // 缓存后重复建卡只剩拼字符串。返回数组调用方只读不改。
+    const parsePhraseCache = new Map();
     function parsePhraseSegments(phrase) {
+      if (!phrase) return [];
+      let v = parsePhraseCache.get(phrase);
+      if (!v) { v = parsePhraseSegmentsRaw(phrase); parsePhraseCache.set(phrase, v); }
+      return v;
+    }
+    function parsePhraseSegmentsRaw(phrase) {
       if (!phrase) return [];
       const items = [];
       for (let rawSeg of String(phrase).split("；")) {
@@ -2495,7 +2545,13 @@
     function escapeJsString(s) {
       return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     }
+    const linkifyCache = new Map();
     function linkifyWords(text) {
+      let v = linkifyCache.get(text);
+      if (v === undefined) { v = linkifyWordsRaw(text); linkifyCache.set(text, v); }
+      return v;
+    }
+    function linkifyWordsRaw(text) {
       const safe = escapeHtml(text);
       const parts = safe.split(/(\[[^\]]*\])/g);
       return parts.map(seg => {
@@ -2523,7 +2579,13 @@
     // v1.21：测验反馈里的考点解析专用——跟 linkifyWords 同一套查找逻辑（先按最长匹配找
     // 短语，再找单个单词；[...] 音标段跳过），但点了直接读发音、不弹单词卡片、不显示详细意思；
     // 短语读规范短语本身，单词读显示的那个词形；样式跟闪卡的拓展一致（虚线下划线）
+    const linkifySpeakCache = new Map();
     function linkifyWordsSpeakOnly(text) {
+      let v = linkifySpeakCache.get(text);
+      if (v === undefined) { v = linkifyWordsSpeakOnlyRaw(text); linkifySpeakCache.set(text, v); }
+      return v;
+    }
+    function linkifyWordsSpeakOnlyRaw(text) {
       const safe = escapeHtml(text);
       const parts = safe.split(/(\[[^\]]*\])/g);
       return parts.map(seg => {
@@ -2578,8 +2640,10 @@
       document.getElementById("word-popup-modal").classList.remove("hidden");
       // v1.25：卡片一弹出来就提前预加载卡片上那个词/短语的语音，点了卡片里的 🔊
       // 马上就有声；预加载的文本跟 speakPopupWord 读的是同一份（先按短语清洗）
-      const popupClean = normalizePhraseForSpeech(hit.word);
-      if (popupClean) preloadAudioChain(popupClean, "lo");
+      if (!voicePackFullCoverage()) {
+        const popupClean = normalizePhraseForSpeech(hit.word);
+        if (popupClean) preloadAudioChain(popupClean, "lo");
+      }
     }
     function openWordPopup(wordKey) {
       const hit = lookupPopupWord(wordKey);
@@ -2695,7 +2759,8 @@
     let pendingSpeakResolve = null; // v1.38：正在等发音结束的 speakText 的 resolve，暂停/停止时先把它放行
     let speakGeneration = 0; // v1.91：点读代次——每次 speakText 入口递增；旧一次 speakText 的熔断/报错/结束回调凭它认出自己已过期，不再续取下一路、不再降级本地发声
     let tripleSeqToken = 0; // v1.91：连读三遍序列号——每次 speakTriple 入口递增；旧三遍循环凭它认出自己已被新点按取代，不再重读旧词
-    let ttsSpeakingNow = false; // v1.91：当前这一遍是不是在走本地 TTS 降级——是的话 currentAudioObj 是上一路停掉的旧音频，回来续播时不能再碰它
+    let ttsSpeakingNow = false;
+    let speakingBtnEl = null, tripleBtnEl = null, batchActiveCardEl = null; // v2.10：高亮元素跟踪，摘类不再全文档 querySelectorAll（813 卡时每点一次扫数万节点） // v1.91：当前这一遍是不是在走本地 TTS 降级——是的话 currentAudioObj 是上一路停掉的旧音频，回来续播时不能再碰它
 
     // 测验状态
     let quizState = {
@@ -2973,6 +3038,25 @@
       };
     }
 
+    // v2.10：mastered/stubborn 成员判断走 Set 缓存——原来 813 张卡每张 includes 线性扫
+    // （掌握越多越慢，建卡/筛选/错题本排序全是 O(n*m)）。缓存以数组引用+长度为键：
+    // 现有增删都是 push/splice（长度变）或整数组替换（引用变），不会同长换元素。
+    let _masteredSetCache = null, _masteredSetKey = null;
+    function masteredSet() {
+      const a = appState.masteredIds;
+      if (!_masteredSetCache || _masteredSetKey[0] !== a || _masteredSetKey[1] !== a.length) {
+        _masteredSetCache = new Set(a); _masteredSetKey = [a, a.length];
+      }
+      return _masteredSetCache;
+    }
+    let _stubbornSetCache = null, _stubbornSetKey = null;
+    function stubbornSet() {
+      const a = appState.stubbornIds;
+      if (!_stubbornSetCache || _stubbornSetKey[0] !== a || _stubbornSetKey[1] !== a.length) {
+        _stubbornSetCache = new Set(a); _stubbornSetKey = [a, a.length];
+      }
+      return _stubbornSetCache;
+    }
     function loadState() {
       try {
         let raw = localStorage.getItem(STORAGE_KEY);
@@ -3085,26 +3169,49 @@
     }, { passive: true });
 
     // v1.37：顶栏收起时，主内容区也上移一个顶栏高度贴到页面最顶端（上面不留空）；点“展开菜单”时再把它顶下来。只在手动收起/跳转收起时这样做（headerCollapsed 为真时），上下滑动自动隐藏顶栏时不这样做（那时页面已经滚下去了，上面没有空隙可补）。
+    let mainFlipTimer = null;
     function applyHeaderCollapsedLayout() {
       const headerEl = document.getElementById("main-header");
       const mainEl = document.querySelector("main");
       if (!headerEl || !mainEl) return;
       // v1.80：收起后顶栏整体滑走（手机端也不留窄条），手动收起时 main
       // 上移一个顶栏高度贴顶，不留空；滚动自动隐藏时不这样做（见 v1.37）。
-      if (headerCollapsed) {
-        mainEl.style.marginTop = `-${headerEl.offsetHeight}px`;
-      } else {
-        mainEl.style.marginTop = "0px";
+      // v2.10 FLIP：margin 瞬间到位，视觉位移用 transform 从旧位置滑到新位置
+      // （合成层，不再每帧布局整页）。跳转收起带 header-no-anim 时不滑、瞬间到位。
+      const targetMargin = headerCollapsed ? -headerEl.offsetHeight : 0;
+      const curMargin = parseFloat(mainEl.style.marginTop) || 0;
+      const noAnim = mainEl.classList.contains("header-no-anim") || headerEl.classList.contains("header-no-anim");
+      if (mainFlipTimer) { clearTimeout(mainFlipTimer); mainFlipTimer = null; }
+      if (noAnim || curMargin === targetMargin) {
+        mainEl.style.marginTop = targetMargin + "px";
+        mainEl.style.transform = "";
+        return;
       }
+      // 当前视觉偏移（上一次 FLIP 没滑完就反向时，从当前 transform 位置接上）
+      let curShift = 0;
+      try {
+        const m = new DOMMatrixReadOnly(getComputedStyle(mainEl).transform);
+        curShift = m.m42 || 0;
+      } catch (e) {}
+      const fromShift = (curMargin + curShift) - targetMargin;
+      mainEl.style.transition = "none";
+      mainEl.style.marginTop = targetMargin + "px";
+      mainEl.style.transform = `translateY(${fromShift}px)`;
+      void mainEl.offsetWidth; // 落定起点再开过渡（一次强制布局，换整段动画零布局）
+      mainEl.style.transition = "";
+      mainEl.style.transform = "translateY(0px)";
+      mainFlipTimer = setTimeout(() => { mainEl.style.transform = ""; mainFlipTimer = null; }, 460);
     }
 
     // 检查版帧率牌：rAF 实测，约每 0.5 秒刷新；默认关，开关记独立 key，不进学习存档
-    let fpsOn = false, fpsRaf = 0, fpsFrames = 0, fpsLast = 0;
+    let fpsOn = false, fpsRaf = 0, fpsFrames = 0, fpsLast = 0, fpsBadgeEl = null, fpsShownText = "";
     function fpsBadge() {
+      if (fpsBadgeEl) return fpsBadgeEl;
       let b = document.getElementById("fps-badge");
       // v1.88：帧率牌挂进收起/展开胶囊里（位置见 CSS 锚定规则），永远
       // 跟着胶囊走——胶囊下沿 + 6px、右对齐；找不到胶囊时才回退到 body。
       if (!b) { b = document.createElement("div"); b.id = "fps-badge"; b.textContent = "-- FPS"; const fab = document.getElementById("expand-header-fab"); if (fab) fab.appendChild(b); else document.body.appendChild(b); }
+      fpsBadgeEl = b;
       return b;
     }
     function fpsTick(t) {
@@ -3113,7 +3220,8 @@
       if (!fpsLast) fpsLast = t;
       if (t - fpsLast >= 500) {
         const fps = Math.round(fpsFrames * 1000 / (t - fpsLast));
-        fpsBadge().textContent = fps + " FPS";
+        const txt = fps + " FPS";
+        if (txt !== fpsShownText) { fpsShownText = txt; fpsBadge().textContent = txt; } // v2.10：值没变不写 DOM
         fpsFrames = 0; fpsLast = t;
       }
       fpsRaf = requestAnimationFrame(fpsTick);
@@ -3212,9 +3320,12 @@
       const hidden = headerEl ? headerEl.classList.contains("header-hidden") : headerCollapsed;
       setHeaderCollapsed(!hidden);
     }
+    let fabLabelHidden = null; // v2.10：滚动监听每帧调本函数，原来每帧 querySelectorAll×2 + 写 textContent×2，滚动全程每帧弄脏 DOM；状态没变直接返回，稳态滚动零 DOM 写。
     function updateFabLabel() {
       const headerEl = document.getElementById("main-header");
       const hidden = headerEl ? headerEl.classList.contains("header-hidden") : headerCollapsed;
+      if (hidden === fabLabelHidden) return;
+      fabLabelHidden = hidden;
       // v1.83：收起/展开是同一个胶囊（#expand-header-fab 常驻右上角），文案只换
       // 这一处；v1.88：FPS 牌已挂进胶囊里锚定在胶囊身上，不再靠 body.fps-on
       // 的 top 规则避让（那条规则已删，见 CSS）。
@@ -3223,9 +3334,12 @@
     }
     updateFabLabel();
     // 顶栏收起时窗口大小变了（顶栏换行高度变了），重新贴顶
+    let resizeTicking = false;
     window.addEventListener("resize", () => {
-      if (headerCollapsed) applyHeaderCollapsedLayout();
-    });
+      if (!headerCollapsed || resizeTicking) return;
+      resizeTicking = true;
+      requestAnimationFrame(() => { resizeTicking = false; if (headerCollapsed) applyHeaderCollapsedLayout(); });
+    }, { passive: true });
 
     // =========================================================================
     // 7. 全局提示框（替代 alert）
@@ -3245,7 +3359,14 @@
     // =========================================================================
     // 8. 短语深度清洗引擎 + 在线发音（有道真人 / 百度翻译语音，无 CORS 拦截 + 2.5秒熔断降级）
     // =========================================================================
+    const normalizeSpeechCache = new Map();
     function normalizePhraseForSpeech(rawPhrase) {
+      if (!rawPhrase) return "";
+      let v = normalizeSpeechCache.get(rawPhrase);
+      if (v === undefined) { v = normalizePhraseForSpeechRaw(rawPhrase); normalizeSpeechCache.set(rawPhrase, v); }
+      return v;
+    }
+    function normalizePhraseForSpeechRaw(rawPhrase) {
       if (!rawPhrase) return "";
       let text = rawPhrase;
       // 0. 兜底：去掉 [...] 音标段与一切 IPA 字符，并把卷曲引号统一为直引号——音标绝不能被当成英文朗读
@@ -3710,6 +3831,7 @@
         }
       } else if (ev.type === "done" && ev.deleted) {
         voicePackBridgeFull = false; // v2.09：包删了，预热门控解除
+        reobserveVoicePreloadCards(); // v2.10：预加载观察恢复
         // v2.06 修串话：壳删除完成也发 type=done（带 deleted:true），
         // 旧版不分青红皂白弹“已就绪”下载完成提示；删除就提示已删除。
         setVoicePackProgress("资源包已删除，点读回到在线发音。");
@@ -3811,6 +3933,7 @@
         });
         voicePackKeys = new Set();
         voicePackMeta = null;
+        reobserveVoicePreloadCards(); // v2.10：预加载观察恢复
         setVoicePackProgress("资源包已删除，点读回到在线发音。");
         renderVoicePackStatus();
         showToast("语音资源包已删除", "✅", 3000);
@@ -3846,11 +3969,15 @@
           window.speechSynthesis.cancel();
         } catch (e) {}
       }
-      document.querySelectorAll(".speaking-now").forEach(el => el.classList.remove("speaking-now"));
-      document.querySelectorAll(".speaking-triple").forEach(el => el.classList.remove("speaking-triple")); // v1.54：被打断时读三遍的强化状态也一起摘掉
+      if (speakingBtnEl) { speakingBtnEl.classList.remove("speaking-now"); speakingBtnEl = null; }
+      if (tripleBtnEl) { tripleBtnEl.classList.remove("speaking-triple"); tripleBtnEl = null; } // v1.54：被打断时读三遍的强化状态也一起摘掉
     }
 
+    let engineBadgeKey = "";
     function updateEngineBadge(text, isFallback = false) {
+      const key = text + "|" + (isFallback ? "1" : "0");
+      if (key === engineBadgeKey) return; // v2.10：同文案不重复写 DOM（测验每题自动读都调）
+      engineBadgeKey = key;
       const pill = document.getElementById("engine-status-pill");
       if (!pill) return;
       pill.textContent = text;
@@ -3885,14 +4012,14 @@
         // directKeys：在现取的路（抢跑/链子推进时同一路重复进 tryRung，不再重复取同一份音频）
         const race = { winner: null, started: false, fellBack: false, timer: null, directKeys: new Set() };
         const clearRaceTimer = () => { if (race.timer) { clearTimeout(race.timer); race.timer = null; } };
-        if (btnEl) btnEl.classList.add("speaking-now");
+        if (btnEl) { speakingBtnEl = btnEl; btnEl.classList.add("speaking-now"); }
 
         const finish = () => {
           clearRaceTimer(); // v1.92：这一遍结束了，抢跑定时器不用再等
           if (myGen !== speakGeneration) return; // v1.91：已被新点按取代的旧遍，结束回调不再碰新遍的 resolve/状态
           ttsSpeakingNow = false;
           pendingSpeakResolve = null;
-          if (btnEl) btnEl.classList.remove("speaking-now");
+          if (btnEl) { btnEl.classList.remove("speaking-now"); if (speakingBtnEl === btnEl) speakingBtnEl = null; }
           resolve();
         };
 
@@ -4300,14 +4427,14 @@
         for (let i = 0; i < 3; i++) {
           if (token !== tripleSeqToken) return; // 已被新点按取代，不再读旧词
           const p = speakText(word, false, btnEl, "triple"); // v1.92：中间放慢整个取消——连读三遍三遍都用同一个正常语速，不再第二遍放慢；单独点“慢速跟读”按钮还能慢读（它直接调 speakText(..., true)，不受影响）
-          if (btnEl) btnEl.classList.add("speaking-triple");
+          if (btnEl) { tripleBtnEl = btnEl; btnEl.classList.add("speaking-triple"); }
           await p;
           if (token !== tripleSeqToken) return;
           if (i < 2) await sleep(320);
           if (token !== tripleSeqToken) return;
         }
       } finally {
-        if (btnEl) btnEl.classList.remove("speaking-triple");
+        if (btnEl) { btnEl.classList.remove("speaking-triple"); if (tripleBtnEl === btnEl) tripleBtnEl = null; }
       }
     }
 
@@ -4547,6 +4674,7 @@
 
     // v1.58：把某个词排队中的预加载挪到队首（鼠标悬停/按下卡片时用，点下去之前先取它）
     function prioritizeQueuedPreloadsFor(text) {
+      if (voicePackFullCoverage()) return; // v2.10：全覆盖时队列恒空，不做 filter 扫描
       const t = (text || "").trim();
       if (!t) return;
       const mine = preloadQueueHi.filter(j => j.text === t);
@@ -4593,6 +4721,7 @@
           }
         }
         restWarmupList = [];
+        try { if (restWarmupTimer) { clearTimeout(restWarmupTimer); restWarmupTimer = null; } } catch (e2) {} // 启动早期 restWarmupTimer 尚在 TDZ 时跳过
       } catch (e) {}
     }
 
@@ -4675,7 +4804,7 @@
 
     // v1.52：单词走高档（马上要自动读）、短语分段走低档（慢慢补，不抢单词的位置）
     function preloadCardAudio(item) {
-      if (!item) return;
+      if (!item || voicePackFullCoverage()) return; // v2.10：全覆盖只播本地，连短语解析都不做
       if (item.word) preloadAudioChain(item.word.trim(), "hi");
       if (item.phrase) {
         parsePhraseSegments(item.phrase).forEach(seg => {
@@ -4717,7 +4846,10 @@
     // 两列模式：只预加载当前看得见的卡（IntersectionObserver，滚动进来再取）
     let flashPreloadObserver = null;
     let flashPreloadList = [];
-    function observeFlashCardsForPreload(grid) {
+    function observeFlashCardsForPreload(grid, fromIdx) {
+      // v2.10：本地包全覆盖时不观察、不绑 boost——滚动时零预加载回调；
+      // 删包后由 reobserveVoicePreloadCards 重新观察当前网格，未装包口径不变。
+      if (!grid || voicePackFullCoverage()) return;
       if (!("IntersectionObserver" in window)) {
         // 不支持时退化为只预加载前 4 张
         Array.from(grid.children).slice(0, 8).forEach((el, i) => preloadCardAudio(flashPreloadList[i]));
@@ -4725,6 +4857,7 @@
       }
       if (!flashPreloadObserver) {
         flashPreloadObserver = new IntersectionObserver((entries) => {
+          if (voicePackFullCoverage()) { entries.forEach(en => flashPreloadObserver.unobserve(en.target)); return; }
           // v1.58：离屏幕近的卡先取，远的排后面，别让一屏外的卡堵住当前卡
           entries
             .filter(en => en.isIntersecting)
@@ -4739,26 +4872,41 @@
             });
         }, { rootMargin: "3600px" }); // v1.89：2400px→3600px，约提前三屏开始取，双列一屏卡多，滚到时更多卡已取好
       }
-      Array.from(grid.children).forEach((el, i) => {
+      // v2.10：只处理新追加的那段（fromIdx 起）——原来每追加一批就全量扫已建的
+      // 全部卡（写 dataset + 新建闭包重绑 handler），813 张时约 2.8 万次重复处理，
+      // 正好在切页/滚动的帧里抢主线程。boost 只绑一次（读 flashIdx 现值，复用不错位）。
+      const kids = grid.children;
+      for (let i = fromIdx || 0; i < kids.length; i++) {
+        const el = kids[i];
         el.dataset.flashIdx = i;
-        // v1.65 卡顿修：只观察新卡，已观察过的复用卡不再重复 observe；
-        // 原来每追加一批（12 张）就 disconnect 全量再观察全部，最多 813 张，
-        // 追加过程是 O(n^2) 的观察器抖动，滚动中途也在抢主线程。
         if (el.dataset.flashObserved !== "1") {
           el.dataset.flashObserved = "1";
           flashPreloadObserver.observe(el);
         }
-        // v1.58：鼠标悬停/按下卡片时把这张卡的单词提到预加载队首，点发音前先取它
-        const boost = () => {
-          const item = flashPreloadList[Number(el.dataset.flashIdx || 0)];
-          if (item && item.word) {
-            preloadAudioChain(item.word.trim(), "hi");
-            prioritizeQueuedPreloadsFor(item.word.trim());
-          }
-        };
-        el.onmouseenter = boost;
-        el.onpointerdown = boost;
-      });
+        if (el.dataset.boostBound !== "1") {
+          el.dataset.boostBound = "1";
+          const boost = () => {
+            if (voicePackFullCoverage()) return;
+            const item = flashPreloadList[Number(el.dataset.flashIdx || 0)];
+            if (item && item.word) {
+              preloadAudioChain(item.word.trim(), "hi");
+              prioritizeQueuedPreloadsFor(item.word.trim());
+            }
+          };
+          el.onmouseenter = boost;
+          el.onpointerdown = boost;
+        }
+      }
+    }
+    // v2.10：删包后当前网格的卡重新观察（全覆盖期间没观察/已 unobserve 的补回来）
+    function reobserveVoicePreloadCards() {
+      try {
+        const gridId = currentTab === "tab-stubborn" ? "stubborn-cards-grid" : "flash-cards-grid";
+        const grid = document.getElementById(gridId);
+        if (!grid) return;
+        Array.from(grid.children).forEach(el => { el.dataset.flashObserved = ""; });
+        observeFlashCardsForPreload(grid, 0);
+      } catch (e) {}
     }
 
     // =========================================================================
@@ -4791,15 +4939,20 @@
             // 双列：取视口附近（上下各放宽一屏多）的卡，回来先续上眼前这批
             const grid = document.getElementById("flash-cards-grid");
             const vh = window.innerHeight || 800;
-            if (grid) Array.from(grid.children).forEach(el => {
-              try {
-                const r = el.getBoundingClientRect();
-                if (r.bottom > -1200 && r.top < vh + 1200) {
-                  const item = flashPreloadList[Number(el.dataset.flashIdx || 0)];
-                  if (item) pushWord(item.word);
-                }
-              } catch (e) {}
-            });
+            if (grid) {
+              const kids = grid.children;
+              for (let ci = 0; ci < kids.length; ci++) {
+                const el = kids[ci];
+                try {
+                  const r = el.getBoundingClientRect();
+                  if (r.top >= vh + 1200) break; // 卡片自上而下排列，后面的只会更低
+                  if (r.bottom > -1200) {
+                    const item = flashPreloadList[Number(el.dataset.flashIdx || ci)];
+                    if (item) pushWord(item.word);
+                  }
+                } catch (e) {}
+              }
+            }
             if (!words.length) flashPreloadList.slice(0, 12).forEach(it => it && pushWord(it.word));
           }
         }
@@ -4808,6 +4961,7 @@
     }
     function saveVoicePreloadSnapshot() {
       voiceWasBackgrounded = true; // v1.91：藏过一次，focus 回来凭它续上
+      if (voicePackFullCoverage()) return; // v2.10：全覆盖不存预热快照（回来也不续预热）
       try {
         const quizWords = [];
         if (quizState.questions.length > 0) {
@@ -4828,6 +4982,7 @@
     }
     function resumeVoicePreloads() {
       voiceWasBackgrounded = false; // v1.91：回来续上一次，标记清掉，免得 focus 再续一遍
+      if (voicePackFullCoverage()) { try { resumeInterruptedPlayback(); } catch (e) {} return; } // v2.10：全覆盖回来只续播、不续预热
       try {
         for (const [k, ent] of Array.from(audioPreloadCache.entries())) {
           if (!ent || ent.status !== "pending" || !ent.text) continue;
@@ -4947,6 +5102,7 @@
     let todayWarmupDone = false;
     function warmupTodayVoice() {
       if (todayWarmupDone) return;
+      if (voicePackFullCoverage()) return; // v2.10：全覆盖不预热（不置 done，删包后还能补跑）
       todayWarmupDone = true;
       try {
         const prefType = appState.accent === "UK" ? 1 : 2;
@@ -4979,12 +5135,14 @@
     let restWarmupList = [];
     let restWarmupTimer = null;
     function startRestWarmup(words) {
+      if (voicePackFullCoverage()) return; // v2.10：全覆盖不起 500ms 多轮补预热定时器
       try {
         restWarmupList = (words || []).map(w => typeof w === "string" ? w.trim() : (w && w.word ? w.word.trim() : "")).filter(Boolean);
         if (!restWarmupList.length) return;
         if (restWarmupTimer) return; // 已在补，跑着的链会接着用新列表往下补
         const step = () => {
           restWarmupTimer = null;
+          if (voicePackFullCoverage()) { restWarmupList = []; return; }
           if (!restWarmupList.length) return;
           if (preloadQueueLo.length < 24) {
             const slice = restWarmupList.splice(0, 24);
@@ -4997,6 +5155,7 @@
       } catch (e) {}
     }
     function warmupVisibleFlashWords(list) {
+      if (voicePackFullCoverage()) return; // v2.10：全覆盖整组预热直接跳过
       try {
         const items = Array.isArray(list) && list.length ? list : getFilteredFlashWords();
         if (!items.length) return;
@@ -5098,7 +5257,7 @@
       // v1.39：点了切换快慢，就重新把当前卡片顶端钉回屏幕顶端
       if (batchController.active) {
         batchPinTop = true;
-        const cur = document.querySelector(".card-active-reading");
+        const cur = batchActiveCardEl;
         if (cur) {
           ensureBatchSpacerFor(cur); // v1.46：先把垫高块加到够长，短卡也能顶到顶端
           batchPinToken++; // v1.47：重新钉卡，旧卡的校验作废
@@ -5227,10 +5386,9 @@
       stopBatchSequence();
       batchController = { active: true, paused: false, abort: false, source };
 
-      // v1.49：分批建卡进行中时，连读开始前先把剩下的卡一次建完——连读循环按 id 找卡钉住，
-      // 没建好的卡钉不到；刷完再开始。单张模式没有分批，这里什么都不做。
-      if (source === "flash") flushFlashGridCards();
-      else if (source === "stubborn") flushStubbornGridCards();
+      // v2.10：不再同步刷完剩余分批卡（大列表一次建几百张是长任务）——分批在后台
+      // 按帧预算继续建，连读节奏远慢于建卡速度，读到哪张哪张早已建好；万一没建好
+      // 该词照常朗读、只是不高亮钉卡，下一词恢复。
 
       // v1.39：顺序连读时把当前卡片顶端钉在屏幕顶端（像测验那样）——先显示底部垫高块（页面不够长时卡片也顶得到顶端），再钉住
       batchPinTop = true;
@@ -5287,8 +5445,9 @@
           }
         }
 
-        document.querySelectorAll(".card-active-reading").forEach(el => el.classList.remove("card-active-reading"));
+        if (batchActiveCardEl) batchActiveCardEl.classList.remove("card-active-reading");
         const cardEl = document.getElementById(`word-card-${item.id}`);
+        batchActiveCardEl = cardEl || null;
         if (cardEl) {
           cardEl.classList.add("card-active-reading");
           // v1.39：钉住时卡片顶端贴屏幕顶端（block: "start"），松开后（用户手动滚过）只保证看得见（"nearest"）
@@ -5359,7 +5518,7 @@
       document.getElementById("batch-bottom-spacer").style.height = "100vh"; // v1.46：垫高恢复 100vh，下次连读重新算
       stopAllAudio();
       document.getElementById("batch-floating-bar").classList.add("hidden");
-      document.querySelectorAll(".card-active-reading").forEach(el => el.classList.remove("card-active-reading"));
+      if (batchActiveCardEl) { batchActiveCardEl.classList.remove("card-active-reading"); batchActiveCardEl = null; }
       updateBatchTriggerButtons();
       updateManualSingleSpacer(); // v1.50：连读结束，垫高块交还给手动单张模式（还在单张就留着，否则收回）
     }
@@ -5413,15 +5572,21 @@
       const btn = document.getElementById("btn-theme-toggle");
       if (btn) btn.textContent = mode === "auto" ? "🌗 跟随系统" : (mode === "light" ? "☀️ 浅色" : "🌙 深色");
     }
+    function applyThemeInstant() {
+      // v2.10：换色瞬间禁 transition，下一帧恢复（按钮 hover 过渡照常）
+      document.documentElement.classList.add("theme-switching");
+      applyTheme();
+      requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("theme-switching")));
+    }
     function toggleTheme() {
       const next = { auto: "light", light: "dark", dark: "auto" }[themeMode()];
       try { localStorage.setItem("zsb700_theme_mode", next); localStorage.removeItem("zsb700_theme"); } catch (e) {}
-      applyTheme();
+      applyThemeInstant();
     }
     // 跟随系统档：系统深色偏好变了立刻跟着变；手动档不受系统影响
     if (window.matchMedia) {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-        if (themeMode() === "auto") applyTheme();
+        if (themeMode() === "auto") applyThemeInstant();
       });
     }
 
@@ -5455,9 +5620,10 @@
       const targetPanel = document.getElementById(tabId);
       if (targetPanel) {
         targetPanel.classList.remove("hidden");
-        targetPanel.classList.remove("panel-animate");
-        void targetPanel.offsetWidth;
-        targetPanel.classList.add("panel-animate");
+        // v2.10：WAAPI 淡入代替摘类+强制回流（void offsetWidth）+加类，同样的 0.24s 淡入零布局
+        if (targetPanel.animate) {
+          try { targetPanel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }); } catch (e) {}
+        }
       }
       window.scrollTo(0, tabScrollPos[tabId] || 0);
       // v1.93：切页签恢复记住的位置是程序跳动，不是用户滑动——立刻同步滚动
@@ -5498,6 +5664,7 @@
       updateManualSingleSpacer(); // v1.50：切页签时垫高块跟着走——进闪卡单张就留着，离开就收回；连读进行中不动
     }
 
+    function setTextIfChanged(el, v) { if (el && el.textContent !== String(v)) el.textContent = v; }
     function updateTopDashboard() {
       const totalWords = VOCAB_DATA.length;
       const masteredCount = appState.masteredIds.length;
@@ -5510,15 +5677,15 @@
         }
       }
 
-      document.getElementById("stat-days").textContent = completedDays;
-      document.getElementById("stat-mastered").textContent = masteredCount;
-      document.getElementById("stat-total").textContent = totalWords;
-      document.getElementById("stat-stubborn").textContent = stubbornCount;
-      document.getElementById("nav-stubborn-count").textContent = stubbornCount;
+      setTextIfChanged(document.getElementById("stat-days"), completedDays);
+      setTextIfChanged(document.getElementById("stat-mastered"), masteredCount);
+      setTextIfChanged(document.getElementById("stat-total"), totalWords);
+      setTextIfChanged(document.getElementById("stat-stubborn"), stubbornCount);
+      setTextIfChanged(document.getElementById("nav-stubborn-count"), stubbornCount);
 
       const pct = totalWords > 0 ? Math.round((masteredCount / totalWords) * 100) : 0;
-      document.getElementById("stat-progress-bar").style.width = `${pct}%`;
-      document.getElementById("stat-progress-pct").textContent = `${pct}%`;
+      document.getElementById("stat-progress-bar").style.transform = `scaleX(${pct / 100})`; // v2.10：transform 代替 width，不触发布局
+      setTextIfChanged(document.getElementById("stat-progress-pct"), `${pct}%`);
     }
 
     // =========================================================================
@@ -5602,7 +5769,7 @@
         if (planFilter === "todo" && isAllDone) return;
 
         const dayWords = VOCAB_DATA.filter(w => w.day === item.day);
-        const dayMastered = dayWords.filter(w => appState.masteredIds.includes(w.id)).length;
+        const dayMastered = dayWords.filter(w => masteredSet().has(w.id)).length;
         const dayWrongCount = dayWords.filter(w => appState.stubbornIds.includes(w.id)).length;
 
         const card = document.createElement("div");
@@ -5855,18 +6022,23 @@
 
     // 测验题库下拉里的“每日错题”列表（v1.16）：只列错题本（主栏 stubbornIds，不含已攻克栏）里有词的天，
     // 选项上标出词数；没有错题的天不显示，等有了错题再出现。错题本一变就刷新，某天清零就从列表里消失。
+    let dailyWrongSig = { quiz: null, flash: null };
+    function dailyWrongCounts() {
+      const sb = stubbornSet();
+      const counts = {};
+      VOCAB_DATA.forEach(w => { if (sb.has(w.id)) counts[w.day] = (counts[w.day] || 0) + 1; });
+      return counts;
+    }
     function populateDailyWrongQuizOptions() {
       const select = document.getElementById("quiz-scope-select");
       const group = document.getElementById("quiz-wrong-day-optgroup");
       if (!select || !group) return;
+      const counts = dailyWrongCounts();
+      const sig = PLAN_DAYS.map(p => counts[p.day] || 0).join(",");
+      if (sig === dailyWrongSig.quiz && group.children.length) return; // v2.10：错题分布没变不重建下拉+多选面板
+      dailyWrongSig.quiz = sig;
       const prevValue = select.value;
       group.innerHTML = "";
-      const counts = {};
-      VOCAB_DATA.forEach(w => {
-        if (appState.stubbornIds.includes(w.id)) {
-          counts[w.day] = (counts[w.day] || 0) + 1;
-        }
-      });
       PLAN_DAYS.forEach(p => {
         const c = counts[p.day] || 0;
         if (c === 0) return;
@@ -5891,14 +6063,12 @@
       const select = document.getElementById("flash-day-select");
       const group = document.getElementById("flash-wrong-day-optgroup");
       if (!select || !group) return;
+      const counts = dailyWrongCounts();
+      const sig = PLAN_DAYS.map(p => counts[p.day] || 0).join(",");
+      if (sig === dailyWrongSig.flash && group.children.length) return;
+      dailyWrongSig.flash = sig;
       const prevValue = select.value;
       group.innerHTML = "";
-      const counts = {};
-      VOCAB_DATA.forEach(w => {
-        if (appState.stubbornIds.includes(w.id)) {
-          counts[w.day] = (counts[w.day] || 0) + 1;
-        }
-      });
       PLAN_DAYS.forEach(p => {
         const c = counts[p.day] || 0;
         if (c === 0) return;
@@ -5925,16 +6095,23 @@
     // v1.20：日卡上“测验本日错题”竖按钮下方的错题数——错题本一变就刷新，
     // 跟每日错题分组的刷新点对齐（初始化、加/移出错题本、导入后）。
     function updatePlanWrongCounts() {
+      const counts = dailyWrongCounts(); // v2.10：一趟算完（原来 26 天各扫全库+includes）
       PLAN_DAYS.forEach(p => {
         const el = document.getElementById(`plan-wrong-count-${p.day}`);
         if (!el) return;
-        const c = VOCAB_DATA.filter(w => w.day === p.day && appState.stubbornIds.includes(w.id)).length;
-        el.textContent = c > 0 ? `${c}词` : "暂无";
+        const c = counts[p.day] || 0;
+        setTextIfChanged(el, c > 0 ? `${c}词` : "暂无");
         el.classList.toggle("text-rose-600", c > 0);
         el.classList.toggle("text-slate-400", c === 0);
       });
     }
 
+    let flashSearchTimer = null;
+    function onFlashSearchInput() {
+      // v2.10：搜索防抖 90ms——原来每敲一字全量筛选+重建网格
+      if (flashSearchTimer) clearTimeout(flashSearchTimer);
+      flashSearchTimer = setTimeout(() => { flashSearchTimer = null; renderFlashCards(); }, 90);
+    }
     function onFlashFilterChange() {
       const val = document.getElementById("flash-day-select").value;
       const toQuizBtn = document.getElementById("btn-flash-to-quiz");
@@ -5967,11 +6144,11 @@
 
     // v1.46：单值筛选逻辑抽出来——多选时几个词库并起来（满足任一个就行），单选时走原来的一个值
     function flashValueMatches(item, filterVal) {
-      if (filterVal === "UNMASTERED" && appState.masteredIds.includes(item.id)) return false;
-      if (filterVal === "MASTERED" && !appState.masteredIds.includes(item.id)) return false;
+      if (filterVal === "UNMASTERED" && masteredSet().has(item.id)) return false;
+      if (filterVal === "MASTERED" && !masteredSet().has(item.id)) return false;
       if (filterVal.startsWith("DAYWRONG_")) {
         const targetDay = Number(filterVal.replace("DAYWRONG_", ""));
-        if (item.day !== targetDay || !appState.stubbornIds.includes(item.id)) return false;
+        if (item.day !== targetDay || !stubbornSet().has(item.id)) return false;
       }
       if (filterVal.startsWith("DAY_")) {
         const targetDay = Number(filterVal.replace("DAY_", ""));
@@ -5988,8 +6165,9 @@
       return VOCAB_DATA.filter(item => {
         if (!values.some(v => flashValueMatches(item, v))) return false;
         if (kw) {
-          const hay = `${item.id} ${item.num} ${item.word} ${item.meaning} ${item.phrase} ${item.derivatives}`.toLowerCase();
-          if (!hay.includes(kw)) return false;
+          // v2.10：搜索串缓存（原来每敲一字给 813 词拼串+转小写）
+          if (!item._hay) item._hay = `${item.id} ${item.num} ${item.word} ${item.meaning} ${item.phrase} ${item.derivatives}`.toLowerCase();
+          if (!item._hay.includes(kw)) return false;
         }
         return true;
       });
@@ -6068,7 +6246,7 @@
     }
 
     function buildWordCardElement(item, options = {}) {
-      const isMastered = appState.masteredIds.includes(item.id);
+      const isMastered = masteredSet().has(item.id);
       const wrongCount = appState.wrongCounts[item.id] || 0;
       const phraseItems = parsePhraseSegments(item.phrase);
       const phraseInnerHtml = renderPhraseBoxItems(item, blindMode && !options.disableBlind);
@@ -6307,15 +6485,18 @@
     // 签名没变就直接复用，变了只重建那一张。单张模式只建一张，不进缓存。
     // 第一次建（缓存没命中）也分批：先同步建好第一屏 12 张，剩下的每帧追加 12 张，
     // 点下去第一屏立刻出现。连读开始前先把剩下的刷完（连读循环按 id 找卡钉住）。
-    const GRID_FIRST_BATCH = 12;
-    const GRID_CHUNK = 12;
+    // v2.10：首批只建第一屏（手机单列 4 张/电脑双列 8 张），后续每帧按 4ms
+    // 时间预算追加（120Hz 单帧预算 8.3ms，留一半给布局/绘制）；原来固定 12 张/帧，
+    // 手机上建卡+插入常超一帧，切页后约 68 帧持续掉帧。
+    const GRID_CHUNK_BUDGET_MS = 4;
+    const GRID_CHUNK_MAX = 16;
     const flashGridCardCache = new Map(); // id -> { el, sig }
     const stubbornGridCardCache = new Map();
     const flashGridState = { token: 0, pending: null }; // pending: { list, idx, token } | null
     const stubbornGridState = { token: 0, pending: null };
 
     function gridCardSig(item, useBlind, isStubbornView) {
-      return (appState.masteredIds.includes(item.id) ? "M" : "-")
+      return (masteredSet().has(item.id) ? "M" : "-")
         + "|" + (appState.wrongCounts[item.id] || 0)
         + "|" + (useBlind ? "B" : "-")
         + "|" + (useBlind && revealedBlindCardIds.has(item.id) ? "R" : "-")
@@ -6327,11 +6508,9 @@
       const hit = cache.get(item.id);
       if (hit && hit.sig === sig) {
         // 复用：去掉连读/发音时动态加的高亮类，避免旧状态带到新位置
-        hit.el.classList.remove("card-active-reading");
-        const speaking = hit.el.querySelectorAll(".speaking-now");
-        for (let i = 0; i < speaking.length; i++) speaking[i].classList.remove("speaking-now");
-        const speakingTriple = hit.el.querySelectorAll(".speaking-triple"); // v1.54：复用卡片时读三遍的强化状态也清掉
-        for (let i = 0; i < speakingTriple.length; i++) speakingTriple[i].classList.remove("speaking-triple");
+        if (hit.el.classList.contains("card-active-reading")) hit.el.classList.remove("card-active-reading");
+        const speaking = hit.el.querySelectorAll(".speaking-now, .speaking-triple");
+        for (let i = 0; i < speaking.length; i++) speaking[i].classList.remove("speaking-now", "speaking-triple");
         return hit.el;
       }
       const el = buildWordCardElement(item, opts);
@@ -6342,7 +6521,7 @@
     function startGridChunks(state, grid, list, buildOne) {
       const token = state.token;
       const frag = document.createDocumentFragment();
-      const firstEnd = Math.min(GRID_FIRST_BATCH, list.length);
+      const firstEnd = Math.min(window.innerWidth >= 1024 ? 8 : 4, list.length);
       for (let i = 0; i < firstEnd; i++) frag.appendChild(buildOne(list[i]));
       grid.appendChild(frag);
       if (firstEnd >= list.length) { state.pending = null; return; }
@@ -6353,26 +6532,46 @@
     function appendGridChunk(state, grid, buildOne) {
       const p = state.pending;
       if (!p || p.token !== state.token) return; // 已被新一次渲染作废
+      const fromIdx = p.idx;
       const frag = document.createDocumentFragment();
-      const end = Math.min(p.idx + GRID_CHUNK, p.list.length);
-      for (; p.idx < end; p.idx++) frag.appendChild(buildOne(p.list[p.idx]));
+      const t0 = performance.now();
+      let built = 0;
+      while (p.idx < p.list.length && built < GRID_CHUNK_MAX) {
+        frag.appendChild(buildOne(p.list[p.idx]));
+        p.idx++; built++;
+        if (built >= 2 && performance.now() - t0 >= GRID_CHUNK_BUDGET_MS) break;
+      }
       grid.appendChild(frag);
-      observeFlashCardsForPreload(grid);
+      observeFlashCardsForPreload(grid, fromIdx);
       if (p.idx < p.list.length) {
         requestAnimationFrame(() => appendGridChunk(state, grid, buildOne));
       } else {
         state.pending = null;
       }
     }
+    // v2.10：网格已是这份列表且每张卡状态签名未变时跳过重建——原来每次切回
+    // 闪卡/错题本都 innerHTML="" 销毁全部卡再分批重插（813 张约 68 帧），
+    // 是切页掉帧主因之一。逐张核 id+签名，任何变化都走原重建路径。
+    function gridAlreadyRendered(state, grid, list, cache, useBlind, isStubbornView) {
+      if (state.pending || !grid || grid.children.length !== list.length) return false;
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (grid.children[i].id !== "word-card-" + item.id) return false;
+        const hit = cache.get(item.id);
+        if (!hit || hit.el !== grid.children[i] || hit.sig !== gridCardSig(item, useBlind, isStubbornView)) return false;
+      }
+      return true;
+    }
 
     function flushGridChunks(state, grid, buildOne) {
       const p = state.pending;
       if (!p) return;
       state.pending = null;
+      const fromIdx = p.idx;
       const frag = document.createDocumentFragment();
       for (; p.idx < p.list.length; p.idx++) frag.appendChild(buildOne(p.list[p.idx]));
       grid.appendChild(frag);
-      observeFlashCardsForPreload(grid);
+      observeFlashCardsForPreload(grid, fromIdx);
     }
 
     function flushFlashGridCards() {
@@ -6391,15 +6590,13 @@
 
     function renderFlashCards() {
       let list = getFilteredFlashWords();
-      document.getElementById("flash-count").textContent = list.length;
+      setTextIfChanged(document.getElementById("flash-count"), list.length);
 
       const grid = document.getElementById("flash-cards-grid");
-      // v1.49：新一次渲染进来，旧的分批追加就作废（搜一字、切一天、切视图都会走到这里）
-      flashGridState.token++;
-      flashGridState.pending = null;
-      grid.innerHTML = "";
-
       if (list.length === 0) {
+        flashGridState.token++;
+        flashGridState.pending = null;
+        grid.innerHTML = "";
         grid.innerHTML = `
           <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200 space-y-3">
             <div class="text-4xl">🔍</div>
@@ -6429,6 +6626,9 @@
       flashPreloadList = list; // v1.89：单张也记下当前词表，切后台回来按快照续预热时找得到当前及后几张
 
       if (flashViewMode === "single") {
+        flashGridState.token++;
+        flashGridState.pending = null;
+        grid.innerHTML = "";
         grid.className = "grid grid-cols-1 gap-5 max-w-2xl mx-auto";
         const frag = document.createDocumentFragment();
         // 上一个/下一个移到卡片内部顶部的单词附近（buildWordCardElement 里按 singleNav 渲染），卡片下方不再另设导航条
@@ -6471,19 +6671,30 @@
         // 每次渲染当前卡后把垫高块设成刚好够用的高度（卡顶 + 一屏 - 页面高，不需要就是 0），不要 100vh 的底；
         // 太短的卡垫得多一点、稍短的垫得少一点、长卡不垫；鼠标滚轮滑到最下面时卡顶就刚好齐平。
         if (!batchController.active && currentTab === "tab-flash") {
-          updateManualSingleSpacer();
-          setManualSingleSpacerFor(singleCardEl);
+          // v2.10：垫高计算（布局读）延到下一帧，翻卡先出画面不被强制布局堵住
+          requestAnimationFrame(() => {
+            if (!batchController.active && currentTab === "tab-flash" && flashViewMode === "single") {
+              updateManualSingleSpacer();
+              setManualSingleSpacerFor(singleCardEl);
+            }
+          });
         }
         return;
       }
 
-      grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
-      // v1.49：双列不再一次建完全部卡——先同步建好第一屏（缓存命中的直接复用），剩下的分批追加；
-      // 点切换时第一屏立刻出现，剩下的在后台一帧一批补上，不再阻塞主线程。
-      // v1.13：两列模式只预加载当前看得见的卡（滚动进来再取）
+      if (grid.className !== "grid grid-cols-1 lg:grid-cols-2 gap-5") grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
       flashPreloadList = list;
+      if (gridAlreadyRendered(flashGridState, grid, list, flashGridCardCache, blindMode, false)) {
+        observeFlashCardsForPreload(grid, 0); // 删包后恢复观察；已观察的快速跳过
+        return;
+      }
+      flashGridState.token++;
+      flashGridState.pending = null;
+      grid.innerHTML = "";
+      // v1.49：双列不再一次建完全部卡——先同步建好第一屏（缓存命中的直接复用），剩下的分批追加；
+      // v2.10：分批按时间预算，相同列表直接跳过（见 gridAlreadyRendered）。
       startGridChunks(flashGridState, grid, list, (item) => getGridCard(flashGridCardCache, item, { disableBlind: false, isStubbornView: false }, blindMode, false));
-      observeFlashCardsForPreload(grid);
+      observeFlashCardsForPreload(grid, 0);
     }
 
     // =========================================================================
@@ -6708,13 +6919,15 @@
     // v1.46：单题库出题池抽出来——多选时几个题库并起来（满足任一个就行）要复用同一份逻辑
     function quizScopePool(scope) {
       if (scope === "STUBBORN") {
-        return VOCAB_DATA.filter(w => appState.stubbornIds.includes(w.id));
+        const sbSet3 = stubbornSet();
+        return VOCAB_DATA.filter(w => sbSet3.has(w.id));
       } else if (scope === "HIGH_RISK") {
         return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
       } else if (scope.startsWith("DAYWRONG_")) {
         // v1.16：每日错题——只测那天错题本里的词，有几个测几个，不足 10 题不补别的词
         const d = Number(scope.replace("DAYWRONG_", ""));
-        return VOCAB_DATA.filter(w => w.day === d && appState.stubbornIds.includes(w.id));
+        const sbSet4 = stubbornSet();
+        return VOCAB_DATA.filter(w => w.day === d && sbSet4.has(w.id));
       } else if (scope.startsWith("DAY_")) {
         const d = Number(scope.replace("DAY_", ""));
         return VOCAB_DATA.filter(w => w.day === d);
@@ -6807,6 +7020,7 @@
     // nextQuizQuestion/quizNextBoost 每题补窗口，点读出声不受影响。
     const QUIZ_PRELOAD_AHEAD = 16;
     function preloadQuizWindow(fromIdx) {
+      if (voicePackFullCoverage()) return; // v2.10：全覆盖测验零在线预载
       const end = Math.min(quizState.questions.length, fromIdx + QUIZ_PRELOAD_AHEAD);
       for (let i = fromIdx; i < end; i++) {
         const q = quizState.questions[i];
@@ -6818,6 +7032,7 @@
       }
     }
     function warmupQuizAudio() {
+      if (voicePackFullCoverage()) return;
       try {
         if (quizState.questions.length > 0) {
           preloadQuizWindow(quizState.index);
@@ -6981,7 +7196,7 @@
       // 每轮第一题开始前先模糊，等点了开始才显示题目并计时
       const isPreStart = quizState.index === 0 && !quizState.started;
       const target = q.target;
-      const isStubborn = appState.stubbornIds.includes(target.id);
+      const isStubborn = stubbornSet().has(target.id);
       const wrongCnt = appState.wrongCounts[target.id] || 0;
 
       const stage = document.getElementById("quiz-stage");
@@ -7086,7 +7301,7 @@
         }
       });
 
-      const isCurrentlyStubborn = appState.stubbornIds.includes(target.id);
+      const isCurrentlyStubborn = stubbornSet().has(target.id);
 
       if (isCorrect) {
         quizState.score++;
@@ -7262,7 +7477,8 @@
     }
 
     function getSortedStubbornWords() {
-      const list = VOCAB_DATA.filter(w => appState.stubbornIds.includes(w.id));
+      const sbSet = stubbornSet();
+      const list = VOCAB_DATA.filter(w => sbSet.has(w.id));
       if (stubbornSort === "wrong") {
         list.sort((a, b) => (appState.wrongCounts[b.id] || 1) - (appState.wrongCounts[a.id] || 1));
       } else {
@@ -7275,7 +7491,8 @@
     // 归属按 stubbornIds 划分：主栏 = stubbornIds 里的词；已掌握栏 = 在 masteredIds 里、wrongCounts > 0、且不在 stubbornIds 里的词。
     // 闪卡的 toggleMastered 只改 masteredIds、不动 stubbornIds，所以一个词可能同时在两个数组里——按规则它算主栏，不算已掌握栏。
     function getSortedMasteredWrongWords() {
-      const list = VOCAB_DATA.filter(w => appState.masteredIds.includes(w.id) && (appState.wrongCounts[w.id] || 0) > 0 && !appState.stubbornIds.includes(w.id));
+      const mSet = masteredSet(), sbSet2 = stubbornSet();
+      const list = VOCAB_DATA.filter(w => mSet.has(w.id) && (appState.wrongCounts[w.id] || 0) > 0 && !sbSet2.has(w.id));
       if (stubbornSort === "wrong") {
         list.sort((a, b) => (appState.wrongCounts[b.id] || 1) - (appState.wrongCounts[a.id] || 1));
       } else {
@@ -7409,8 +7626,8 @@
       const list = applyStubbornShuffle(stubbornSubTab === "mastered" ? masteredList : mainList);
 
       // 子栏按钮上的词数
-      document.getElementById("sb-subtab-main-count").textContent = mainList.length;
-      document.getElementById("sb-subtab-mastered-count").textContent = masteredList.length;
+      setTextIfChanged(document.getElementById("sb-subtab-main-count"), mainList.length);
+      setTextIfChanged(document.getElementById("sb-subtab-mastered-count"), masteredList.length);
 
       // 顶部三块统计数字按栏区分：显示当前子栏自己的词数和累计错次
       let totalWrongs = 0;
@@ -7421,17 +7638,15 @@
         if (c >= 3) highRisk++;
       });
 
-      document.getElementById("sb-total-words").textContent = list.length;
-      document.getElementById("sb-total-wrongs").textContent = totalWrongs;
-      document.getElementById("sb-high-risk").textContent = highRisk;
+      setTextIfChanged(document.getElementById("sb-total-words"), list.length);
+      setTextIfChanged(document.getElementById("sb-total-wrongs"), totalWrongs);
+      setTextIfChanged(document.getElementById("sb-high-risk"), highRisk);
 
       const grid = document.getElementById("stubborn-cards-grid");
-      // v1.49：新一次渲染进来，旧的分批追加就作废（跟闪卡同一套）
-      stubbornGridState.token++;
-      stubbornGridState.pending = null;
-      grid.innerHTML = "";
-
       if (list.length === 0) {
+        stubbornGridState.token++;
+        stubbornGridState.pending = null;
+        grid.innerHTML = "";
         grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
         if (stubbornSubTab === "mastered") {
           grid.innerHTML = `
@@ -7462,6 +7677,9 @@
       const cardOpts = stubbornSubTab === "mastered" ? { disableBlind: true } : { disableBlind: true, isStubbornView: true };
 
       if (stubbornViewMode === "single") {
+        stubbornGridState.token++;
+        stubbornGridState.pending = null;
+        grid.innerHTML = "";
         grid.className = "grid grid-cols-1 gap-5 max-w-2xl mx-auto";
         const frag = document.createDocumentFragment();
         frag.appendChild(buildWordCardElement(list[stubbornSingleIndex], { ...cardOpts, singleNav: { index: stubbornSingleIndex, total: list.length, prevFn: "stubbornSinglePrev", nextFn: "stubbornSingleNext" } }));
@@ -7476,14 +7694,18 @@
         return;
       }
 
-      grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
-      // v1.49：跟闪卡双列同一套——先同步建好第一屏（缓存命中直接复用），剩下的分批追加
-      // v1.25：两列模式只预加载当前看得见的卡（滚动进来再取；跟闪卡两列模式同一套
-      // 做法，共用同一个 observer 和预加载列表，每次渲染都会重新绑定，只观察当前
-      // 显示的那个页签的卡）
+      if (grid.className !== "grid grid-cols-1 lg:grid-cols-2 gap-5") grid.className = "grid grid-cols-1 lg:grid-cols-2 gap-5";
       flashPreloadList = list;
+      if (gridAlreadyRendered(stubbornGridState, grid, list, stubbornGridCardCache, false, !!cardOpts.isStubbornView)) {
+        observeFlashCardsForPreload(grid, 0);
+        return;
+      }
+      stubbornGridState.token++;
+      stubbornGridState.pending = null;
+      grid.innerHTML = "";
+      // v1.49：跟闪卡双列同一套——先同步建好第一屏，剩下的按时间预算分批追加（v2.10）
       startGridChunks(stubbornGridState, grid, list, (item) => getGridCard(stubbornGridCardCache, item, cardOpts, false, !!cardOpts.isStubbornView));
-      observeFlashCardsForPreload(grid);
+      observeFlashCardsForPreload(grid, 0);
     }
 
     // =========================================================================
@@ -7723,7 +7945,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.09";
+    const WEB_VERSION = "2.10";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -7860,10 +8082,10 @@
       updateBatchReadModeUI();
       updateBatchReadSpeedUI();
       updateTopDashboard();
-      renderPlanGrid();
       updateFlashViewToggleUI(); // v1.74：启动时胶囊跟记住的视图一致（存的是单张就亮单张，没记录默认双列）
-      renderFlashCards();
-      renderStubbornCards();
+      // v2.10：计划/闪卡/错题本改为进页签时才渲染（switchTab 本来就会渲染）——
+      // 原来启动就后台建 813 张闪卡 + 错题本卡并跑两条分批链，用户马上进测验时
+      // 还在后台抢主线程，小词库测验也掉帧。
       resumeVoicePreloads(); // v1.89：启动时也续一次——页面若是切后台后被系统回收重载的，按快照把当时的词再预热一遍，不从头来
       scheduleTodayWarmup(); // v1.90：启动空闲时整批预热当天要用的词（当天闪卡表前 30 + 错题前 20），不等进页才开始取
 
