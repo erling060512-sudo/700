@@ -3505,6 +3505,43 @@
       document.getElementById("voice-pack-modal").classList.add("hidden");
     }
 
+    // v2.07：返回键/Esc 关最上层浮层。手机 App 壳按返回键时调
+    // __zsb700CloseTopOverlay()，关掉一层返回 true（壳就不退出 App），
+    // 没浮层开着返回 false（壳才走退出）。电脑端 Esc 同一逻辑。
+    // 顺序按 z 层级：删除确认窗(80) > 单词弹卡(75) > 资源包/备份/
+    // 更新日志/关于/检查更新(70) > 词库下拉面板 > 顺序连读（停播）。
+    // 资源包下载/导入进行中关弹窗不中断任务：壳下载在后台继续落盘、
+    // 浏览器导入异步继续写，完成后照常 toast。
+    function closeTopOverlay() {
+      const visible = (id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      };
+      if (visible("voice-pack-delete-confirm")) { cancelVoicePackDelete(); return true; }
+      if (visible("word-popup-modal")) { closeWordPopup(); return true; }
+      if (visible("voice-pack-modal")) {
+        if (voicePackBusy) showToast("资源包导入进行中，后台继续", "⏳", 3000);
+        closeVoicePackModal();
+        return true;
+      }
+      if (visible("backup-modal")) { closeBackupModal(); return true; }
+      if (visible("changelog-modal")) { closeChangelogModal(); return true; }
+      if (visible("about-modal")) { closeAboutModal(); return true; }
+      if (visible("update-modal")) { closeUpdateModal(); return true; }
+      try {
+        if (bankDropdownOpen) { closeBankDropdown(bankDropdownOpen); return true; }
+      } catch (e) { /* 脚本还没跑到下拉声明处，忽略 */ }
+      if (typeof batchController !== "undefined" && batchController.active) {
+        stopBatchSequence();
+        return true;
+      }
+      return false;
+    }
+    window.__zsb700CloseTopOverlay = closeTopOverlay;
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeTopOverlay();
+    });
+
     // v2.04：资源包检查更新。已装版本：壳内读桥 status.packVersion，
     // 浏览器读导入时存的 meta.packVersion；最新版本 fetch version.json
     // 的 voicePack.version 比对（不用 api.github.com）。
@@ -7576,7 +7613,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.06";
+    const WEB_VERSION = "2.07";
     let changelogLoaded = false;
 
     function isInAppShell() {
