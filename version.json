@@ -4,7 +4,7 @@
   "apkVersionCode": 20,
   "apkVersionName": "1.87",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.99：主题三档按钮定宽，切换不再引起顶栏位移（只改 GitHub 网页）。",
+  "releaseNotes": "v2.00：语音资源包离线真人发音——顶栏下载资源包，电脑导入、手机在线下载+导入（只改 GitHub 网页，空间同步与 APK 随后）。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.99"
+  "webVersion": "2.00"
 }

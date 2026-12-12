@@ -323,6 +323,10 @@
        按现宽定宽；震动文案“📳 震动 / 📳 震动关”差一个字，按最长的
        “震动关”定宽。文字居中，状态切换不引起顶栏/界面位移。美音/英音
        两格等宽、备份与三按钮文案恒定，本来就不变尺寸。 */
+    /* v2.00：下载资源包按钮与检查更新/更新日志/关于同排同款，文案恒定再定宽
+       锁定（手机 112px、sm 以上 124px，与主题按钮同口径），居中不换行。 */
+    #btn-voice-pack { width: 112px; justify-content: center; text-align: center; white-space: nowrap; }
+    @media (min-width: 640px) { #btn-voice-pack { width: 124px; } }
     #btn-fps { width: 56px; justify-content: center; text-align: center; }
     #btn-haptics { width: 90px; justify-content: center; text-align: center; }
     @media (min-width: 640px) {
@@ -597,13 +601,16 @@
             <button onclick="toggleHaptics()" id="btn-haptics" title="震动反馈开/关" class="fps-btn">📳 震动</button>
           </div>
           <!-- v1.96 三按钮照搬 App（同样式、同顺序、同文案），v1.97 移到第二排。
-               初始整排隐藏，JS 确认不在 APK 壳内（无 window.ZSB700App 桥）才
-               显示——壳里壳会往第一排注入自己的三按钮，网页版不藏就会重复，
-               空第二排也不留高度。 -->
-          <div id="app-buttons-row" class="flex flex-wrap items-center gap-2" style="display:none;">
+               三按钮初始隐藏，JS 确认不在 APK 壳内（无 window.ZSB700App 桥）才
+               显示——壳里壳会往第一排注入自己的三按钮，网页版不藏就会重复。
+               v2.00 第二排加「⬇️ 下载资源包」：与三按钮同排同款同尺寸锁定，但
+               壳内也要可见（壳内走桥在线下载），不按三按钮的壳内隐藏逻辑处理，
+               所以第二排整排常显，壳里只剩这一个按钮。 -->
+          <div id="app-buttons-row" class="flex flex-wrap items-center gap-2">
             <button onclick="checkWebUpdate()" id="btn-check-update" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>🔄 检查更新</span></button>
             <button onclick="openChangelogModal()" id="btn-changelog" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>📋 更新日志</span></button>
             <button onclick="openAboutModal()" id="btn-about" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>ℹ️ 关于</span></button>
+            <button onclick="openVoicePackModal()" id="btn-voice-pack" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition"><span>⬇️ 下载资源包</span></button>
           </div>
           </div>
         </div>
@@ -1234,6 +1241,28 @@
         <button onclick="location.reload()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition shadow-sm">刷新页面</button>
         <button onclick="closeUpdateModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold transition">稍后</button>
       </div>
+    </div>
+  </div>
+
+  <!-- v2.00：语音资源包弹窗（样式与更新日志/关于弹窗一致，深色走同一套
+       html.dark 覆盖）。有桥（APK 壳新版）在线下载/导入/删除走桥；无桥
+       （电脑/手机浏览器）导入 .zip 资源包存 IndexedDB，点读优先本地。 -->
+  <div id="voice-pack-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeVoicePackModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">下载资源包</h3>
+        <button onclick="closeVoicePackModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center">✕</button>
+      </div>
+      <div id="voice-pack-status" class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-sm font-bold text-slate-700">正在读取资源包状态…</div>
+      <div id="voice-pack-desc" class="text-sm text-slate-600 leading-relaxed">下载/导入后离线可听真人发音，点读直接播本地音频，不等网络。电脑浏览器无法在线下载，请导入资源包文件（zsb700-voice-pack-v1.zip）。</div>
+      <div id="voice-pack-progress" class="hidden text-sm font-bold text-[#1e3a8a]"></div>
+      <div class="flex flex-wrap gap-2.5">
+        <button onclick="voicePackOnlineDownload()" id="btn-voice-pack-download" class="hidden flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap">在线下载</button>
+        <button onclick="voicePackImportClick()" id="btn-voice-pack-import" class="flex-1 py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap">导入资源包</button>
+        <button onclick="voicePackDeleteClick()" id="btn-voice-pack-delete" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold transition whitespace-nowrap">删除资源包</button>
+      </div>
+      <button onclick="closeVoicePackModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold transition">关闭</button>
+      <input type="file" id="voice-pack-file-input" accept=".zip,application/zip" class="hidden" onchange="handleVoicePackFileSelect(event)" />
     </div>
   </div>
 
@@ -3217,7 +3246,338 @@
       return text;
     }
 
+    // =========================================================================
+    // v2.00：语音资源包（离线真人发音，格式规格 work/voice-pack/FORMAT.md v1）
+    // 浏览器端：导入 stored ZIP → IndexedDB（库 zsb700-voice，store audio
+    // key=`${accent}|${text}`→Blob，store meta key pack）；speakText 先查
+    // 本地（内存 key 集合判命中，命中取 Blob 直接播，不走网络不排队），
+    // 未命中/IDB 不可用静默走现有在线链（v1.95 口径不退步）；预加载跳过
+    // 已本地化条目。APK 壳端：桥 ZSB700App.voicePackStatus 存在才算有桥，
+    // 在线下载/导入/删除走桥、进度听 window.__voicePackEvent，播放靠壳
+    // 拦截有道/百度请求喂本地文件，页面发音逻辑不动。
+    // =========================================================================
+    const VOICE_PACK_DB = "zsb700-voice";
+    let voicePackKeys = new Set(); // 已导入 key 集合 `${accent}|${text}`，启动加载、导入/删除后更新
+    let voicePackMeta = null; // {packVersion, counts, totalBytes, importedAt, imported}
+    let voicePackDbPromise = null;
+    let voicePackBusy = false; // 浏览器端导入进行中，防重复点
+    let currentVoicePackObjectUrl = null; // 正在播的本地 Blob URL，停播时回收
+
+    function hasVoicePackBridge() {
+      return !!(window.ZSB700App && typeof window.ZSB700App.voicePackStatus === "function");
+    }
+    function voicePackLocalKey(text) {
+      const key = (appState.accent === "UK" ? "UK" : "US") + "|" + (text || "").trim();
+      return voicePackKeys.has(key) ? key : null;
+    }
+    function formatVoicePackBytes(n) {
+      const b = Number(n) || 0;
+      if (b >= 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + " MB";
+      if (b >= 1024) return (b / 1024).toFixed(1) + " KB";
+      return b + " B";
+    }
+
+    // 全部发音文本清单：用页面现有函数枚举（单词、related_words、短语段
+    // normalize、整段 phrase normalize、拓展 collectLinkifiedSpeechTexts、
+    // 写死例句），去重排序——与 work/voice-pack/inventory.json 的 2142 条一致。
+    // 壳在线下载时把这份清单交给桥，壳展开双口音逐个下载。
+    function collectVoicePackInventory() {
+      const set = new Set();
+      const add = (t) => { const v = (t || "").trim(); if (v) set.add(v); };
+      for (const item of VOCAB_DATA) {
+        if (item.word) add(item.word);
+        for (const r of (item.related_words || [])) { if (r.word) add(r.word); }
+        if (item.phrase) {
+          for (const seg of parsePhraseSegments(item.phrase)) add(normalizePhraseForSpeech(seg.en));
+          add(normalizePhraseForSpeech(item.phrase));
+        }
+        if (item.derivatives) {
+          for (const t of collectLinkifiedSpeechTexts(item.derivatives)) add(t);
+        }
+      }
+      add("accuse somebody of something"); // 写死例句（accuse 卡片按钮直读）
+      return [...set].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()) || a.localeCompare(b));
+    }
+
+    function openVoicePackDb() {
+      if (typeof indexedDB === "undefined") return Promise.reject(new Error("no indexedDB"));
+      if (!voicePackDbPromise) {
+        voicePackDbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open(VOICE_PACK_DB, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("audio")) db.createObjectStore("audio");
+            if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => { voicePackDbPromise = null; reject(req.error || new Error("indexedDB open failed")); };
+        });
+      }
+      return voicePackDbPromise;
+    }
+    function voicePackIdbRequest(req) {
+      return new Promise((resolve, reject) => {
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("indexedDB request failed"));
+      });
+    }
+    function voicePackIdbTx(db, stores, mode, fn) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(stores, mode);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error("indexedDB transaction failed"));
+        tx.onabort = () => reject(tx.error || new Error("indexedDB transaction aborted"));
+        fn(tx);
+      });
+    }
+    // 启动时把已导入 key 集合 + meta 读进内存，点读判命中只查内存、不等 IDB
+    function initVoicePackLocal() {
+      openVoicePackDb().then(async (db) => {
+        const tx = db.transaction(["audio", "meta"], "readonly");
+        const keys = await voicePackIdbRequest(tx.objectStore("audio").getAllKeys());
+        const meta = await voicePackIdbRequest(tx.objectStore("meta").get("pack"));
+        voicePackKeys = new Set(keys || []);
+        voicePackMeta = meta || null;
+      }).catch(() => { /* IDB 不可用：静默走在线链 */ });
+    }
+    function voicePackGetBlob(key) {
+      return openVoicePackDb().then((db) =>
+        voicePackIdbRequest(db.transaction(["audio"], "readonly").objectStore("audio").get(key)));
+    }
+
+    // 解析 stored（不压缩）ZIP：手写读 EOCD + 中央目录，method=0 按本地头
+    // 切片取数据；非 stored 条目报错（本格式只产 stored，不引第三方库）。
+    async function parseStoredZip(arrayBuffer) {
+      const buf = arrayBuffer;
+      const view = new DataView(buf);
+      const len = buf.byteLength;
+      let eocd = -1;
+      const scanFrom = Math.max(0, len - 22 - 65535);
+      for (let i = len - 22; i >= scanFrom; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("不是有效的 ZIP 文件（找不到中央目录）");
+      const total = view.getUint16(eocd + 10, true);
+      const cdOffset = view.getUint32(eocd + 16, true);
+      if (total === 0xffff || cdOffset === 0xffffffff) throw new Error("ZIP64 资源包暂不支持，请用普通 stored ZIP");
+      const files = new Map();
+      const decoder = new TextDecoder("utf-8");
+      let p = cdOffset;
+      for (let n = 0; n < total; n++) {
+        if (p + 46 > len || view.getUint32(p, true) !== 0x02014b50) throw new Error("ZIP 中央目录损坏");
+        const method = view.getUint16(p + 10, true);
+        const compSize = view.getUint32(p + 20, true);
+        const nameLen = view.getUint16(p + 28, true);
+        const extraLen = view.getUint16(p + 30, true);
+        const commentLen = view.getUint16(p + 32, true);
+        const localOffset = view.getUint32(p + 42, true);
+        const name = decoder.decode(new Uint8Array(buf, p + 46, nameLen));
+        if (method !== 0) throw new Error("资源包条目 " + name + " 是压缩的（method=" + method + "），本格式只支持 stored（不压缩）ZIP，请重新打包后再导入");
+        if (localOffset + 30 > len || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error("ZIP 本地文件头损坏：" + name);
+        const lNameLen = view.getUint16(localOffset + 26, true);
+        const lExtraLen = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+        if (dataStart + compSize > len) throw new Error("ZIP 条目数据越界：" + name);
+        files.set(name, buf.slice(dataStart, dataStart + compSize));
+        p += 46 + nameLen + extraLen + commentLen;
+      }
+      return files;
+    }
+
+    function setVoicePackProgress(text) {
+      const el = document.getElementById("voice-pack-progress");
+      if (!el) return;
+      if (text) { el.textContent = text; el.classList.remove("hidden"); }
+      else { el.textContent = ""; el.classList.add("hidden"); }
+    }
+    function renderVoicePackStatus() {
+      const statusEl = document.getElementById("voice-pack-status");
+      const descEl = document.getElementById("voice-pack-desc");
+      const dlBtn = document.getElementById("btn-voice-pack-download");
+      if (!statusEl) return;
+      if (hasVoicePackBridge()) {
+        if (dlBtn) dlBtn.classList.remove("hidden");
+        if (descEl) descEl.textContent = "下载/导入后离线可听真人发音，点读直接播本地音频，不等网络。在线下载会把全部单词、短语和拓展发音（美音+英音）存到本机，已下载的会跳过，可断点续传；也可以导入已有的资源包文件。";
+        let st = null;
+        try {
+          const raw = window.ZSB700App.voicePackStatus();
+          st = typeof raw === "string" ? JSON.parse(raw) : raw;
+        } catch (e) { st = null; }
+        if (st && st.installed) {
+          statusEl.textContent = "已下载 " + (st.count || 0) + " 条 · " + formatVoicePackBytes(st.bytes) +
+            (st.packVersion ? " · 包版本 " + st.packVersion : "") + (st.downloading ? " · 正在下载…" : "");
+        } else if (st && st.downloading) {
+          statusEl.textContent = "正在下载资源包…";
+        } else {
+          statusEl.textContent = "未下载资源包，点「在线下载」把真人发音存到本机。";
+        }
+        return;
+      }
+      if (dlBtn) dlBtn.classList.add("hidden");
+      if (descEl) descEl.textContent = "下载/导入后离线可听真人发音，点读直接播本地音频，不等网络。电脑浏览器无法在线下载，请导入资源包文件（zsb700-voice-pack-v1.zip）。";
+      if (voicePackMeta) {
+        const count = voicePackMeta.imported != null ? voicePackMeta.imported : voicePackKeys.size;
+        statusEl.textContent = "已导入 " + count + " 条 · " + formatVoicePackBytes(voicePackMeta.totalBytes) +
+          (voicePackMeta.packVersion ? " · 包版本 " + voicePackMeta.packVersion : "");
+      } else if (voicePackKeys.size > 0) {
+        statusEl.textContent = "已导入 " + voicePackKeys.size + " 条（无包版本信息）";
+      } else {
+        statusEl.textContent = "未导入资源包。导入后点读优先播本地真人发音，没导入的条目仍走在线发音。";
+      }
+    }
+    function openVoicePackModal() {
+      document.getElementById("voice-pack-modal").classList.remove("hidden");
+      setVoicePackProgress("");
+      // 无桥时先刷新一遍 IDB 状态（启动加载可能还没回来），再渲染
+      if (!hasVoicePackBridge()) initVoicePackLocal();
+      renderVoicePackStatus();
+      if (!hasVoicePackBridge()) setTimeout(renderVoicePackStatus, 300);
+    }
+    function closeVoicePackModal() {
+      document.getElementById("voice-pack-modal").classList.add("hidden");
+    }
+
+    function voicePackOnlineDownload() {
+      if (!hasVoicePackBridge()) return;
+      setVoicePackProgress("正在准备清单…");
+      try {
+        window.ZSB700App.downloadVoicePack(JSON.stringify(collectVoicePackInventory()));
+      } catch (e) {
+        setVoicePackProgress("在线下载启动失败：" + (e && e.message ? e.message : e));
+      }
+    }
+    function voicePackImportClick() {
+      if (hasVoicePackBridge()) {
+        setVoicePackProgress("请选择资源包文件…");
+        try { window.ZSB700App.importVoicePack(); }
+        catch (e) { setVoicePackProgress("导入启动失败：" + (e && e.message ? e.message : e)); }
+        return;
+      }
+      const input = document.getElementById("voice-pack-file-input");
+      if (input) input.click();
+    }
+    function voicePackDeleteClick() {
+      if (hasVoicePackBridge()) {
+        try { window.ZSB700App.deleteVoicePack(); }
+        catch (e) { setVoicePackProgress("删除失败：" + (e && e.message ? e.message : e)); }
+        return;
+      }
+      deleteVoicePackLocal();
+    }
+    // 壳回调：进度/完成/失败更新弹窗（json 字符串或对象都认）
+    window.__voicePackEvent = function (payload) {
+      let ev = payload;
+      try { if (typeof payload === "string") ev = JSON.parse(payload); } catch (e) { return; }
+      if (!ev || !ev.type) return;
+      if (ev.type === "progress") {
+        const pct = ev.total ? Math.floor((ev.done || 0) * 100 / ev.total) : 0;
+        setVoicePackProgress("正在下载… " + (ev.done || 0) + "/" + (ev.total || 0) + "（" + pct + "%）· " + formatVoicePackBytes(ev.bytes));
+      } else if (ev.type === "done") {
+        setVoicePackProgress("完成：共 " + (ev.count || 0) + " 条 · " + formatVoicePackBytes(ev.bytes) +
+          (ev.missing ? "，缺 " + ev.missing + " 条（缺的仍走在线发音）" : ""));
+        renderVoicePackStatus();
+        showToast("语音资源包已就绪，离线可听真人发音", "✅", 3500);
+      } else if (ev.type === "error") {
+        setVoicePackProgress("失败：" + (ev.message || "未知错误"));
+        renderVoicePackStatus();
+        showToast("语音资源包操作失败", "⚠️", 3500);
+      }
+    };
+
+    async function importVoicePackFile(file) {
+      if (voicePackBusy || !file) return;
+      voicePackBusy = true;
+      try {
+        setVoicePackProgress("正在解析资源包…");
+        const buf = await file.arrayBuffer();
+        const files = await parseStoredZip(buf);
+        const manifestBuf = files.get("manifest.json");
+        if (!manifestBuf) throw new Error("资源包里没有 manifest.json，不是语音资源包");
+        const manifest = JSON.parse(new TextDecoder("utf-8").decode(manifestBuf));
+        if (!manifest || manifest.format !== "zsb700-voice-pack" || !Array.isArray(manifest.entries)) {
+          throw new Error("manifest 格式不对，不是语音资源包");
+        }
+        const entries = manifest.entries.filter((e) => e && e.text && (e.accent === "US" || e.accent === "UK") && e.file);
+        const db = await openVoicePackDb();
+        // 先校验文件齐不齐再清旧包，坏包不把已导入的冲掉
+        let missing = 0;
+        for (const e of entries) if (!files.has(e.file)) missing++;
+        await voicePackIdbTx(db, ["audio", "meta"], "readwrite", (tx) => {
+          tx.objectStore("audio").clear();
+          tx.objectStore("meta").clear();
+        });
+        voicePackKeys = new Set();
+        voicePackMeta = null;
+        let done = 0, totalBytes = 0;
+        const BATCH = 100;
+        for (let i = 0; i < entries.length; i += BATCH) {
+          const slice = entries.slice(i, i + BATCH);
+          await voicePackIdbTx(db, ["audio"], "readwrite", (tx) => {
+            const store = tx.objectStore("audio");
+            for (const e of slice) {
+              const data = files.get(e.file);
+              if (!data) continue;
+              store.put(new Blob([data], { type: "audio/mpeg" }), e.accent + "|" + e.text);
+            }
+          });
+          for (const e of slice) {
+            const data = files.get(e.file);
+            if (!data) continue;
+            voicePackKeys.add(e.accent + "|" + e.text);
+            totalBytes += data.byteLength;
+            done++;
+          }
+          setVoicePackProgress("正在导入… " + Math.min(i + BATCH, entries.length) + "/" + entries.length +
+            "（" + (entries.length ? Math.floor(Math.min(i + BATCH, entries.length) * 100 / entries.length) : 100) + "%）");
+        }
+        voicePackMeta = {
+          packVersion: manifest.packVersion || null,
+          counts: manifest.counts || null,
+          totalBytes,
+          imported: done,
+          importedAt: new Date().toISOString(),
+        };
+        await voicePackIdbTx(db, ["meta"], "readwrite", (tx) => {
+          tx.objectStore("meta").put(voicePackMeta, "pack");
+        });
+        setVoicePackProgress("导入完成：共 " + done + " 条 · " + formatVoicePackBytes(totalBytes) +
+          (missing ? "，缺 " + missing + " 条（缺的仍走在线发音）" : ""));
+        renderVoicePackStatus();
+        showToast("语音资源包导入完成，离线可听真人发音", "✅", 3500);
+      } catch (e) {
+        setVoicePackProgress("导入失败：" + (e && e.message ? e.message : e));
+        showToast("语音资源包导入失败", "⚠️", 3500);
+        renderVoicePackStatus();
+      } finally {
+        voicePackBusy = false;
+      }
+    }
+    function handleVoicePackFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (file) importVoicePackFile(file);
+    }
+    async function deleteVoicePackLocal() {
+      try {
+        const db = await openVoicePackDb();
+        await voicePackIdbTx(db, ["audio", "meta"], "readwrite", (tx) => {
+          tx.objectStore("audio").clear();
+          tx.objectStore("meta").clear();
+        });
+        voicePackKeys = new Set();
+        voicePackMeta = null;
+        setVoicePackProgress("资源包已删除，点读回到在线发音。");
+        renderVoicePackStatus();
+        showToast("语音资源包已删除", "✅", 3000);
+      } catch (e) {
+        setVoicePackProgress("删除失败：" + (e && e.message ? e.message : e));
+      }
+    }
+    initVoicePackLocal();
+
+
     function stopAllAudio() {
+      if (currentVoicePackObjectUrl) { try { URL.revokeObjectURL(currentVoicePackObjectUrl); } catch (e) {} currentVoicePackObjectUrl = null; }
       ttsSpeakingNow = false; // v1.91：停掉一切时本地 TTS 也取消了，不再算“在播”
       // v1.38：先把正在等发音结束的 speakText 放行——暂停/停止时 audio 只是被 pause 掉，不会触发 onended，speakText 的 Promise 永远等不到 resolve，顺序连读就卡在当前词、点“继续”也没用；放行后循环走到 paused 等待处，点“继续”就能接上
       if (pendingSpeakResolve) {
@@ -3267,8 +3627,11 @@
         if (owner !== "triple") tripleSeqToken++;
         if (owner !== "phrase") phraseSeqToken++;
         stopAllAudio();
-        abortPendingPreloads(cleanText);
-        dropQueuedPreloadsFor(cleanText); // v1.58：点到的词插队立即取，不等排队 // v1.46：点读优先——点了发音就先停掉后台预加载，把网络让给当前这一条；v1.52 只停低档，高档单词预加载和正在取的这一条留着
+        const localVoiceKey = voicePackLocalKey(cleanText); // v2.00：本地资源包命中就不走网络、也不打断预加载
+        if (!localVoiceKey) {
+          abortPendingPreloads(cleanText);
+          dropQueuedPreloadsFor(cleanText);
+        } // v1.58：点到的词插队立即取，不等排队 // v1.46：点读优先——点了发音就先停掉后台预加载，把网络让给当前这一条；v1.52 只停低档，高档单词预加载和正在取的这一条留着
         pendingSpeakResolve = resolve; // v1.38：在 stopAllAudio 之后再登记（它会先放行上一个未完成的发音）
         // v1.92：300ms 抢跑——现取的这一路 300ms 还没出声，就并行起下一路，先出声的赢，输的停掉；
         // 发音链顺序与 2.5s 熔断不动：抢跑只在“现取的这一路 300ms 没出声”时多并行一路，赢的还是按链子来的音；
@@ -3630,6 +3993,42 @@
             }, 300);
           }
         };
+        // v2.00：本地资源包优先——内存 key 集合命中才查 IDB 取 Blob 直接播
+        // （徽章显示本地口径），不走网络不排队；取不到/播不了/IDB 不可用
+        // 静默回现有在线链，pending 抢跑/并发/readyState 兜底原样。
+        if (localVoiceKey) {
+          voicePackGetBlob(localVoiceKey).then((blob) => {
+            if (myGen !== speakGeneration) return;
+            if (!blob || typeof URL === "undefined" || !URL.createObjectURL) { tryRung(0); return; }
+            const audio = acquirePooledAudio();
+            let settled = false;
+            const url = URL.createObjectURL(blob);
+            currentVoicePackObjectUrl = url;
+            currentAudioObj = audio;
+            currentAudioCacheKey = null;
+            audio.playbackRate = isSlow ? 0.55 : 1.0;
+            race.winner = "local"; race.started = true; clearRaceTimer();
+            updateEngineBadge(`🟢 本地真人发音 (${accentLabel(prefType)})`, false);
+            const cleanup = () => {
+              if (currentVoicePackObjectUrl === url) currentVoicePackObjectUrl = null;
+              try { URL.revokeObjectURL(url); } catch (e) {}
+              releasePooledAudio(audio);
+            };
+            const failToOnline = () => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              voicePackKeys.delete(localVoiceKey); // 本地这条播不了，本次会话不再命中它
+              if (myGen === speakGeneration) tryRung(0);
+            };
+            audio.onended = () => { if (!settled) { settled = true; cleanup(); finish(); } };
+            audio.onerror = failToOnline;
+            audio.src = url;
+            const p = audio.play();
+            if (p && typeof p.catch === "function") p.catch(failToOnline);
+          }).catch(() => { if (myGen === speakGeneration) tryRung(0); });
+          return;
+        }
         tryRung(0);
       });
     }
@@ -3760,6 +4159,7 @@
     function preloadAudioChain(cleanText, prio) {
       const text = (cleanText || "").trim();
       if (!text) return;
+      if (voicePackLocalKey(text)) return; // v2.00：已本地化的不预加载，点读直接播本地
       const p = prio === "hi" ? "hi" : "lo";
       const prefType = appState.accent === "UK" ? 1 : 2;
       const key = prefType + "|" + text;
@@ -3963,6 +4363,7 @@
       const prefType = appState.accent === "UK" ? 1 : 2;
       const altType = prefType === 1 ? 2 : 1;
       const key = step === 0 ? prefType + "|" + text : step === 1 ? altType + "|" + text : "baidu|" + text;
+      if (step === 0 && voicePackLocalKey(text)) return; // v2.00：导入前排的队，导入后不再取
       if (audioPreloadCache.has(key)) return; // 排队期间已被处理过
       const audio = new Audio();
       audio.preload = "auto";
@@ -7009,7 +7410,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "1.99";
+    const WEB_VERSION = "2.00";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -7029,9 +7430,10 @@
           const b = document.getElementById(id);
           if (b) b.style.display = hide ? "none" : "";
         });
-        // v1.97 第二排整排一起显隐：壳里不留空排高度，浏览器里整排出现。
+        // v2.00 第二排整排常显：下载资源包按钮壳内也要可见（走桥在线下载），
+        // 壳里只藏三按钮、第二排只剩资源包按钮，不再整排隐藏。
         const row = document.getElementById("app-buttons-row");
-        if (row) row.style.display = hide ? "none" : "";
+        if (row) row.style.display = "";
       };
       apply();
       document.addEventListener("DOMContentLoaded", apply);
