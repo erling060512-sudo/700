@@ -3277,16 +3277,20 @@
       return b + " B";
     }
 
-    // 全部发音文本清单：用页面现有函数枚举（单词、related_words、短语段
-    // normalize、整段 phrase normalize、拓展 collectLinkifiedSpeechTexts、
-    // 写死例句），去重排序——与 work/voice-pack/inventory.json 的 2142 条一致。
+    // 全部发音文本清单：用页面现有函数枚举（单词、related_words 原文与
+    // normalize 规范化文本、短语段 normalize、整段 phrase normalize、拓展
+    // collectLinkifiedSpeechTexts、单词/短语弹窗 normalize、写死例句），
+    // 去重排序——与 work/voice-pack/inventory.json 的 2144 条一致（v2.01
+    // 补齐 related 短语条目规范化后与原文不同的 2 条弹窗朗读文本）。
     // 壳在线下载时把这份清单交给桥，壳展开双口音逐个下载。
     function collectVoicePackInventory() {
       const set = new Set();
       const add = (t) => { const v = (t || "").trim(); if (v) set.add(v); };
       for (const item of VOCAB_DATA) {
         if (item.word) add(item.word);
-        for (const r of (item.related_words || [])) { if (r.word) add(r.word); }
+        for (const r of (item.related_words || [])) {
+          if (r.word) { add(r.word); add(normalizePhraseForSpeech(r.word)); }
+        }
         if (item.phrase) {
           for (const seg of parsePhraseSegments(item.phrase)) add(normalizePhraseForSpeech(seg.en));
           add(normalizePhraseForSpeech(item.phrase));
@@ -3295,6 +3299,9 @@
           for (const t of collectLinkifiedSpeechTexts(item.derivatives)) add(t);
         }
       }
+      // 弹窗朗读口径：showPopup 预加载与 speakPopupWord 都读 normalize(hit.word)
+      for (const hit of POPUP_BY_WORD.values()) add(normalizePhraseForSpeech(hit.word));
+      for (const hit of PHRASE_BY_TEXT.values()) add(normalizePhraseForSpeech(hit.word));
       add("accuse somebody of something"); // 写死例句（accuse 卡片按钮直读）
       return [...set].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()) || a.localeCompare(b));
     }
@@ -7410,7 +7417,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.00";
+    const WEB_VERSION = "2.01";
     let changelogLoaded = false;
 
     function isInAppShell() {
