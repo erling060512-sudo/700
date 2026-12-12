@@ -4,7 +4,7 @@
   "apkVersionCode": 20,
   "apkVersionName": "1.87",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.97：顶栏工具按钮改两排、帧率/震动与其它工具按钮同尺寸（只改 GitHub 网页）。",
+  "releaseNotes": "v1.98：顶栏左右半分——左半标题、右半两排按钮右对齐（只改 GitHub 网页）。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.97"
+  "webVersion": "1.98"
 }

@@ -531,7 +531,11 @@
     <div class="bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#1e40af] text-white">
       <div class="max-w-6xl mx-auto px-3.5 sm:px-5 py-3 sm:py-4">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 sm:gap-3">
-          <div class="flex items-start justify-between gap-2">
+          <!-- v1.98：电脑端顶栏左右半分——左半标题区、右半两排按钮右对齐
+               （泰英定：按钮靠右边一点，与标题差不多左右各占一半）。
+               两边同为 lg:flex-1 等分（扣掉中间 gap）；手机窄屏仍上下排，
+               标题区整宽可收缩、徽章可换行，不挤坏。 -->
+          <div class="flex items-start justify-between gap-2 lg:flex-1 lg:min-w-0">
             <div class="min-w-0 flex-1">
               <div class="header-badges flex flex-wrap items-center gap-1.5">
                 <span class="bg-amber-400 text-slate-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full">专升本网课配套</span>
@@ -547,7 +551,7 @@
           <!-- v1.97：顶栏工具区两排——第一排原有工具按钮，第二排检查更新/
                更新日志/关于（泰英定：一排太拥挤不美观）。电脑端工具区靠右，
                两排右对齐；手机端整宽左对齐。 -->
-          <div class="flex flex-col gap-2 shrink-0 lg:items-end">
+          <div class="flex flex-col gap-2 shrink-0 lg:flex-1 lg:min-w-0 lg:items-end">
           <div class="flex flex-wrap items-center gap-2">
             <div class="accent-seg" id="accent-seg" role="group" aria-label="发音口音">
               <span class="accent-thumb" aria-hidden="true"></span>
@@ -6988,7 +6992,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "1.97";
+    const WEB_VERSION = "1.98";
     let changelogLoaded = false;
 
     function isInAppShell() {
