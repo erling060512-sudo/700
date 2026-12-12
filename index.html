@@ -1263,10 +1263,23 @@
         <button onclick="voicePackImportClick()" id="btn-voice-pack-import" class="flex-1 py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap">导入资源包</button>
         <!-- v2.05：检查更新按钮上色（天蓝实底白字，与导入深蓝/下载绿同排协调，深色模式同样醒目）；查到新版时 JS 给它加琥珀色外圈加强一档 -->
         <button onclick="voicePackCheckUpdate()" id="btn-voice-pack-check-update" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap">检查更新</button>
-        <button onclick="voicePackDeleteClick()" id="btn-voice-pack-delete" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold transition whitespace-nowrap">删除资源包</button>
+        <!-- v2.06：删除按钮带红色（浅红底红字红边框，深色走 html.dark rose 覆盖） -->
+        <button onclick="voicePackDeleteClick()" id="btn-voice-pack-delete" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-sm font-extrabold transition whitespace-nowrap">删除资源包</button>
       </div>
       <button onclick="closeVoicePackModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold transition">关闭</button>
       <input type="file" id="voice-pack-file-input" accept=".zip,application/zip" class="hidden" onchange="handleVoicePackFileSelect(event)" />
+    </div>
+  </div>
+
+  <!-- v2.06：删除资源包确认窗（点删除先确认，确定才删、取消不删） -->
+  <div id="voice-pack-delete-confirm" class="hidden fixed inset-0 z-[80] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) cancelVoicePackDelete()">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+      <h3 class="text-lg font-extrabold text-slate-900">删除资源包？</h3>
+      <div class="text-sm text-slate-600 leading-relaxed">删除后离线真人发音就没有了，点读回到在线发音。以后想用可以重新下载或导入。</div>
+      <div class="flex gap-2.5">
+        <button onclick="cancelVoicePackDelete()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold transition whitespace-nowrap">取消</button>
+        <button onclick="confirmVoicePackDelete()" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold transition shadow-sm whitespace-nowrap">确定删除</button>
+      </div>
     </div>
   </div>
 
@@ -3577,8 +3590,25 @@
       const input = document.getElementById("voice-pack-file-input");
       if (input) input.click();
     }
+    // v2.06：点删除先弹确认窗，确定才删、取消不删；没装包直接提示。
     function voicePackDeleteClick() {
+      if (installedVoicePackVersion() === null) {
+        setVoicePackProgress("还没安装资源包，不用删除。");
+        return;
+      }
+      const el = document.getElementById("voice-pack-delete-confirm");
+      if (el) el.classList.remove("hidden");
+    }
+    function cancelVoicePackDelete() {
+      const el = document.getElementById("voice-pack-delete-confirm");
+      if (el) el.classList.add("hidden");
+    }
+    function confirmVoicePackDelete() {
+      cancelVoicePackDelete();
+      highlightVoicePackCheckUpdate(false);
+      setVoicePackUpdateResult("");
       if (hasVoicePackBridge()) {
+        setVoicePackProgress("正在删除资源包…");
         try { window.ZSB700App.deleteVoicePack(); }
         catch (e) { setVoicePackProgress("删除失败：" + (e && e.message ? e.message : e)); }
         return;
@@ -3602,6 +3632,12 @@
         } else {
           setVoicePackProgress("正在下载… " + (ev.done || 0) + "/" + (ev.total || 0) + "（" + pct + "%）· " + formatVoicePackBytes(ev.bytes));
         }
+      } else if (ev.type === "done" && ev.deleted) {
+        // v2.06 修串话：壳删除完成也发 type=done（带 deleted:true），
+        // 旧版不分青红皂白弹“已就绪”下载完成提示；删除就提示已删除。
+        setVoicePackProgress("资源包已删除，点读回到在线发音。");
+        renderVoicePackStatus();
+        showToast("语音资源包已删除", "✅", 3000);
       } else if (ev.type === "done") {
         setVoicePackProgress("完成：共 " + (ev.count || 0) + " 条 · " + formatVoicePackBytes(ev.bytes) +
           (ev.missing ? "，缺 " + ev.missing + " 条（缺的仍走在线发音）" : ""));
@@ -7540,7 +7576,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.05";
+    const WEB_VERSION = "2.06";
     let changelogLoaded = false;
 
     function isInAppShell() {

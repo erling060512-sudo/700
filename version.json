@@ -4,7 +4,7 @@
   "apkVersionCode": 21,
   "apkVersionName": "2.00",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.05：资源包弹窗「检查更新」按钮上色，有新版时加强提示。",
+  "releaseNotes": "v2.06：删除资源包先确认、删除按钮带红色，修删除后误弹下载就绪提示。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -12,5 +12,5 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "2.05"
+  "webVersion": "2.06"
 }
