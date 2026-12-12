@@ -4,9 +4,9 @@
   "apkVersionCode": 21,
   "apkVersionName": "2.00",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.03：语音资源包更新，真人录音补全；下载/导入后离线可听。",
+  "releaseNotes": "v2.04：资源包弹窗加检查更新，显示已装包版本；更新替换旧包。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "2.03",
+  "webVersion": "2.04",
   "voicePack": {
     "version": "1.1",
     "url": "https://github.com/erling060512-sudo/700/releases/download/voice-pack-v1/zsb700-voice-pack-v1.zip",
