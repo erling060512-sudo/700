@@ -135,6 +135,19 @@ class MainActivity : AppCompatActivity() {
     private var splashHidden = false
     private var headerInjectAttempts = 0
     private var updateCheckRunning = false
+    // v2.00 语音资源包：原生下载/导入/删除 + 播放拦截，逻辑在 VoicePack.kt。
+    private lateinit var voicePack: VoicePackManager
+
+    // 导入语音资源包：SAF 选 .zip（页面经 ZSB700App.importVoicePack() 触发）。
+    private val voicePackImportLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val uri = if (result.resultCode == Activity.RESULT_OK) result.data?.data else null
+            if (uri != null) {
+                voicePack.importFromUri(uri)
+            } else {
+                voicePack.importCancelled()
+            }
+        }
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -256,6 +269,25 @@ class MainActivity : AppCompatActivity() {
             useWideViewPort = true
             loadWithOverviewMode = true
         }
+        // v2.00 语音资源包管理器；进度/完成/失败经 window.__voicePackEvent 回调页面。
+        // 回调可能来自后台下载线程，先切主线程；Activity 已销毁就丢弃（下载照常落盘）。
+        voicePack = VoicePackManager(this)
+        voicePack.eventSink = { event ->
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing) {
+                    try {
+                        val json = event.toString()
+                            .replace("\u2028", "\\u2028")
+                            .replace("\u2029", "\\u2029")
+                        webView.evaluateJavascript(
+                            "try{window.__voicePackEvent&&window.__voicePackEvent($json)}catch(e){}",
+                            null
+                        )
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        }
         webView.addJavascriptInterface(BackupBridge(), "ZSB700Bridge")
         // v1.60：注入到网页顶栏的那三个按钮（检查更新 / 更新日志 / 关于）走这个桥接调原生逻辑
         webView.addJavascriptInterface(AppBridge(), "ZSB700App")
@@ -265,6 +297,9 @@ class MainActivity : AppCompatActivity() {
                 view: WebView?,
                 request: WebResourceRequest?
             ): WebResourceResponse? {
+                // v2.00 语音资源包：有道/百度发音请求命中本地包就喂本地文件，
+                // 未命中返回 null 放行网络，页面发音逻辑不动。
+                voicePack.intercept(request?.url)?.let { return it }
                 val url = request?.url?.toString() ?: return null
                 if (url.startsWith("https://cdn.tailwindcss.com")) {
                     return try {
@@ -561,6 +596,47 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun vibrate(ms: Int) {
             nativeVibrate(ms)
+        }
+
+        // ---------- v2.00 语音资源包桥 ----------
+        // 页面检测到这些方法存在才显示在线下载入口；进度/完成/失败经
+        // window.__voicePackEvent(<json>) 回调（见 VoicePack.kt 规格）。
+
+        @JavascriptInterface
+        fun voicePackStatus(): String = voicePack.statusJson()
+
+        @JavascriptInterface
+        fun downloadVoicePack(inventoryJson: String) {
+            voicePack.startDownload(inventoryJson)
+        }
+
+        @JavascriptInterface
+        fun importVoicePack() {
+            runOnUiThread {
+                if (!canShowDialog()) return@runOnUiThread
+                try {
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                        putExtra(
+                            Intent.EXTRA_MIME_TYPES,
+                            arrayOf(
+                                "application/zip",
+                                "application/x-zip-compressed",
+                                "application/octet-stream"
+                            )
+                        )
+                    }
+                    voicePackImportLauncher.launch(intent)
+                } catch (e: Exception) {
+                    toast("打不开文件选择器：${e.message}")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun deleteVoicePack() {
+            voicePack.deletePack()
         }
     }
 
@@ -1828,4 +1904,10 @@ class MainActivity : AppCompatActivity() {
     // v1.63 起所有弹窗都走 showGlassDialog（内部先过这一关），弹不出返回 null，
     // 调用处改用 Toast 告诉用户。
     private fun canShowDialog(): Boolean = !isFinishing && !isDestroyed
+
+    override fun onDestroy() {
+        // 语音包下载在后台继续落盘，只断开页面回调，别往已销毁的 WebView 发 JS。
+        if (::voicePack.isInitialized) voicePack.eventSink = null
+        super.onDestroy()
+    }
 }
