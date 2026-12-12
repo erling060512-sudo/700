@@ -3422,6 +3422,15 @@
           const rung = rungs[i];
           const cached = audioPreloadCache.get(rung.key);
           if (cached && cached.status === "ready") {
+            // v1.95：缓存里记着 ready、但浏览器已把不活跃媒体的数据回收（readyState<3，
+            // 600 个 ready 元素常驻时 Chrome 会回收）时，直接 play 要重新拉流、干等无提示
+            // ——删掉这项按没取到现取，现取路径自带 300ms 抢跑，不干等重新拉流
+            if (cached.audio && cached.audio.readyState < 3) {
+              try { cached.audio.pause(); cached.audio.removeAttribute("src"); } catch (e) {}
+              audioPreloadCache.delete(rung.key);
+              tryRung(i, fuseMs);
+              return;
+            }
             playReadyAudio(cached.audio, cached, rung.key, () => {
               cached.status = "failed";
               tryRung(i + 1, fuseMs);
@@ -3445,12 +3454,17 @@
               }
               return;
             }
-            tryRung(i + 1); return;
+            tryRung(i + 1, fuseMs); return; // v1.95：fuseMs 透传，抢跑总熔断仍以点下去起算，不因跳过失败路重置
           }
           if (cached && cached.status === "pending") {
             // v1.58：预加载正在取这一条，直接播它——浏览器取到能出声就自动放，
             // 不再轮询等 1.2 秒、等不到又重复取一条一样的；2.5 秒还没出声才熔断降级。
             // 不覆盖预加载自己的 oncanplay/onerror（它还要结算并发计数、失败续取下一路）
+            // v1.95：pending 抢跑修好——原来 300ms 时只播“已取好的下一路”（预加载链只取
+            // 所选口音，下一路几乎永远没取好，抢跑等于摆设），等满 2.5s 还直接降级本地
+            // 机器声、不走下一路在线；点到的词正被预加载本应最快，反而可能最慢。现在
+            // 300ms 没出声就现取下一路并行抢跑（与 miss 现取同一套 race，先出声者胜、
+            // 输的停掉），超时先走下一路在线、全部在线都失败才降级本地。
             const audio = cached.audio;
             currentAudioObj = audio;
             currentAudioCacheKey = rung.key;
@@ -3458,23 +3472,27 @@
             updateEngineBadge(cached.source === "baidu" ? "🔵 百度翻译语音" : `🟢 有道真人在线发音 (${accentLabel(cached.type)})`, false);
             let started = false;
             let handled = false;
+            let raceFired = false; // v1.95：下一路已在 300ms 时并行现取，超时/报错不再重复进下一路
             const timeoutId = setTimeout(() => {
-              if (!started && !handled && pendingSpeakResolve === resolve) {
-                handled = true;
-                clearTimeout(earlyTimer);
-                cached.status = "failed";
-                cached.failedAt = Date.now();
-                try { audio.pause(); } catch (e) {}
-                fallbackLocalTTS();
-              }
-            }, 2500);
+              if (started || handled) return;
+              handled = true;
+              clearTimeout(earlyTimer);
+              try { audio.pause(); } catch (e) {} // 停掉这支，防它晚到叠音
+              // 已有别的路赢了/已降级/已被新点按取代：缓存项留给预加载自己结算，不毒成 failed
+              if (myGen !== speakGeneration || race.fellBack || (race.winner && race.winner !== rung.key)) return;
+              if (raceFired) return; // 下一路已并行现取，它的熔断/降级说了算
+              cached.status = "failed";
+              cached.failedAt = Date.now();
+              tryRung(i + 1, fuseMs); // v1.95：pending 超时先走下一路在线，全部在线都失败才降级本地，不再直接机器声
+            }, fuseMs);
             // v1.92：300ms 抢跑——等在途的这一路 300ms 还没出声，后面哪路已取好就先播哪路，不等它取完；
             // 发音链顺序不动：只是“已取好的下一路”先出声，首选那路取好后下次点还走它
+            // v1.95：后面没有已取好的（或取好但数据已被回收 readyState<3），就现取下一路并行抢跑
             const earlyTimer = setTimeout(() => {
-              if (started || handled || myGen !== speakGeneration) return;
+              if (started || handled || myGen !== speakGeneration || race.started || race.fellBack) return;
               for (let j = i + 1; j < rungs.length; j++) {
                 const later = audioPreloadCache.get(rungs[j].key);
-                if (later && later.status === "ready") {
+                if (later && later.status === "ready" && later.audio && later.audio.readyState >= 3) {
                   handled = true;
                   clearTimeout(timeoutId);
                   try { audio.pause(); } catch (e) {} // 在途那支停掉，别等它取完又叠上来
@@ -3482,10 +3500,22 @@
                   return;
                 }
               }
+              if (i + 1 < rungs.length) {
+                raceFired = true;
+                tryRung(i + 1, 2200); // 与 miss 现取同一套 race：抢跑那路 fuse 只剩 2200ms，总熔断仍以点下去起算
+              }
             }, 300);
             audio.addEventListener("playing", () => {
-              if (myGen !== speakGeneration) return; // v1.91：旧遍不再认领这支共享音频的播出
+              // v1.95：抢跑输了/已被新点按取代，这支晚到就停掉，别叠音（v1.91 旧遍不认领共享音频的播出）
+              if (myGen !== speakGeneration || (race.winner && race.winner !== rung.key)) {
+                handled = true;
+                clearTimeout(timeoutId);
+                clearTimeout(earlyTimer);
+                try { audio.pause(); } catch (e) {}
+                return;
+              }
               started = true;
+              race.winner = rung.key; race.started = true; clearRaceTimer(); // v1.95：pending 这路先出声，认赢家，抢跑那路醒来自己停
               clearTimeout(timeoutId);
               clearTimeout(earlyTimer); // v1.92：已出声，抢跑不用再等
               if (cached.status === "pending") cached.status = "ready";
@@ -3496,9 +3526,12 @@
               handled = true;
               clearTimeout(timeoutId);
               clearTimeout(earlyTimer); // v1.92：这路已报错，抢跑不用再等
+              // 被停掉引起的 AbortError（新点按/抢跑输了/已降级）不是这路取音失败，别把缓存项毒成 failed
+              if (myGen !== speakGeneration || race.fellBack || (race.winner && race.winner !== rung.key)) return;
               cached.status = "failed";
               cached.failedAt = Date.now();
-              if (myGen === speakGeneration) tryRung(i + 1, fuseMs); // v1.91：旧遍出错不再续取下一路
+              if (raceFired) return; // 下一路已并行现取，不重复进
+              tryRung(i + 1, fuseMs); // v1.91：旧遍出错不再续取下一路（上面的代次守卫已拦）
             };
             audio.addEventListener("error", onPendingError, { once: true });
             const pp = audio.play();
@@ -3683,6 +3716,7 @@
           if (keep && txt === keep) continue; // 正在取的就是等下要读的这一条，留着
           try { ent.audio.pause(); ent.audio.removeAttribute("src"); } catch (e) {}
           audioPreloadCache.delete(k);
+          if (ent.settle) ent.settle(true); // v1.95：立即释放并发计数（延一拍 pump，点读先占连接），不等 2.5s 熔断定时器
         }
       }
       // 排队里的低档全删，只把等下要读的那条升到单词队
@@ -3702,7 +3736,16 @@
     let preloadQueueLo = [];
     const PRELOAD_LO_QUEUE_MAX = 96; // v1.92：64→96，预热的词多了，低档队跟着放宽；并发仍 6 路，不抢正在播的音频
     let preloadInFlight = 0;
-    const PRELOAD_MAX_INFLIGHT = 6; // v1.71：4→6，测验一轮 10 题同时预热时 4 路不够、后几题排队等；6 路并行仍在浏览器常规并发内，Youdao/Baidu 都是短音频
+    // v1.95：电脑端预加载并发 6→4，手机端保持 6。根因：6 路恰等于 Chrome 对单域名
+    // （dict.youdao.com）的 HTTP/1.1 连接上限，电脑视口大、预热总量大（3600px 观察器
+    // 上下各 3600px + 前 60 词高档 + 低档持续补），6 路长期占满；点读只停低档在途、
+    // 不停高档在途，点读请求成第 7 条连接，在浏览器网络层排队等预加载完成/2.5s 熔断
+    // ——越预热越堵点读（泰英电脑端双列实测“点了按钮要等很久、等半天才出声”）。
+    // 电脑端降到 4 路，给点读 + 300ms 抢跑留 2 条连接；代价是电脑端预热稍慢。
+    // 泰英口径：问题主要影响电脑版、手机端影响不大，就针对电脑版修（APK 壳是手机宽，
+    // 保持 6 不变）；语音总口径是背诵/测验/错题本所有模块点读出声优先、预热给点读让路。
+    // pump/取音时现算，窗口拉宽拉窄、旋转自适应（在途的取完为止，不强停）。
+    function preloadMaxInflight() { return window.innerWidth >= 1024 ? 4 : 6; }
     const PRELOAD_HI_RESERVE = 2;
     // v1.89：正在播的音频别被预加载抢通道——低档（短语）只在没播音时才填空闲
     // 位置，播音时最多只留 2 路慢慢 trickle；高档（马上要读的单词）不受影响，
@@ -3726,11 +3769,12 @@
       setTimeout(run, 120);
     }
     function pumpPreloadQueue() {
-      while (preloadInFlight < PRELOAD_MAX_INFLIGHT && (preloadQueueHi.length > 0 || preloadQueueLo.length > 0)) {
+      const maxInflight = preloadMaxInflight(); // v1.95：现算上限，电脑端 4 路、手机端 6 路
+      while (preloadInFlight < maxInflight && (preloadQueueHi.length > 0 || preloadQueueLo.length > 0)) {
         if (preloadQueueHi.length > 0) {
           const job = preloadQueueHi.shift();
           startPreloadRung(job.text, job.step, job.prio);
-        } else if (preloadInFlight < (isAudioPlayingNow() ? 2 : PRELOAD_MAX_INFLIGHT - PRELOAD_HI_RESERVE)) {
+        } else if (preloadInFlight < (isAudioPlayingNow() ? 2 : maxInflight - PRELOAD_HI_RESERVE)) {
           const job = preloadQueueLo.shift();
           startPreloadRung(job.text, job.step, job.prio);
         } else {
@@ -3827,8 +3871,8 @@
       // v1.52：低档只在不到 2 路在取时才能新开——给单词留 2 个位置，别让一口气进来
       // 的短语把位置全占了、后几张的单词只能排队等
       const slotFree = p === "hi"
-        ? preloadInFlight < PRELOAD_MAX_INFLIGHT
-        : preloadInFlight < PRELOAD_MAX_INFLIGHT - PRELOAD_HI_RESERVE;
+        ? preloadInFlight < preloadMaxInflight()
+        : preloadInFlight < preloadMaxInflight() - PRELOAD_HI_RESERVE;
       if (!slotFree) {
         enqueuePreloadJob(text, step, p);
         return;
@@ -3849,12 +3893,18 @@
       evictAudioCache(key);
       preloadInFlight++;
       let settled = false;
-      const settle = () => {
+      // v1.95：settle 挂到 entry 上，abortPendingPreloads 中止低档在途时能立即释放
+      // 并发计数（原来删了缓存项却要等 2.5s 熔断定时器 advance 才 settle，期间 pump
+      // 少一路、预热恢复慢）；settled 守卫防双减，advance/markReady 晚到不再重复扣。
+      // deferPump：abort 时延一拍再 pump，让点读的现取先占上连接，新预加载别抢在前面。
+      const settle = (deferPump) => {
         if (settled) return;
         settled = true;
         preloadInFlight = Math.max(0, preloadInFlight - 1);
-        pumpPreloadQueue();
+        if (deferPump) setTimeout(pumpPreloadQueue, 0);
+        else pumpPreloadQueue();
       };
+      entry.settle = settle;
       const advance = () => {
         if (audioPreloadCache.get(key) !== entry) { settle(); return; } // v1.46：已被点读打断删掉，不续取
         if (entry.status !== "pending") { settle(); return; }

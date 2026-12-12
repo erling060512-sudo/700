@@ -4,7 +4,7 @@
   "apkVersionCode": 20,
   "apkVersionName": "1.87",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v1.94：电脑端同步成手机端的改动——顶栏玻璃质感、收起/展开同一个常驻胶囊、美音/英音手机端配色、帧率开关/牌电脑端也显示（震动不加；只改 GitHub 网页）。",
+  "releaseNotes": "v1.95：电脑端点发音出声慢修复——预加载并发电脑端降到 4 路给点读留连接、pending 抢跑现取不再干等降级机器声（只改 GitHub 网页）。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "1.94"
+  "webVersion": "1.95"
 }
