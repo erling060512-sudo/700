@@ -8,6 +8,16 @@
   <!-- v1.58：发音预连接——有道真人音优先，提前把连接建好，第一次点读少等一次握手 -->
   <link rel="preconnect" href="https://dict.youdao.com" />
   <link rel="preconnect" href="https://fanyi.baidu.com" />
+  <script>
+    // v2.08：打开/刷新一律从第 1 页顶部开始。关掉浏览器自动恢复旧滚动
+    // 位置——原来在闪卡页底部点检查更新刷新，浏览器把旧 scrollY 恢复到
+    // 较短的第 1 页上，落点被钳到第 1 页底部。会话内切页签的 per-tab
+    // 滚动记忆是页面自己的逻辑，不受影响。
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    window.addEventListener("DOMContentLoaded", function () {
+      if (!location.hash) window.scrollTo(0, 0);
+    });
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     // 检查版：深色三档（跟随系统默认 → 浅色 → 深色）。旧 zsb700_theme
@@ -7613,7 +7623,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.07";
+    const WEB_VERSION = "2.08";
     let changelogLoaded = false;
 
     function isInAppShell() {

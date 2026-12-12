@@ -4,7 +4,7 @@
   "apkVersionCode": 22,
   "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.07：手机 App 返回键先关最上层弹窗、没弹窗才退出（APK v2.01）。",
+  "releaseNotes": "v2.08：检查更新刷新后回到第 1 页顶部，不再落在页面底部。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -12,5 +12,5 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "2.07"
+  "webVersion": "2.08"
 }
