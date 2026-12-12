@@ -150,7 +150,7 @@
       pointer-events: auto;
       transition: opacity 0.35s cubic-bezier(.32,1.08,.36,1), transform 0.35s cubic-bezier(.32,1.08,.36,1), visibility 0s;
       position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 50;
-      align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px;
+      align-items: center; justify-content: center; gap: 6px; width: 112px; min-height: 40px; padding: 8px 16px;
       font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap;
       border-radius: 999px; cursor: pointer;
       /* v1.86：静态磨砂——去掉 backdrop-filter 实时模糊（每帧重算下面内容，
@@ -312,6 +312,23 @@
       font-size: 12px; font-weight: 800; line-height: 16px; white-space: nowrap;
     }
     @media (min-width: 640px) { .fps-btn { font-size: 14px; line-height: 20px; } }
+    /* v1.99：主题三档按钮定宽——“🌗 跟随系统 / ☀️ 浅色 / 🌙 深色”字数不同，
+       原来按钮随文案变宽变窄、整个顶栏跟着动。按最长的“跟随系统”状态
+       定宽（手机 text-xs 112px、sm 以上 text-sm 124px，均含图标与内边距
+       余量），文字居中，浅色/深色不缩小，切换不引起任何位移。 */
+    #btn-theme-toggle { width: 112px; justify-content: center; text-align: center; white-space: nowrap; }
+    @media (min-width: 640px) { #btn-theme-toggle { width: 124px; } }
+    /* v1.99 续：顶栏所有会随状态变尺寸的按钮都锁定大小（泰英定：手机端也
+       可以改，UI 按钮大小都锁定不要变化）——帧率文案不变、只切开/关底色，
+       按现宽定宽；震动文案“📳 震动 / 📳 震动关”差一个字，按最长的
+       “震动关”定宽。文字居中，状态切换不引起顶栏/界面位移。美音/英音
+       两格等宽、备份与三按钮文案恒定，本来就不变尺寸。 */
+    #btn-fps { width: 56px; justify-content: center; text-align: center; }
+    #btn-haptics { width: 90px; justify-content: center; text-align: center; }
+    @media (min-width: 640px) {
+      #btn-fps { width: 60px; }
+      #btn-haptics { width: 98px; }
+    }
     .fps-btn.fps-on { background: rgba(96,165,250,0.85) !important; color: #ffffff !important; }
     @media (max-width: 1023.98px) {
       html { overflow-anchor: none; }
@@ -6992,7 +7009,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "1.98";
+    const WEB_VERSION = "1.99";
     let changelogLoaded = false;
 
     function isInAppShell() {
