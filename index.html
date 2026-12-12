@@ -303,11 +303,15 @@
        ============================================================ */
     /* 帧率/震动开关：胶囊样式与工具按钮同一套（v1.79 补齐）；电脑端只藏
        震动（块尾规则），帧率两端都显示。 */
+    /* v1.97：帧率/震动与备份/主题按钮同尺寸——内边距本来就同为 8/14，
+       字号与行高对齐 text-xs（12px/16px）与 sm:text-sm（14px/20px），
+       高度一致，📳 emoji 不把高度撑偏。 */
     .fps-btn {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 8px 14px; border-radius: 12px;
-      font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap;
+      font-size: 12px; font-weight: 800; line-height: 16px; white-space: nowrap;
     }
+    @media (min-width: 640px) { .fps-btn { font-size: 14px; line-height: 20px; } }
     .fps-btn.fps-on { background: rgba(96,165,250,0.85) !important; color: #ffffff !important; }
     @media (max-width: 1023.98px) {
       html { overflow-anchor: none; }
@@ -540,7 +544,11 @@
 
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <!-- v1.97：顶栏工具区两排——第一排原有工具按钮，第二排检查更新/
+               更新日志/关于（泰英定：一排太拥挤不美观）。电脑端工具区靠右，
+               两排右对齐；手机端整宽左对齐。 -->
+          <div class="flex flex-col gap-2 shrink-0 lg:items-end">
+          <div class="flex flex-wrap items-center gap-2">
             <div class="accent-seg" id="accent-seg" role="group" aria-label="发音口音">
               <span class="accent-thumb" aria-hidden="true"></span>
               <button onclick="setAccent('US')" id="btn-accent-us" class="accent-btn accent-on">
@@ -566,15 +574,16 @@
                  单独的收起按钮。 -->
             <button onclick="toggleFps()" id="btn-fps" title="显示实时帧率，判断滑动流畅度" class="fps-btn">帧率</button>
             <button onclick="toggleHaptics()" id="btn-haptics" title="震动反馈开/关" class="fps-btn">📳 震动</button>
-            <!-- v1.96：检查更新/更新日志/关于——照搬手机 App 壳的做法：壳运行时往
-                 这一行末尾注入三个同款按钮（className 与“备份/导入”完全相同，
-                 长在 #main-header 里、顶栏收起跟着收）；网页版内置同款三按钮，
-                 同行、同样式、同顺序、同文案。初始隐藏，JS 确认不在 APK 壳内
-                 （无 window.ZSB700App 桥）才显示——壳里壳会注入自己的三按钮，
-                 网页版不藏就会重复。 -->
+          </div>
+          <!-- v1.96 三按钮照搬 App（同样式、同顺序、同文案），v1.97 移到第二排。
+               初始整排隐藏，JS 确认不在 APK 壳内（无 window.ZSB700App 桥）才
+               显示——壳里壳会往第一排注入自己的三按钮，网页版不藏就会重复，
+               空第二排也不留高度。 -->
+          <div id="app-buttons-row" class="flex flex-wrap items-center gap-2" style="display:none;">
             <button onclick="checkWebUpdate()" id="btn-check-update" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>🔄 检查更新</span></button>
             <button onclick="openChangelogModal()" id="btn-changelog" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>📋 更新日志</span></button>
             <button onclick="openAboutModal()" id="btn-about" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>ℹ️ 关于</span></button>
+          </div>
           </div>
         </div>
 
@@ -6979,7 +6988,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "1.96";
+    const WEB_VERSION = "1.97";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -6999,6 +7008,9 @@
           const b = document.getElementById(id);
           if (b) b.style.display = hide ? "none" : "";
         });
+        // v1.97 第二排整排一起显隐：壳里不留空排高度，浏览器里整排出现。
+        const row = document.getElementById("app-buttons-row");
+        if (row) row.style.display = hide ? "none" : "";
       };
       apply();
       document.addEventListener("DOMContentLoaded", apply);
