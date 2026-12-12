@@ -58,11 +58,11 @@ class VoicePackManager(context: Context) {
 
         // version.json 拉不到/配置无效时的兜底，与仓库 version.json 同步维护。
         private val FALLBACK_CONFIG = PackConfig(
-            version = "1.0",
+            version = "1.1",
             url = "https://github.com/erling060512-sudo/700/releases/download/" +
                 "voice-pack-v1/zsb700-voice-pack-v1.zip",
-            size = 79417106L,
-            sha256 = "0766c474f0c333c1c5843fb1f6d6ac5a6f8035929af51c03c98cc1fe792e2750"
+            size = 78259018L,
+            sha256 = "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189"
         )
         private val VERSION_JSON_URLS = listOf(
             "https://erling060512-sudo.github.io/700/version.json",
