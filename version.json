@@ -1,10 +1,10 @@
 {
-  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v1.87/ZSB700.apk",
+  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v2.00/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkVersionCode": 20,
-  "apkVersionName": "1.87",
+  "apkVersionCode": 21,
+  "apkVersionName": "2.00",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.02：语音资源包可下载包文件后导入，手机 App 在线下载整包；公开文案口径调整。",
+  "releaseNotes": "v2.02：语音资源包可下载包文件后导入，手机 App v2.00 在线下载整包；公开文案口径调整。",
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
   "webVersion": "2.02",
   "voicePack": {
