@@ -1,10 +1,10 @@
 {
-  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v2.00/ZSB700.apk",
+  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v2.01/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkVersionCode": 21,
-  "apkVersionName": "2.00",
+  "apkVersionCode": 22,
+  "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.07：手机 App 返回键先关最上层弹窗（备份/资源包/单词弹卡等），没弹窗才退出；电脑 Esc 同理。需 App v2.01 配合。",
+  "releaseNotes": "v2.07：手机 App 返回键先关最上层弹窗、没弹窗才退出（APK v2.01）。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
