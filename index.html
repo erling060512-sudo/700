@@ -566,6 +566,15 @@
                  单独的收起按钮。 -->
             <button onclick="toggleFps()" id="btn-fps" title="显示实时帧率，判断滑动流畅度" class="fps-btn">帧率</button>
             <button onclick="toggleHaptics()" id="btn-haptics" title="震动反馈开/关" class="fps-btn">📳 震动</button>
+            <!-- v1.96：检查更新/更新日志/关于——照搬手机 App 壳的做法：壳运行时往
+                 这一行末尾注入三个同款按钮（className 与“备份/导入”完全相同，
+                 长在 #main-header 里、顶栏收起跟着收）；网页版内置同款三按钮，
+                 同行、同样式、同顺序、同文案。初始隐藏，JS 确认不在 APK 壳内
+                 （无 window.ZSB700App 桥）才显示——壳里壳会注入自己的三按钮，
+                 网页版不藏就会重复。 -->
+            <button onclick="checkWebUpdate()" id="btn-check-update" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>🔄 检查更新</span></button>
+            <button onclick="openChangelogModal()" id="btn-changelog" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>📋 更新日志</span></button>
+            <button onclick="openAboutModal()" id="btn-about" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>ℹ️ 关于</span></button>
           </div>
         </div>
 
@@ -1155,6 +1164,45 @@
         <button onclick="confirmImportFromTextarea()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition shadow-sm">
           ✅ 确认导入并还原学习进度
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v1.96：更新日志弹窗（照搬 App：先弹窗显示加载中，再 fetch 渲染） -->
+  <div id="changelog-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeChangelogModal()">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">更新日志</h3>
+        <button onclick="closeChangelogModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center">✕</button>
+      </div>
+      <div id="changelog-body" class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 max-h-[60vh] overflow-y-auto text-sm text-slate-700 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- v1.96：关于弹窗（文案照搬 App，版本行适配网页版） -->
+  <div id="about-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeAboutModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4">
+      <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">关于</h3>
+      <div class="text-sm sm:text-base text-slate-700 leading-relaxed">
+        <div class="font-extrabold text-slate-900">专升本700词 · 网课配套背单词系统</div>
+        <div>网页 <span id="about-web-version"></span></div>
+        <div class="mt-3">700 词 · 26 天通关，面向零基础考生。</div>
+        <div>作者：TaiYing</div>
+        <div>项目：github.com/erling060512-sudo/700</div>
+        <div>学习进度存在本机，卸载或清除数据前请先用页面内备份导出。</div>
+      </div>
+      <button onclick="closeAboutModal()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">好的</button>
+    </div>
+  </div>
+
+  <!-- v1.96：检查更新发现新版弹窗（给刷新按钮；网页版热更新，刷新即新版） -->
+  <div id="update-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeUpdateModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4">
+      <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">检查更新</h3>
+      <div id="update-modal-text" class="text-sm sm:text-base font-bold text-slate-700"></div>
+      <div class="flex gap-2.5">
+        <button onclick="location.reload()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold transition shadow-sm">刷新页面</button>
+        <button onclick="closeUpdateModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold transition">稍后</button>
       </div>
     </div>
   </div>
@@ -6924,6 +6972,132 @@
     }
 
     // =========================================================================
+    // 15.5 检查更新 / 更新日志 / 关于（v1.96，照搬手机 App 壳顶栏三按钮）
+    // App 壳运行时往顶栏工具行注入「🔄 检查更新」「📋 更新日志」「ℹ️ 关于」
+    // 三个同款按钮（className 与“备份/导入”相同）；网页版内置同款三按钮，
+    // 功能在网页里实现。APK 壳内隐藏网页内置三按钮（壳会注入自己的，不藏
+    // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
+    // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
+    // =========================================================================
+    const WEB_VERSION = "1.96";
+    let changelogLoaded = false;
+
+    function isInAppShell() {
+      return !!window.ZSB700App;
+    }
+
+    function initAppButtons() {
+      const verEl = document.getElementById("about-web-version");
+      if (verEl) verEl.textContent = "v" + WEB_VERSION;
+      // 三按钮初始 display:none。桥由 addJavascriptInterface 注入、页面脚本
+      // 执行前就在：脚本末尾立刻判定——浏览器里马上显示（赶在首帧前后，
+      // 工具行不二次排布），壳里保持隐藏不闪现重复按钮；再在
+      // DOMContentLoaded 与短延迟各复查一次兜底。
+      const apply = () => {
+        const hide = isInAppShell();
+        ["btn-check-update", "btn-changelog", "btn-about"].forEach((id) => {
+          const b = document.getElementById(id);
+          if (b) b.style.display = hide ? "none" : "";
+        });
+      };
+      apply();
+      document.addEventListener("DOMContentLoaded", apply);
+      setTimeout(apply, 600);
+    }
+
+    function openAboutModal() {
+      document.getElementById("about-modal").classList.remove("hidden");
+    }
+    function closeAboutModal() {
+      document.getElementById("about-modal").classList.add("hidden");
+    }
+    function closeUpdateModal() {
+      document.getElementById("update-modal").classList.add("hidden");
+    }
+    function closeChangelogModal() {
+      document.getElementById("changelog-modal").classList.add("hidden");
+    }
+
+    // 更新日志：照搬 App——先弹窗显示“正在加载更新日志…”，再 fetch raw
+    // CHANGELOG.md（带缓存戳，不用 api.github.com）渲染最近 10 条。
+    function openChangelogModal() {
+      document.getElementById("changelog-modal").classList.remove("hidden");
+      loadChangelog(false);
+    }
+
+    function loadChangelog(force) {
+      const box = document.getElementById("changelog-body");
+      if (!box || (changelogLoaded && !force)) return;
+      box.innerHTML = '<div class="text-slate-500 font-bold">正在加载更新日志…</div>';
+      fetch("https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md?t=" + Date.now())
+        .then((res) => { if (!res.ok) throw new Error("HTTP " + res.status); return res.text(); })
+        .then((md) => {
+          box.innerHTML = renderChangelogMarkdown(md);
+          changelogLoaded = true;
+        })
+        .catch(() => {
+          box.innerHTML = '<div class="space-y-2"><div class="font-bold text-rose-600">更新日志加载失败，请联网后再试。</div>' +
+            '<button onclick="loadChangelog(true)" class="px-3.5 py-2 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition">重试</button></div>';
+        });
+    }
+
+    function escapeAboutHtml(text) {
+      return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderChangelogMarkdown(md) {
+      const inline = (t) => escapeAboutHtml(t)
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/`([^`]+)`/g, '<code class="bg-slate-200/70 rounded px-1 text-[0.85em] break-all">$1</code>');
+      const entries = String(md || "").split(/\n(?=## )/).filter((e) => e.trim().startsWith("## "));
+      if (!entries.length) return '<div class="text-slate-500 font-bold">暂无更新日志。</div>';
+      const html = entries.slice(0, 10).map((entry) => {
+        const lines = entry.trim().split("\n");
+        const title = lines[0].replace(/^##\s*/, "");
+        const body = lines.slice(1).map((line) => {
+          const t = line.trim();
+          if (!t) return "";
+          if (t.startsWith("- ")) return '<div class="pl-4 -indent-3 break-words">• ' + inline(t.slice(2)) + "</div>";
+          return '<div class="break-words">' + inline(t) + "</div>";
+        }).join("");
+        return '<div class="space-y-1.5"><div class="font-extrabold text-[#1e3a8a]">' + inline(title) + "</div>" + body + "</div>";
+      }).join("");
+      return html + '<div class="text-xs text-slate-400 font-bold">只显示最近 10 条，完整日志在 GitHub 仓库的 CHANGELOG.md。</div>';
+    }
+
+    function compareWebVersions(a, b) {
+      const pa = String(a).split(".").map((n) => parseInt(n, 10) || 0);
+      const pb = String(b).split(".").map((n) => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const d = (pa[i] || 0) - (pb[i] || 0);
+        if (d) return d;
+      }
+      return 0;
+    }
+
+    // 检查更新：先 toast“正在检查更新…”，fetch version.json（Pages 直链 +
+    // 缓存戳，不用 api.github.com）比对 webVersion 与内嵌 WEB_VERSION。
+    function checkWebUpdate() {
+      showToast("正在检查更新…", "🔄", 4000);
+      fetch("https://erling060512-sudo.github.io/700/version.json?t=" + Date.now())
+        .then((res) => { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+        .then((data) => {
+          const latest = data && data.webVersion ? String(data.webVersion) : "";
+          if (!latest) throw new Error("no webVersion");
+          if (compareWebVersions(latest, WEB_VERSION) > 0) {
+            const text = document.getElementById("update-modal-text");
+            if (text) text.textContent = "有新版 v" + latest + "（当前 v" + WEB_VERSION + "），刷新页面即可更新。";
+            document.getElementById("update-modal").classList.remove("hidden");
+          } else {
+            showToast("已是最新版 v" + WEB_VERSION, "✅", 3000);
+          }
+        })
+        .catch(() => {
+          showToast("检查更新失败，请联网后再试。", "⚠️", 3500);
+        });
+    }
+
+    // =========================================================================
     // 16. 系统启动初始化
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
@@ -6949,6 +7123,11 @@
         window.speechSynthesis.getVoices();
       }
     });
+
+    // v1.96：三按钮立刻判定显隐（脚本在 body 末尾，顶栏 DOM 已解析完，
+    // 桥在页面脚本执行前就在）——浏览器马上显示、工具行不二次排布；
+    // APK 壳里保持隐藏，壳注入自己的三按钮，不重复不闪现。
+    initAppButtons();
   </script>
 </body>
 </html>
