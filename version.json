@@ -4,7 +4,7 @@
   "apkVersionCode": 22,
   "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.10：全站流畅度排查优化——Tailwind 改预编译静态 CSS 去掉 CDN 运行时、启动懒渲染、切页相同列表跳过重建、网格分批按帧预算、滚动零 DOM 写、动画合成层化；本地包全覆盖时全站零在线语音预加载。",
+  "releaseNotes": "v2.11：顺序连读改版——取消「单词+短语」连读模式，连读只读单词；新增「读1遍 | 读3遍」胶囊切换遍数（选择记住），顺序连读按钮独立启动；读3遍时每词连读三遍再切下一词。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -12,5 +12,5 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "2.10"
+  "webVersion": "2.11"
 }
