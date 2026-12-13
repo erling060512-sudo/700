@@ -3148,8 +3148,10 @@
               // 顶栏收起态（自动收起）：只关心往上累计
               if (dy < 0) { scrollAccumUp += -dy; scrollAccumDown = 0; }
               else if (dy > 0) { scrollAccumUp = 0; }
-              if (suppressHeaderShow) {
-                // 程序滚动期间不攒“上滑展开”，免得滚完立刻弹出来
+              if (suppressHeaderShow || (batchController.active && batchPinTop)) {
+                // 程序滚动期间不攒“上滑展开”，免得滚完立刻弹出来；
+                // v2.12：连读钉卡期间同理——纠偏上滚把顶栏顶出来会盖住卡顶，
+                // 看着就像卡片没顶到最上方；连读钉住期间顶栏保持收起
                 scrollAccumUp = 0;
               } else if (scrollAccumUp >= HEADER_SCROLL_TRIGGER) {
                 headerEl.classList.remove("header-hidden");
@@ -5301,16 +5303,26 @@
     // 时，把垫高块按“缺口 + 0.6×视口高”再加高、重新钉上去，每张卡最多 6 次；贴到顶端（差 ≤6px）就停。
     // 短卡缺口大、垫得就多（短的卡片顶端照样能滑到和页面顶端齐平），长卡缺口小、几乎不加；桌面端优先保证，手机同样生效。
     function verifyBatchPin(cardEl, token, attempts) {
-      if (!batchController.active || token !== batchPinToken || !cardEl || !cardEl.classList.contains("card-active-reading")) return;
+      // v2.12：校验不再只管“页面滚到底”一种情况——离屏卡 content-visibility
+      // 估算高度（340px）与实际高度差很多，连读过半后上方卡片陆续真实渲染、
+      // 滚动锚定微调，平滑滚动落点会漂移，卡顶停在顶端下方（泰英电脑端
+      // 实测前半段顶齐、过半不顶齐）。停稳后实测偏差：无论是否滚到底，
+      // 偏差 >6px 就即时纠正到位（scrollBy auto 打断未走完的平滑滚动），
+      // 180ms 后复测，最多 6 次；垫高不足时先加高垫高块再纠正。
+      // 用户手动滚开松开钉住（batchPinTop=false）后校验直接退出，不跟用户抢。
+      if (!batchController.active || !batchPinTop || token !== batchPinToken || !cardEl || !cardEl.classList.contains("card-active-reading")) return;
       const gap = cardEl.getBoundingClientRect().top;
-      const remaining = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-      if (gap > 6 && remaining < 4 && attempts < 6) {
-        const spacer = document.getElementById("batch-bottom-spacer");
-        const cur = spacer.offsetHeight || window.innerHeight;
-        spacer.style.height = (cur + gap + Math.round(window.innerHeight * 0.6)) + "px";
-        pinCardToTop(cardEl);
-        setTimeout(() => verifyBatchPin(cardEl, token, attempts + 1), 420);
+      if (Math.abs(gap) <= 6 || attempts >= 6) return;
+      if (gap > 6) {
+        const remaining = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+        if (remaining < gap + 4) {
+          const spacer = document.getElementById("batch-bottom-spacer");
+          const cur = spacer.offsetHeight || window.innerHeight;
+          spacer.style.height = (cur + (gap - remaining) + Math.round(window.innerHeight * 0.6)) + "px";
+        }
       }
+      window.scrollBy({ top: gap, behavior: "auto" });
+      setTimeout(() => verifyBatchPin(cardEl, token, attempts + 1), 180);
     }
 
     // v1.46：连读时短卡顶不到顶——页面不够长时，卡片顶端滚不到屏幕顶端；切卡前先算一算，
@@ -7919,7 +7931,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.11";
+    const WEB_VERSION = "2.12";
     let changelogLoaded = false;
 
     function isInAppShell() {

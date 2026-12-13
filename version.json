@@ -4,7 +4,7 @@
   "apkVersionCode": 22,
   "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.11：顺序连读改版——取消「单词+短语」连读模式，连读只读单词；新增「读1遍 | 读3遍」胶囊切换遍数（选择记住），顺序连读按钮独立启动；读3遍时每词连读三遍再切下一词。",
+  "releaseNotes": "v2.12：顺序连读卡片顶齐修复——连读过半后卡片不再顶到页面最上方，原因是离屏卡估算高度与实际高度差导致平滑滚动落点漂移、旧校验只管滚到底的情况；现停稳后实测偏差即时纠正，电脑手机一致。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -12,5 +12,5 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "2.11"
+  "webVersion": "2.12"
 }
