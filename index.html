@@ -533,6 +533,12 @@
          （1152px）居中列，视口越宽列右缘离视口右缘越远。padding-right 用
          clamp 按视口宽算刚好避开胶囊的量：窄电脑（1024）留 140px，约
          1400px 以上列右缘已在胶囊左缘之外、留 0，不留无谓的空档。 */
+    /* v2.13：弹窗打开时滚动不穿透到底下页面（滚轮/触摸滑动链截断，
+       弹窗内部可滚区照常滚）；背景锁定见 syncModalScrollLock */
+    #word-popup-modal, #backup-modal, #changelog-modal, #about-modal,
+    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm {
+      overscroll-behavior: contain;
+    }
     @media (min-width: 1024px) {
       #btn-haptics { display: none; }
       #main-header > div:first-child > div:first-child > div:first-child {
@@ -1187,7 +1193,7 @@
 
   <!-- 跨版本向后兼容「导出与导入」双模同步中心弹窗（Schema v3 + 万能解析器）     -->
   <!-- ========================================================================= -->
-  <div id="backup-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4">
+  <div id="backup-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) requestCloseBackupModal()">
     <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
@@ -3140,6 +3146,13 @@
           // tickingScroll 放回 false，下一次滚动还能正常处理。
           try {
           const currentY = window.scrollY;
+          // v2.13：弹窗锁背景期间 scrollY 被钉成 0、关弹窗又恢复原位，
+          // 这两次程序位移不许被当成用户滑动去收/展顶栏，只同步基准
+          if (window.__modalScrollLockY != null) {
+            lastScrollY = currentY;
+            scrollAccumDown = 0; scrollAccumUp = 0;
+            return;
+          }
           const headerEl = document.getElementById("main-header");
           const dy = currentY - lastScrollY;
 
@@ -3699,7 +3712,7 @@
         closeVoicePackModal();
         return true;
       }
-      if (visible("backup-modal")) { closeBackupModal(); return true; }
+      if (visible("backup-modal")) { requestCloseBackupModal(); return true; } // v2.13：导入框有内容时先确认，防误丢存档码
       if (visible("changelog-modal")) { closeChangelogModal(); return true; }
       if (visible("about-modal")) { closeAboutModal(); return true; }
       if (visible("update-modal")) { closeUpdateModal(); return true; }
@@ -3716,6 +3729,57 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeTopOverlay();
     });
+
+    // v2.13：弹窗锁背景滚动（泰英 2026-12-15 反馈：弹窗开着滚鼠标滚轮，
+    // 底下页面还上下滚）。任一弹窗打开就把 body 钉在原滚动位（position
+    // fixed + top 负偏移，手机触摸滑动同样滚不动底下页面），全部关完
+    // 恢复原滚动位置；弹窗内部可滚区不受影响，overscroll-behavior:
+    // contain 截断滚动链。监听 7 个弹窗的 class 变化统一同步，各开/关
+    // 函数不用逐个改；叠开（删除确认压在资源包弹窗上）只锁一次。
+    const MODAL_IDS = ["word-popup-modal", "backup-modal", "changelog-modal",
+      "about-modal", "update-modal", "voice-pack-modal", "voice-pack-delete-confirm"];
+    window.__modalScrollLockY = null;
+    function syncModalScrollLock() {
+      const anyOpen = MODAL_IDS.some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      });
+      if (anyOpen && window.__modalScrollLockY == null) {
+        window.__modalScrollLockY = window.scrollY;
+        const b = document.body.style;
+        b.position = "fixed";
+        b.top = (-window.__modalScrollLockY) + "px";
+        b.left = "0"; b.right = "0"; b.width = "100%";
+      } else if (!anyOpen && window.__modalScrollLockY != null) {
+        const y = window.__modalScrollLockY;
+        const b = document.body.style;
+        b.position = ""; b.top = ""; b.left = ""; b.right = ""; b.width = "";
+        window.scrollTo(0, y);
+        // 恢复位移不算用户滑动：基准同步掉，顶栏保持开弹窗前的收/展状态
+        lastScrollY = window.scrollY;
+        scrollAccumDown = 0; scrollAccumUp = 0;
+        window.__modalScrollLockY = null;
+      }
+    }
+    try {
+      const modalLockObserver = new MutationObserver(syncModalScrollLock);
+      MODAL_IDS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) modalLockObserver.observe(el, { attributes: true, attributeFilter: ["class"] });
+      });
+    } catch (e) { /* 无 MutationObserver 的老内核：退回原行为，不锁 */ }
+
+    // v2.13：备份弹窗点遮罩/Esc/返回键关闭（泰英 2026-12-15 明确要求点
+    // 空白能关，推翻此前故意不设遮罩关闭）；导入框里有粘贴内容时先确认
+    // 防误丢，空框直接关。导入成功后的程序关闭仍走 closeBackupModal。
+    function requestCloseBackupModal() {
+      const ta = document.getElementById("sync-code-textarea");
+      if (ta && ta.value.trim() &&
+          !window.confirm("导入框里还有粘贴的内容，关闭后会清空。确定关闭吗？")) {
+        return;
+      }
+      closeBackupModal();
+    }
 
     // v2.04：资源包检查更新。已装版本：壳内读桥 status.packVersion，
     // 浏览器读导入时存的 meta.packVersion；最新版本 fetch version.json
