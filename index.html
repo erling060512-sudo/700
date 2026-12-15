@@ -2753,8 +2753,21 @@
     }
     function releasePooledAudio(a) {
       if (!a) return;
-      try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+      // v2.13：回池前速率归 1，别把慢速的 defaultPlaybackRate 带给下一次复用
+      try { a.pause(); a.defaultPlaybackRate = 1.0; a.playbackRate = 1.0; a.removeAttribute("src"); a.load(); } catch (e) {}
       if (audioPoolIdle.length < AUDIO_POOL_SIZE) audioPoolIdle.push(a);
+    }
+    // v2.13：统一设播放速率（慢速跟读/慢速精听 0.55 倍，v1.29 泰英定的明显慢档；
+    // 正常/连读3遍/顺序连读 1.0）。必须 defaultPlaybackRate 与 playbackRate 一起设：
+    // 浏览器换 src 重新加载时把 playbackRate 重置为 defaultPlaybackRate，本地资源包
+    // 路径原来先设 playbackRate 再设 src，慢速被重置成 1.0，听着跟常速一样（泰英
+    // 2026-12-15 反馈）。preservesPitch 保音调，慢放不变粗嗓。本地 TTS 慢速仍 0.5。
+    function applySpeakRate(audio, isSlow) {
+      const rate = isSlow ? 0.55 : 1.0;
+      try { audio.defaultPlaybackRate = rate; } catch (e) {}
+      try { audio.playbackRate = rate; } catch (e) {}
+      try { audio.preservesPitch = true; } catch (e) {}
+      try { audio.webkitPreservesPitch = true; } catch (e) {}
     }
     let pendingSpeakResolve = null; // v1.38：正在等发音结束的 speakText 的 resolve，暂停/停止时先把它放行
     let speakGeneration = 0; // v1.91：点读代次——每次 speakText 入口递增；旧一次 speakText 的熔断/报错/结束回调凭它认出自己已过期，不再续取下一路、不再降级本地发声
@@ -4065,7 +4078,7 @@
           let settled = false;
           currentAudioObj = audio;
           currentAudioCacheKey = cacheKey || null;
-          audio.playbackRate = isSlow ? 0.55 : 1.0;
+          applySpeakRate(audio, isSlow);
           try { audio.currentTime = 0; } catch (e) {}
           updateEngineBadge(entry.source === "baidu" ? "🔵 百度翻译语音" : `🟢 有道真人在线发音 (${accentLabel(entry.type)})`, false);
           audio.onended = () => { if (!settled) { settled = true; finish(); } };
@@ -4085,7 +4098,7 @@
           audio.src = youdaoUrl(cleanText, type);
           currentAudioObj = audio;
           currentAudioCacheKey = null;
-          audio.playbackRate = isSlow ? 0.55 : 1.0;
+          applySpeakRate(audio, isSlow);
 
           // 2.5 秒熔断保护：超时直接降级本地，不进下一路（网慢时不要多等）
           const timeoutId = setTimeout(() => {
@@ -4161,7 +4174,7 @@
           audio.src = baiduUrl(cleanText);
           currentAudioObj = audio;
           currentAudioCacheKey = null;
-          audio.playbackRate = isSlow ? 0.55 : 1.0;
+          applySpeakRate(audio, isSlow);
 
           const timeoutId = setTimeout(() => {
             if (!settled) {
@@ -4284,7 +4297,7 @@
             const audio = cached.audio;
             currentAudioObj = audio;
             currentAudioCacheKey = rung.key;
-            audio.playbackRate = isSlow ? 0.55 : 1.0;
+            applySpeakRate(audio, isSlow);
             updateEngineBadge(cached.source === "baidu" ? "🔵 百度翻译语音" : `🟢 有道真人在线发音 (${accentLabel(cached.type)})`, false);
             let started = false;
             let handled = false;
@@ -4381,7 +4394,6 @@
             currentVoicePackObjectUrl = url;
             currentAudioObj = audio;
             currentAudioCacheKey = null;
-            audio.playbackRate = isSlow ? 0.55 : 1.0;
             race.winner = "local"; race.started = true; clearRaceTimer();
             updateEngineBadge(`🟢 本地真人发音 (${accentLabel(prefType)})`, false);
             const cleanup = () => {
@@ -4399,6 +4411,7 @@
             audio.onended = () => { if (!settled) { settled = true; cleanup(); finish(); } };
             audio.onerror = failToOnline;
             audio.src = url;
+            applySpeakRate(audio, isSlow); // v2.13：src 之后再设速率（先设会被换源加载重置，慢速失效）
             const p = audio.play();
             if (p && typeof p.catch === "function") p.catch(failToOnline);
           }).catch(() => { if (myGen === speakGeneration) tryRung(0); });
@@ -7931,7 +7944,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.12";
+    const WEB_VERSION = "2.13";
     let changelogLoaded = false;
 
     function isInAppShell() {
