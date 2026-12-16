@@ -897,9 +897,9 @@
             <select id="flash-day-select" onchange="onFlashFilterChange()" class="hidden" aria-hidden="true" tabindex="-1">
               <option value="ALL">📚 全部 PDF 核心词库（Day 1 ~ Day 26）</option>
               <option value="UNMASTERED">⏳ 仅看尚未掌握的生词</option>
-              <option value="MASTERED">✅ 仅看已掌握的单词</option>
+              <option value="MASTERED">✅ 仅看已掌握的单词（含从未错过）</option>
               <!-- v2.15：「✅ 已攻克错题」选项由 JS 动态插入这里（错过后已掌握、标词数，0 词不显示） -->
-              <optgroup id="flash-wrong-day-optgroup" label="📕 每日错题 (Day 1 ~ Day 26)">
+              <optgroup id="flash-wrong-day-optgroup" label="📕 每日错题（主栏）(Day 1 ~ Day 26)">
                 <!-- JS 动态填充：只列错题本里有词的天 -->
               </optgroup>
               <optgroup id="flash-day-optgroup" label="按 26 天打卡计划筛选">
@@ -1027,7 +1027,7 @@
 
           <div class="md:col-span-6 relative" id="quiz-bank-dropdown">
             <button type="button" id="quiz-bank-btn" onmouseenter="warmupQuizAudio()" onpointerdown="warmupQuizAudio()" onclick="toggleBankDropdown('quiz', event)" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-slate-900 text-xs sm:text-sm font-extrabold rounded-xl px-3 py-2.5 focus:outline-none cursor-pointer text-left flex items-center justify-between gap-2">
-              <span id="quiz-bank-btn-label" class="truncate">📚 测验题库：全部高频词库（随机抽10题）</span>
+              <span id="quiz-bank-btn-label" class="truncate">📚 全部高频词库（随机抽10题）</span>
               <span class="text-slate-500 shrink-0">▼</span>
             </button>
             <!-- v1.46：题库多选下拉面板——每行左侧一个小方框：点行本身单选，点方框多选；面板可滚动，底部留了垫高，滑到最底最后一行也不会被确认胶囊挡住 -->
@@ -1036,12 +1036,12 @@
             </div>
             <!-- 隐藏的 select：单选状态仍走原来的 value，现有逻辑不动 -->
             <select id="quiz-scope-select" onchange="startNewQuiz()" class="hidden" aria-hidden="true" tabindex="-1">
-              <option value="ALL">📚 测验题库：全部高频词库（随机抽10题）</option>
-              <option value="STUBBORN">📕 测验题库：顽固生词本（全部错题特训）</option>
+              <option value="ALL">📚 全部高频词库（随机抽10题）</option>
+              <option value="STUBBORN">📕 错题本主栏（未攻克的全部错题）</option>
               <!-- v2.15：「✅ 已攻克错题」题库由 JS 动态插入这里（标词数，0 词不显示，与每日错题空天口径一致） -->
-              <option value="HIGH_RISK">🚨 测验题库：高频易错词（全部错 ≥2 次，含已攻克）</option>
+              <option value="HIGH_RISK">🚨 高频易错（全部错≥2次，含已攻克与未攻克）</option>
               <!-- v2.15：「🚨 已攻克高频错词」题库由 JS 动态插入这里（已攻克里错 ≥2 次，标词数，0 词不显示） -->
-              <optgroup id="quiz-wrong-day-optgroup" label="📕 每日错题 (Day 1 ~ Day 26)">
+              <optgroup id="quiz-wrong-day-optgroup" label="📕 每日错题（主栏）(Day 1 ~ Day 26)">
                 <!-- JS 动态填充：只列错题本里有词的天 -->
               </optgroup>
               <optgroup label="📅 指定每日任务 (Day 1 ~ Day 26)" id="quiz-day-optgroup">
@@ -1127,7 +1127,7 @@
             <!-- v2.15：快捷测验按钮跟随当前栏位——主栏测错题本主栏词库（🎯 错题本反应测验），
                  已掌握栏测已攻克错题词库（✅ 已攻克错题测验，0 词禁用）；文案带词数，见 renderStubbornCards -->
             <button onclick="startStubbornQuiz()" id="btn-stubborn-quiz" class="px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
-              🎯 错题本反应测验
+              🎯 错题本主栏测验
             </button>
           </div>
         </div>
@@ -5953,7 +5953,7 @@
       if (g === "common") return "📌 常用";
       if (g === "conquered") return "✅ 已攻克";
       if (g === "high") return "🚨 高频错词";
-      if (g === "wrong") return "📕 每日错题 (Day 1 ~ Day 26)";
+      if (g === "wrong") return "📕 每日错题（主栏）(Day 1 ~ Day 26)";
       if (g === "day") return kind === "flash" ? "📅 按 26 天打卡计划筛选" : "📅 指定每日任务 (Day 1 ~ Day 26)";
       return "";
     }
@@ -5979,7 +5979,7 @@
     }
     // 面板行文案去掉尾部词数（右侧徽章统一显示，免得一行里出现两次词数）
     function bankPanelText(text) {
-      return text.replace(/ · \d+词）$/, "）").replace(/（\d+词）$/, "").replace(/ · 错 \d+ 词$/, "");
+      return text.replace(/ · \d+词）$/, "）").replace(/（\d+词）$/, "").replace(/ · (?:主栏)?错 \d+ 词$/, "");
     }
     function bankLabelFor(kind, value) {
       const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
@@ -6178,7 +6178,7 @@
         if (c === 0) return;
         const opt = document.createElement("option");
         opt.value = `DAYWRONG_${p.day}`;
-        opt.textContent = `Day ${p.day} · 错 ${c} 词`;
+        opt.textContent = `Day ${p.day} · 主栏错 ${c} 词`;
         group.appendChild(opt);
       });
       // 之前选的那天还有错题就保持选中；那天清零了就退回顽固生词本
@@ -6208,7 +6208,7 @@
         if (c === 0) return;
         const opt = document.createElement("option");
         opt.value = `DAYWRONG_${p.day}`;
-        opt.textContent = `Day ${p.day} · 错 ${c} 词`;
+        opt.textContent = `Day ${p.day} · 主栏错 ${c} 词`;
         group.appendChild(opt);
       });
       // 之前选的那天还有错题就保持选中；那天清零了就退回“全部”并刷新卡片
@@ -6252,13 +6252,13 @@
       let flashNeedsRender = false;
       [
         { kind: "quiz", selectId: "quiz-scope-select", value: "MASTERED_WRONG", count: conquered.length,
-          beforeValue: "HIGH_RISK", label: `✅ 测验题库：已攻克错题（${conquered.length}词）`, fallback: "STUBBORN" },
+          beforeValue: "HIGH_RISK", label: `✅ 已攻克错题（错过已掌握 · ${conquered.length}词）`, fallback: "STUBBORN" },
         { kind: "quiz", selectId: "quiz-scope-select", value: "MASTERED_HIGH_RISK", count: conqueredHigh.length,
           beforeGroupId: "quiz-wrong-day-optgroup",
-          label: `🚨 测验题库：已攻克高频错词（错 ≥2 次 · ${conqueredHigh.length}词）`, fallback: "STUBBORN" },
+          label: `🚨 已攻克高频（已掌握错≥2次 · ${conqueredHigh.length}词）`, fallback: "STUBBORN" },
         { kind: "flash", selectId: "flash-day-select", value: "MASTERED_WRONG", count: conquered.length,
           beforeGroupId: "flash-wrong-day-optgroup",
-          label: `✅ 已攻克错题（错过后已掌握 · ${conquered.length}词）`, fallback: "ALL" },
+          label: `✅ 已攻克错题（错过已掌握 · ${conquered.length}词）`, fallback: "ALL" },
       ].forEach(cfg => {
         const select = document.getElementById(cfg.selectId);
         if (!select) return;
@@ -6289,9 +6289,9 @@
       const quizSelect = document.getElementById("quiz-scope-select");
       if (quizSelect) {
         const sbOpt = Array.from(quizSelect.options).find(o => o.value === "STUBBORN");
-        if (sbOpt) sbOpt.textContent = `📕 测验题库：顽固生词本（全部错题特训 · ${appState.stubbornIds.length}词）`;
+        if (sbOpt) sbOpt.textContent = `📕 错题本主栏（未攻克的全部错题 · ${appState.stubbornIds.length}词）`;
         const hrOpt = Array.from(quizSelect.options).find(o => o.value === "HIGH_RISK");
-        if (hrOpt) hrOpt.textContent = `🚨 测验题库：高频易错词（全部错 ≥2 次，含已攻克 · ${highRiskCount}词）`;
+        if (hrOpt) hrOpt.textContent = `🚨 高频易错（全部错≥2次，含已攻克与未攻克 · ${highRiskCount}词）`;
       }
       renderBankPanel("quiz"); syncBankButtonLabel("quiz");
       renderBankPanel("flash"); syncBankButtonLabel("flash");
@@ -6989,7 +6989,7 @@
         return;
       }
       if (appState.stubbornIds.length === 0) {
-        showToast("你的顽固生词本目前为空，先去背词或测验吧！", "🎉");
+        showToast("错题本主栏目前为空，先去背词或测验吧！", "🎉");
         return;
       }
       document.getElementById("quiz-scope-select").value = "STUBBORN";
@@ -8120,7 +8120,7 @@
             ? "px-4 py-2 sm:py-2.5 rounded-xl bg-slate-300 text-slate-500 text-xs sm:text-sm font-extrabold transition shadow-sm cursor-not-allowed"
             : "px-4 py-2 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         } else {
-          sbQuizBtn.textContent = `🎯 错题本反应测验（${mainList.length}词）`;
+          sbQuizBtn.textContent = `🎯 错题本主栏测验（${mainList.length}词）`;
           sbQuizBtn.disabled = false;
           sbQuizBtn.className = "px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         }
