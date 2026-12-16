@@ -1038,8 +1038,9 @@
             <select id="quiz-scope-select" onchange="startNewQuiz()" class="hidden" aria-hidden="true" tabindex="-1">
               <option value="ALL">📚 测验题库：全部高频词库（随机抽10题）</option>
               <option value="STUBBORN">📕 测验题库：顽固生词本（全部错题特训）</option>
-              <option value="HIGH_RISK">🚨 测验题库：高频易错词（仅错 ≥ 2 次）</option>
               <!-- v2.15：「✅ 已攻克错题」题库由 JS 动态插入这里（标词数，0 词不显示，与每日错题空天口径一致） -->
+              <option value="HIGH_RISK">🚨 测验题库：高频易错词（全部错 ≥2 次，含已攻克）</option>
+              <!-- v2.15：「🚨 已攻克高频错词」题库由 JS 动态插入这里（已攻克里错 ≥2 次，标词数，0 词不显示） -->
               <optgroup id="quiz-wrong-day-optgroup" label="📕 每日错题 (Day 1 ~ Day 26)">
                 <!-- JS 动态填充：只列错题本里有词的天 -->
               </optgroup>
@@ -1079,60 +1080,60 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-3 border-t border-slate-100">
           <div class="lg:col-span-6 bg-blue-50/70 border border-blue-200/80 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-1.5">
-              <span class="text-xs font-extrabold text-[#1e3a8a]">听读训练：</span>
+              <span class="text-xs sm:text-sm font-extrabold text-[#1e3a8a]">听读训练：</span>
               <div class="bg-white p-1 rounded-xl flex items-center border border-blue-200">
-                <button onclick="setBatchReadRepeat(1)" id="sb-rrepeat-1" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[#1e3a8a] text-white transition">
+                <button onclick="setBatchReadRepeat(1)" id="sb-rrepeat-1" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
                   🔈 读1遍
                 </button>
-                <button onclick="setBatchReadRepeat(3)" id="sb-rrepeat-3" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setBatchReadRepeat(3)" id="sb-rrepeat-3" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   🔁 读3遍
                 </button>
               </div>
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="text-xs font-extrabold text-slate-700">速度：</span>
+              <span class="text-xs sm:text-sm font-extrabold text-slate-700">速度：</span>
               <div class="bg-white p-1 rounded-xl flex items-center border border-blue-200">
-                <button onclick="setBatchReadSpeed('fast')" id="sb-rspeed-fast" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setBatchReadSpeed('fast')" id="sb-rspeed-fast" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   快
                 </button>
-                <button onclick="setBatchReadSpeed('medium')" id="sb-rspeed-medium" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[#1e3a8a] text-white transition">
+                <button onclick="setBatchReadSpeed('medium')" id="sb-rspeed-medium" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
                   中
                 </button>
-                <button onclick="setBatchReadSpeed('slow')" id="sb-rspeed-slow" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setBatchReadSpeed('slow')" id="sb-rspeed-slow" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   慢
                 </button>
               </div>
             </div>
-            <button onclick="toggleStubbornBatchPlay()" id="btn-stubborn-batch" class="px-4 py-2 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+            <button onclick="toggleStubbornBatchPlay()" id="btn-stubborn-batch" class="px-4 py-2 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
               ▶️ 连读全部错题
             </button>
           </div>
 
           <div class="lg:col-span-6 bg-rose-50/70 border border-rose-200/80 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-1.5">
-              <span class="text-xs font-extrabold text-rose-900">反应时限：</span>
+              <span class="text-xs sm:text-sm font-extrabold text-rose-900">反应时限：</span>
               <div class="bg-white p-1 rounded-xl flex items-center border border-rose-200">
-                <button onclick="setQuizSeconds(5)" id="sb-qsec-5" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-rose-600 text-white transition">
+                <button onclick="setQuizSeconds(5)" id="sb-qsec-5" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
                   ⏱️ 5秒
                 </button>
-                <button onclick="setQuizSeconds(4)" id="sb-qsec-4" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setQuizSeconds(4)" id="sb-qsec-4" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   ⚡ 4秒
                 </button>
-                <button onclick="setQuizSeconds(0)" id="sb-qsec-0" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setQuizSeconds(0)" id="sb-qsec-0" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   ♾️ 不限
                 </button>
               </div>
             </div>
             <!-- v2.15：快捷测验按钮跟随当前栏位——主栏测错题本主栏词库（🎯 错题本反应测验），
                  已掌握栏测已攻克错题词库（✅ 已攻克错题测验，0 词禁用）；文案带词数，见 renderStubbornCards -->
-            <button onclick="startStubbornQuiz()" id="btn-stubborn-quiz" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+            <button onclick="startStubbornQuiz()" id="btn-stubborn-quiz" class="px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
               🎯 错题本反应测验
             </button>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span class="text-xs text-slate-500">💡 提示：在错题测验中答对某个词后，可直接点击「彻底掌握，移出错题本」。</span>
+          <span class="text-xs sm:text-sm text-slate-500">💡 提示：在错题测验中答对某个词后，可直接点击「彻底掌握，移出错题本」。</span>
           <div class="flex items-center gap-2">
             <!-- v1.48：视图切换改成胶囊分段（跟空间一样：两列/单张并排，点哪个就是哪个；之前是单个切换按钮；错题本默认两列） -->
             <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
@@ -1169,7 +1170,7 @@
               ✅ 已掌握 (<span id="sb-subtab-mastered-count">0</span>)
             </button>
           </div>
-          <span class="text-xs text-slate-500">错过、后来标为已掌握的词收在“已掌握”里；再答错会自动回到错题本。</span>
+          <span class="text-xs sm:text-sm text-slate-500">错过、后来标为已掌握的词收在“已掌握”里；再答错会自动回到错题本。</span>
         </div>
       </div>
 
@@ -5332,8 +5333,8 @@
         if (el) el.className = flashCls(r === v);
       });
       const sbCls = (on) => on
-        ? "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[#1e3a8a] text-white transition"
-        : "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+        ? "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition"
+        : "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       [["sb-rrepeat-1", 1], ["sb-rrepeat-3", 3]].forEach(([id, v]) => {
         const el = document.getElementById(id);
         if (el) el.className = sbCls(r === v);
@@ -5371,8 +5372,8 @@
         if (el) el.className = flashCls(s === v);
       });
       const sbCls = (on) => on
-        ? "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[#1e3a8a] text-white transition"
-        : "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+        ? "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition"
+        : "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       [["sb-rspeed-fast", "fast"], ["sb-rspeed-medium", "medium"], ["sb-rspeed-slow", "slow"]].forEach(([id, v]) => {
         const el = document.getElementById(id);
         if (el) el.className = sbCls(s === v);
@@ -5631,10 +5632,10 @@
       if (sBtn) {
         if (batchController.active && batchController.source === "stubborn") {
           sBtn.textContent = "⏹ 停止连读";
-          sBtn.className = "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+          sBtn.className = "px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         } else {
           sBtn.textContent = "▶️ 连读全部错题";
-          sBtn.className = "px-4 py-2 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+          sBtn.className = "px-4 py-2 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         }
       }
     }
@@ -5939,15 +5940,46 @@
     let quizBankMulti = [];  // 测验多选的题库 value 列表
     let bankDropdownOpen = null; // 当前打开的面板："flash" / "quiz" / null
 
-    function bankGroupOf(value) {
+    // v2.15：题库/词库下拉分组——常用靠前，其后已攻克、高频、每日错题、按天，
+    // 一眼扫到要测哪批；闪卡同结构（常用/已攻克/每日错题/按天）。
+    function bankGroupOf(kind, value) {
       if (value.startsWith("DAYWRONG_")) return "wrong";
       if (value.startsWith("DAY_")) return "day";
-      return "static";
+      if (value === "MASTERED_WRONG") return "conquered";
+      if (value === "HIGH_RISK" || value === "MASTERED_HIGH_RISK") return "high";
+      return "common";
     }
     function bankGroupLabel(kind, g) {
+      if (g === "common") return "📌 常用";
+      if (g === "conquered") return "✅ 已攻克";
+      if (g === "high") return "🚨 高频错词";
       if (g === "wrong") return "📕 每日错题 (Day 1 ~ Day 26)";
-      if (g === "day") return kind === "flash" ? "按 26 天打卡计划筛选" : "📅 指定每日任务 (Day 1 ~ Day 26)";
+      if (g === "day") return kind === "flash" ? "📅 按 26 天打卡计划筛选" : "📅 指定每日任务 (Day 1 ~ Day 26)";
       return "";
+    }
+    // v2.15：每项词数（面板右侧徽章 + 空库灰显判定）。测验 ALL 徽章显示全库词数，
+    // 出题仍随机抽 10 题（文案里写明）；其余按各自口径实数。
+    function bankCountFor(kind, value) {
+      if (value === "ALL") return VOCAB_DATA.length;
+      if (value === "STUBBORN") return appState.stubbornIds.length;
+      if (value === "MASTERED_WRONG") return conqueredWrongWords().length;
+      if (value === "MASTERED_HIGH_RISK") return conqueredWrongWords().filter(w => (appState.wrongCounts[w.id] || 0) >= 2).length;
+      if (value === "HIGH_RISK") return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2).length;
+      if (value === "MASTERED") { const m = masteredSet(); return VOCAB_DATA.filter(w => m.has(w.id)).length; }
+      if (value === "UNMASTERED") { const m = masteredSet(); return VOCAB_DATA.filter(w => !m.has(w.id)).length; }
+      if (value.startsWith("DAYWRONG_")) {
+        const d = Number(value.replace("DAYWRONG_", "")), sb = stubbornSet();
+        return VOCAB_DATA.filter(w => w.day === d && sb.has(w.id)).length;
+      }
+      if (value.startsWith("DAY_")) {
+        const d = Number(value.replace("DAY_", ""));
+        return VOCAB_DATA.filter(w => w.day === d).length;
+      }
+      return 0;
+    }
+    // 面板行文案去掉尾部词数（右侧徽章统一显示，免得一行里出现两次词数）
+    function bankPanelText(text) {
+      return text.replace(/ · \d+词）$/, "）").replace(/（\d+词）$/, "").replace(/ · 错 \d+ 词$/, "");
     }
     function bankLabelFor(kind, value) {
       const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
@@ -5956,7 +5988,9 @@
       return value;
     }
 
-    // 按隐藏 select 里的选项重画面板行（分组顺序跟原来下拉一样：固定项、每日错题、按天）
+    // 按隐藏 select 里的选项重画面板行（v2.15 分组：常用/已攻克/高频/每日错题/按天；
+    // 每行右侧词数徽章，空库灰显禁用不占勾选位，已攻克/每日错题空库本就不出现；
+    // 行高 52px、左侧勾选热区 40×40，手机好扫好点。点行单选、点勾选多选口径不变）
     function renderBankPanel(kind) {
       const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
       const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
@@ -5964,17 +5998,24 @@
       const multi = kind === "flash" ? flashBankMulti : quizBankMulti;
       const singleVal = sel.value;
       let html = "";
-      for (const g of ["static", "wrong", "day"]) {
-        const opts = Array.from(sel.options).filter(o => bankGroupOf(o.value) === g);
+      for (const g of ["common", "conquered", "high", "wrong", "day"]) {
+        const opts = Array.from(sel.options).filter(o => bankGroupOf(kind, o.value) === g);
         if (opts.length === 0) continue;
-        const gl = bankGroupLabel(kind, g);
-        if (gl) html += `<div class="px-3 pt-3 pb-1 text-xs font-extrabold text-slate-500">${gl}</div>`;
+        html += `<div class="sticky top-0 z-10 px-3 py-2 text-xs font-extrabold text-slate-500 bg-slate-50 border-b border-slate-100">${bankGroupLabel(kind, g)}</div>`;
         for (const o of opts) {
-          const checked = multi.includes(o.value) ? "checked" : "";
+          const count = bankCountFor(kind, o.value);
+          const empty = count === 0;
+          const checked = multi.includes(o.value);
           const active = multi.length === 0 && o.value === singleVal;
-          html += `<div class="flex items-center gap-2.5 px-3 py-2.5 hover:bg-blue-50/60 cursor-pointer ${active ? "bg-blue-50/60" : ""}" onclick="selectBankSingle('${kind}', '${o.value}')">`
-            + `<input type="checkbox" ${checked} onclick="event.stopPropagation(); toggleBankMulti('${kind}', '${o.value}')" class="w-5 h-5 shrink-0 accent-[#1e3a8a] cursor-pointer" aria-label="多选">`
-            + `<span class="text-sm sm:text-base font-bold ${active ? "text-[#1e3a8a]" : "text-slate-800"}">${escapeHtml(o.textContent)}</span></div>`;
+          const badge = kind === "quiz" && o.value === "ALL" ? `随机10题` : `${count}词`;
+          html += `<div class="flex items-center gap-1 px-2 py-1 ${empty ? "cursor-not-allowed" : "hover:bg-blue-50/60 cursor-pointer"} ${active ? "bg-blue-50/60" : ""}" style="min-height:52px;${empty ? "opacity:.45;" : ""}"`
+            + (empty ? ` aria-disabled="true"` : ` onclick="selectBankSingle('${kind}', '${o.value}')"`) + `>`
+            + `<span role="checkbox" aria-checked="${checked}" aria-label="多选 ${escapeHtml(bankPanelText(o.textContent))}"`
+            + (empty ? "" : ` onclick="event.stopPropagation(); toggleBankMulti('${kind}', '${o.value}')"`)
+            + ` class="flex items-center justify-center shrink-0 ${empty ? "" : "cursor-pointer"}" style="width:40px;height:40px;">`
+            + `<input type="checkbox" ${checked ? "checked" : ""} ${empty ? "disabled" : ""} tabindex="-1" class="pointer-events-none shrink-0 accent-[#1e3a8a]" style="width:24px;height:24px;"></span>`
+            + `<span class="flex-1 min-w-0 text-sm sm:text-base font-bold ${active ? "text-[#1e3a8a]" : "text-slate-800"}">${escapeHtml(bankPanelText(o.textContent))}</span>`
+            + `<span class="shrink-0 text-xs font-extrabold ${active ? "bg-blue-100 text-[#1e3a8a]" : "bg-slate-100 text-slate-600"} px-2 py-0.5 rounded-lg">${badge}</span></div>`;
         }
       }
       panel.innerHTML = html;
@@ -6201,39 +6242,59 @@
     // 多选里勾着的也一并摘掉，免得勾了一个看不见的题库。词数没变不重建面板（同 v2.10 每日错题签名）。
     let conqueredBankSig = null;
     function populateConqueredBankOptions() {
-      const count = conqueredWrongWords().length;
-      if (count === conqueredBankSig) return;
-      conqueredBankSig = count;
+      const conquered = conqueredWrongWords();
+      const conqueredHigh = conquered.filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
+      const highRiskCount = VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2).length;
+      // 签名含四个会变的词数：已攻克/已攻克高频/主栏/全部高频，任一变了才重建面板
+      const sig = [conquered.length, conqueredHigh.length, appState.stubbornIds.length, highRiskCount].join(",");
+      if (sig === conqueredBankSig) return;
+      conqueredBankSig = sig;
       let flashNeedsRender = false;
       [
-        { kind: "quiz", selectId: "quiz-scope-select", groupId: "quiz-wrong-day-optgroup",
-          label: `✅ 测验题库：已攻克错题（${count}词）`, fallback: "STUBBORN" },
-        { kind: "flash", selectId: "flash-day-select", groupId: "flash-wrong-day-optgroup",
-          label: `✅ 已攻克错题（错过后已掌握 · ${count}词）`, fallback: "ALL" },
+        { kind: "quiz", selectId: "quiz-scope-select", value: "MASTERED_WRONG", count: conquered.length,
+          beforeValue: "HIGH_RISK", label: `✅ 测验题库：已攻克错题（${conquered.length}词）`, fallback: "STUBBORN" },
+        { kind: "quiz", selectId: "quiz-scope-select", value: "MASTERED_HIGH_RISK", count: conqueredHigh.length,
+          beforeGroupId: "quiz-wrong-day-optgroup",
+          label: `🚨 测验题库：已攻克高频错词（错 ≥2 次 · ${conqueredHigh.length}词）`, fallback: "STUBBORN" },
+        { kind: "flash", selectId: "flash-day-select", value: "MASTERED_WRONG", count: conquered.length,
+          beforeGroupId: "flash-wrong-day-optgroup",
+          label: `✅ 已攻克错题（错过后已掌握 · ${conquered.length}词）`, fallback: "ALL" },
       ].forEach(cfg => {
         const select = document.getElementById(cfg.selectId);
-        const group = document.getElementById(cfg.groupId);
-        if (!select || !group) return;
-        let opt = Array.from(select.options).find(o => o.value === "MASTERED_WRONG");
-        if (count > 0) {
+        if (!select) return;
+        let opt = Array.from(select.options).find(o => o.value === cfg.value);
+        if (cfg.count > 0) {
           if (!opt) {
             opt = document.createElement("option");
-            opt.value = "MASTERED_WRONG";
-            select.insertBefore(opt, group);
+            opt.value = cfg.value;
+            const before = cfg.beforeValue
+              ? Array.from(select.options).find(o => o.value === cfg.beforeValue)
+              : document.getElementById(cfg.beforeGroupId);
+            select.insertBefore(opt, before || null);
           }
           if (opt.textContent !== cfg.label) opt.textContent = cfg.label;
         } else {
-          if (select.value === "MASTERED_WRONG") {
+          if (select.value === cfg.value) {
             select.value = cfg.fallback;
             if (cfg.kind === "flash") flashNeedsRender = true;
           }
           if (opt) opt.remove();
-          if (cfg.kind === "quiz") quizBankMulti = quizBankMulti.filter(v => v !== "MASTERED_WRONG");
-          else flashBankMulti = flashBankMulti.filter(v => v !== "MASTERED_WRONG");
+          if (cfg.kind === "quiz") quizBankMulti = quizBankMulti.filter(v => v !== cfg.value);
+          else flashBankMulti = flashBankMulti.filter(v => v !== cfg.value);
         }
-        renderBankPanel(cfg.kind);
-        syncBankButtonLabel(cfg.kind);
       });
+      // v2.15：顽固生词本/高频易错词文案带词数并标注测哪批——高频易错口径不变
+      // （全部错 ≥2 次，含已攻克与不在主栏的，不只是主栏），改名只是把口径写清楚；
+      // 已攻克高频是它里面已攻克的那部分，单独成库。
+      const quizSelect = document.getElementById("quiz-scope-select");
+      if (quizSelect) {
+        const sbOpt = Array.from(quizSelect.options).find(o => o.value === "STUBBORN");
+        if (sbOpt) sbOpt.textContent = `📕 测验题库：顽固生词本（全部错题特训 · ${appState.stubbornIds.length}词）`;
+        const hrOpt = Array.from(quizSelect.options).find(o => o.value === "HIGH_RISK");
+        if (hrOpt) hrOpt.textContent = `🚨 测验题库：高频易错词（全部错 ≥2 次，含已攻克 · ${highRiskCount}词）`;
+      }
+      renderBankPanel("quiz"); syncBankButtonLabel("quiz");
+      renderBankPanel("flash"); syncBankButtonLabel("flash");
       updateBankPill();
       if (flashNeedsRender) renderFlashCards();
     }
@@ -6897,8 +6958,8 @@
         const b2 = document.getElementById(`sb-qsec-${s}`);
         if (b2) {
           b2.className = s === sec
-            ? "px-2.5 py-1 rounded-lg text-xs font-extrabold bg-rose-600 text-white transition"
-            : "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+            ? "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition"
+            : "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
         }
       });
     }
@@ -7277,7 +7338,11 @@
       } else if (scope === "MASTERED_WRONG") {
         // v2.15：已攻克错题——错过、已掌握、不在主栏（与已掌握栏同一口径）；可单选，也可多选合并去重
         return conqueredWrongWords();
+      } else if (scope === "MASTERED_HIGH_RISK") {
+        // v2.15：已攻克高频错词——已攻克口径内错 ≥2 次（高频易错词里已攻克的那部分）
+        return conqueredWrongWords().filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
       } else if (scope === "HIGH_RISK") {
+        // 高频易错词口径不变：全部错 ≥2 次（含已攻克、不在主栏的），v2.15 只改文案标注清楚
         return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
       } else if (scope.startsWith("DAYWRONG_")) {
         // v1.16：每日错题——只测那天错题本里的词，有几个测几个，不足 10 题不补别的词
@@ -8052,12 +8117,12 @@
           sbQuizBtn.textContent = `✅ 已攻克错题测验（${masteredList.length}词）`;
           sbQuizBtn.disabled = masteredList.length === 0;
           sbQuizBtn.className = masteredList.length === 0
-            ? "px-4 py-2 rounded-xl bg-slate-300 text-slate-500 text-xs sm:text-sm font-extrabold transition shadow-sm cursor-not-allowed"
-            : "px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+            ? "px-4 py-2 sm:py-2.5 rounded-xl bg-slate-300 text-slate-500 text-xs sm:text-sm font-extrabold transition shadow-sm cursor-not-allowed"
+            : "px-4 py-2 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         } else {
           sbQuizBtn.textContent = `🎯 错题本反应测验（${mainList.length}词）`;
           sbQuizBtn.disabled = false;
-          sbQuizBtn.className = "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+          sbQuizBtn.className = "px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         }
       }
 
