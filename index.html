@@ -322,6 +322,21 @@
     /* v1.46：反应力测验选项先模糊——新题出来四个选项整块蒙版模糊（一个大矩形），先看单词想好中文意思，
        电脑鼠标悬停、手机点一下才显示；只模糊选项，不动单词和计时 */
     .quiz-options-blurred { filter: blur(8px); pointer-events: none; user-select: none; }
+    /* v2.15 同版追加（泰英 2026-12-16：中选英选答案时调出浏览器选择文字工具）：
+       测验区（题干/选项/反馈/按钮/题库下拉/手机底部下一题条）整区禁选字，
+       英选中/中选英两模式一致——快速点选/拖动不再选中文字、不弹选择工具、
+       长按不弹系统菜单。只圈测验区：输入框/存档码文本框等需选字处不在此区内，
+       不受影响；区内若有输入类控件也显式恢复可选。 */
+    #tab-quiz, #tab-quiz *, #quiz-next-bottom-bar, #quiz-next-bottom-bar * {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #tab-quiz input, #tab-quiz textarea, #tab-quiz select, #tab-quiz [contenteditable] {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
     /* v2.14：中选英选项右侧发音按钮的分隔线——按钮与作答区之间一道竖线 + 间隔，
        点按钮只发音不作答（结构上按钮在作答按钮之外，见 renderQuizQuestion） */
     .quiz-opt-divider { width: 1px; align-self: stretch; background: #e2e8f0; margin: 2px 0; flex-shrink: 0; }
@@ -7602,14 +7617,21 @@
     // 藏掉，紧接着的 click 落到刚露出来的选项上直接答题。悬停揭示改成 pointermove 且只认
     // pointerType === 'mouse'，触屏点的合成 mousemove 不再触发揭示；另加 300ms 揭示锁，
     // 同一次点击穿透过来时 handleQuizAnswer 直接忽略。
-    let quizRevealAt = 0; // v1.53：最近一次揭示选项的时间戳（揭示锁用）
+    let quizRevealAt = 0; // v1.53：最近一次点按揭示选项的时间戳（揭示锁用）
     function revealQuizOptionsOnHover(e) {
       if (e && e.pointerType && e.pointerType !== "mouse") return;
-      revealQuizOptions();
+      revealQuizOptions(true);
     }
-    function revealQuizOptions() {
+    // v2.15 同版追加（泰英 2026-12-16：中选英电脑端选项点好几次才选中）：揭示锁
+    // 只防手机首点盖子的同一次点透，悬停揭示不是点击、没有点透可防——原来悬停
+    // 揭示也设 quizRevealAt，鼠标移入选项区后 300ms 内快速点击（反应力测验常态）
+    // 被锁吞掉、要再点一次才选中，英选中同此问题。改：悬停揭示不设锁，悬停后
+    // 点选项任意处一次直接作答；手机首点盖子揭示仍设 300ms 锁、首点只揭示
+    // 不误选，口径不变。未悬停直接点（鼠标停在选项位置上没动、新题盖子还在）
+    // 仍是首点只揭示，与原来一致。
+    function revealQuizOptions(fromHover) {
       const list = document.getElementById("quiz-options-list");
-      if (list && list.classList.contains("quiz-options-blurred")) quizRevealAt = Date.now();
+      if (!fromHover && list && list.classList.contains("quiz-options-blurred")) quizRevealAt = Date.now();
       if (list) list.classList.remove("quiz-options-blurred");
       const cover = document.getElementById("quiz-options-blur-cover");
       if (cover) cover.classList.add("hidden");
@@ -7638,11 +7660,17 @@
       // v1.46：选项 HTML 先拼出来——第一题开始前整题已模糊（不用再套选项模糊），其余题套整块蒙版模糊
       // v2.14 中选英：选项是英文单词（不露音标），右侧独立圆形发音按钮 + 分隔线 + 间隔；
       // 发音按钮在作答按钮之外（不嵌套 button），点它只发音、stopPropagation，绝不作答；
-      // 作答点击区只有左侧主按钮；v2.15 答完后点主按钮改播该选项发音、不重判
+      // 作答点击区是左侧主按钮；v2.15 答完后点主按钮改播该选项发音、不重判
       // （handleQuizOptionMainClick）。美/英音跟当前设置、本地包优先（speakText 原链）。
+      // v2.15 同版追加（泰英 2026-12-16：电脑端点好几次才选中）：外层整行也挂同一
+      // 处理——原来整行的 p-4 内边距、按钮与分隔线之间的空白、分隔线本身都没点击
+      // 处理，点在这些位置毫无反应。现整行（含字母徽章、单词、空白边缘、分隔区）
+      // 一次点击必选，唯右侧发音按钮除外（仍只发音不作答）；内层主按钮与发音按钮
+      // 都 stopPropagation，整行处理只接住落在按钮之外的点击，不双触发。答完后
+      // 点整行同主体口径播该选项发音。英选中整钮本就可点，无此死区。
       const optionsHtml = isZh ? q.options.map((opt, idx) => `
-              <div id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
-                <button onclick="handleQuizOptionMainClick('${opt.id}', this)" class="quiz-opt-main flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer" aria-label="选择 ${opt.word}">
+              <div id="qopt-${opt.id}" onclick="handleQuizOptionMainClick('${opt.id}', this.querySelector('.quiz-opt-main'))" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3 cursor-pointer">
+                <button onclick="event.stopPropagation(); handleQuizOptionMainClick('${opt.id}', this)" class="quiz-opt-main flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer" aria-label="选择 ${opt.word}">
                   <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
                   <span class="text-base sm:text-lg font-extrabold text-slate-800 break-words">${opt.word}</span>
                 </button>
@@ -7793,6 +7821,8 @@
         } else {
           btn.className = "w-full text-left p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/50 text-slate-400 flex items-center gap-3";
         }
+        // v2.15：中选英答后整行可点播发音，手型光标保留（英选中无主按钮、不加）
+        if (mainBtn) btn.classList.add("cursor-pointer");
       });
 
       const isCurrentlyStubborn = stubbornSet().has(target.id);
