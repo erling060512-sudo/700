@@ -5843,7 +5843,43 @@
       const key = `${day}-${taskIndex}`;
       appState.checkedTasks[key] = !appState.checkedTasks[key];
       saveState();
-      renderPlanGrid();
+      // v2.17：勾选只原地更新这一张日卡，不再整表重建。旧版每次勾选都
+      // renderPlanGrid() 销毁重建 26 张卡，新卡的 content-visibility 离屏
+      // 估算高（240px）远小于实际卡高（手机约 457px），上方卡片集体缩回
+      // 估算高，页面高度瞬间掉两千多 px，正在看的卡被顶出屏幕上方——
+      // 就是泰英说的勾晚上的时候往上滑、闪一下。原地改类名/文案零布局跳动。
+      const isAllDone = !!(appState.checkedTasks[`${day}-0`] && appState.checkedTasks[`${day}-1`] && appState.checkedTasks[`${day}-2`]);
+      const card = document.querySelector(`#plan-grid > div[data-plan-day="${day}"]`);
+      const filterMismatch = (planFilter === "todo" && isAllDone) || (planFilter === "done" && !isAllDone);
+      if (!card || filterMismatch) {
+        // 筛选态下这张卡该消失/出现才整表重渲染，并把滚动位置钉回去、
+        // 同步顶栏滚动基准，免得重建的高度变化被误读成滑动收顶栏。
+        const y = window.scrollY;
+        renderPlanGrid();
+        window.scrollTo(0, y);
+        lastScrollY = window.scrollY;
+        scrollAccumDown = 0;
+        scrollAccumUp = 0;
+      } else {
+        const label = card.querySelector(`label[data-plan-task="${taskIndex}"]`);
+        if (label) {
+          const done = !!appState.checkedTasks[key];
+          label.classList.toggle("line-through", done);
+          label.classList.toggle("text-slate-400", done);
+          label.classList.toggle("text-slate-800", !done);
+          label.classList.toggle("font-medium", !done);
+        }
+        card.className = `rounded-3xl p-5 border-2 transition flex flex-col justify-between space-y-4 ${
+          isAllDone ? "bg-emerald-50/40 border-emerald-400" : "bg-white border-slate-200/90 hover:border-blue-300 shadow-sm"
+        }`;
+        const badge = card.querySelector("[data-plan-badge]");
+        if (badge) {
+          badge.className = `px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold ${
+            isAllDone ? "bg-emerald-600 text-white" : "bg-[#1e3a8a] text-white"
+          }`;
+          badge.textContent = `DAY ${day}${isAllDone ? " ✅ 已通关" : ""}`;
+        }
+      }
 
       if (appState.checkedTasks[`${day}-0`] && appState.checkedTasks[`${day}-1`] && appState.checkedTasks[`${day}-2`]) {
         showToast(`太棒了！Day ${day} 三阶段学习打卡已全部完成！`, "🎉");
@@ -5910,6 +5946,7 @@
         const dayWrongCount = dayWords.filter(w => appState.stubbornIds.includes(w.id)).length;
 
         const card = document.createElement("div");
+        card.dataset.planDay = item.day; // v2.17：勾选原地更新定位用
         card.className = `rounded-3xl p-5 border-2 transition flex flex-col justify-between space-y-4 ${
           isAllDone ? "bg-emerald-50/40 border-emerald-400" : "bg-white border-slate-200/90 hover:border-blue-300 shadow-sm"
         }`;
@@ -5917,7 +5954,7 @@
         card.innerHTML = `
           <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold ${
+              <span data-plan-badge class="px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold ${
                 isAllDone ? "bg-emerald-600 text-white" : "bg-[#1e3a8a] text-white"
               }">
                 DAY ${item.day} ${isAllDone ? "✅ 已通关" : ""}
@@ -5939,15 +5976,15 @@
           <div class="space-y-3 pt-2 border-t border-slate-100">
             <div class="flex items-stretch gap-2">
               <div class="space-y-1.5 flex-1 min-w-0">
-                <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t0 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
+                <label data-plan-task="0" class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t0 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
                   <input type="checkbox" ${t0 ? "checked" : ""} onchange="toggleDayTask(${item.day}, 0)" class="w-4 h-4 accent-[#1e3a8a] rounded cursor-pointer" />
                   <span>🌅 早：读一遍，测一遍</span>
                 </label>
-                <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t1 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
+                <label data-plan-task="1" class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t1 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
                   <input type="checkbox" ${t1 ? "checked" : ""} onchange="toggleDayTask(${item.day}, 1)" class="w-4 h-4 accent-[#1e3a8a] rounded cursor-pointer" />
                   <span>💻 中：读一遍，测一遍</span>
                 </label>
-                <label class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t2 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
+                <label data-plan-task="2" class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 cursor-pointer text-xs sm:text-sm ${t2 ? "line-through text-slate-400" : "text-slate-800 font-medium"}">
                   <input type="checkbox" ${t2 ? "checked" : ""} onchange="toggleDayTask(${item.day}, 2)" class="w-4 h-4 accent-[#1e3a8a] rounded cursor-pointer" />
                   <span>🌙 晚：读一遍，测一遍</span>
                 </label>
@@ -8546,7 +8583,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.16";
+    const WEB_VERSION = "2.17";
     let changelogLoaded = false;
 
     function isInAppShell() {
