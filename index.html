@@ -898,6 +898,7 @@
               <option value="ALL">📚 全部 PDF 核心词库（Day 1 ~ Day 26）</option>
               <option value="UNMASTERED">⏳ 仅看尚未掌握的生词</option>
               <option value="MASTERED">✅ 仅看已掌握的单词</option>
+              <!-- v2.15：「✅ 已攻克错题」选项由 JS 动态插入这里（错过后已掌握、标词数，0 词不显示） -->
               <optgroup id="flash-wrong-day-optgroup" label="📕 每日错题 (Day 1 ~ Day 26)">
                 <!-- JS 动态填充：只列错题本里有词的天 -->
               </optgroup>
@@ -1038,6 +1039,7 @@
               <option value="ALL">📚 测验题库：全部高频词库（随机抽10题）</option>
               <option value="STUBBORN">📕 测验题库：顽固生词本（全部错题特训）</option>
               <option value="HIGH_RISK">🚨 测验题库：高频易错词（仅错 ≥ 2 次）</option>
+              <!-- v2.15：「✅ 已攻克错题」题库由 JS 动态插入这里（标词数，0 词不显示，与每日错题空天口径一致） -->
               <optgroup id="quiz-wrong-day-optgroup" label="📕 每日错题 (Day 1 ~ Day 26)">
                 <!-- JS 动态填充：只列错题本里有词的天 -->
               </optgroup>
@@ -1121,7 +1123,9 @@
                 </button>
               </div>
             </div>
-            <button onclick="startStubbornQuiz()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+            <!-- v2.15：快捷测验按钮跟随当前栏位——主栏测错题本主栏词库（🎯 错题本反应测验），
+                 已掌握栏测已攻克错题词库（✅ 已攻克错题测验，0 词禁用）；文案带词数，见 renderStubbornCards -->
+            <button onclick="startStubbornQuiz()" id="btn-stubborn-quiz" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
               🎯 错题本反应测验
             </button>
           </div>
@@ -5744,6 +5748,7 @@
 
       if (tabId === "tab-plan") renderPlanGrid();
       if (tabId === "tab-flash") populateDailyWrongFlashOptions();
+      if (tabId === "tab-flash" || tabId === "tab-quiz") populateConqueredBankOptions(); // v2.15
       if (tabId === "tab-flash") { renderFlashCards(); warmupVisibleFlashWords(); } // v1.92：切回闪卡页，当前页的词再预热一遍（去重挡已取好的，不重复取）
       if (tabId === "tab-quiz") populateDailyWrongQuizOptions();
       if (tabId === "tab-quiz" && quizState.questions.length === 0) startNewQuiz();
@@ -6180,6 +6185,59 @@
       syncBankButtonLabel("flash");
     }
 
+
+    // v2.15：「已攻克错题」口径——错过（wrongCounts > 0）、现在已标记掌握（masteredIds）、
+    // 且不在错题本主栏（stubbornIds）的词，与错题本「已掌握」栏同一口径（getSortedMasteredWrongWords 共用）。
+    // 同时在 masteredIds 和 stubbornIds 里的词算主栏，不算已攻克。反应力测验题库与闪卡筛选共用这一份判定。
+    function isConqueredWrongWord(w, mSet, sbSet) {
+      return mSet.has(w.id) && (appState.wrongCounts[w.id] || 0) > 0 && !sbSet.has(w.id);
+    }
+    function conqueredWrongWords() {
+      const mSet = masteredSet(), sbSet = stubbornSet();
+      return VOCAB_DATA.filter(w => isConqueredWrongWord(w, mSet, sbSet));
+    }
+    // v2.15：测验/闪卡下拉里的「✅ 已攻克错题」选项（标词数）。0 词时不显示，与每日错题
+    // 空天不显示同一口径；选项消失时单选退回（测验退顽固生词本、闪卡退全部，同每日错题），
+    // 多选里勾着的也一并摘掉，免得勾了一个看不见的题库。词数没变不重建面板（同 v2.10 每日错题签名）。
+    let conqueredBankSig = null;
+    function populateConqueredBankOptions() {
+      const count = conqueredWrongWords().length;
+      if (count === conqueredBankSig) return;
+      conqueredBankSig = count;
+      let flashNeedsRender = false;
+      [
+        { kind: "quiz", selectId: "quiz-scope-select", groupId: "quiz-wrong-day-optgroup",
+          label: `✅ 测验题库：已攻克错题（${count}词）`, fallback: "STUBBORN" },
+        { kind: "flash", selectId: "flash-day-select", groupId: "flash-wrong-day-optgroup",
+          label: `✅ 已攻克错题（错过后已掌握 · ${count}词）`, fallback: "ALL" },
+      ].forEach(cfg => {
+        const select = document.getElementById(cfg.selectId);
+        const group = document.getElementById(cfg.groupId);
+        if (!select || !group) return;
+        let opt = Array.from(select.options).find(o => o.value === "MASTERED_WRONG");
+        if (count > 0) {
+          if (!opt) {
+            opt = document.createElement("option");
+            opt.value = "MASTERED_WRONG";
+            select.insertBefore(opt, group);
+          }
+          if (opt.textContent !== cfg.label) opt.textContent = cfg.label;
+        } else {
+          if (select.value === "MASTERED_WRONG") {
+            select.value = cfg.fallback;
+            if (cfg.kind === "flash") flashNeedsRender = true;
+          }
+          if (opt) opt.remove();
+          if (cfg.kind === "quiz") quizBankMulti = quizBankMulti.filter(v => v !== "MASTERED_WRONG");
+          else flashBankMulti = flashBankMulti.filter(v => v !== "MASTERED_WRONG");
+        }
+        renderBankPanel(cfg.kind);
+        syncBankButtonLabel(cfg.kind);
+      });
+      updateBankPill();
+      if (flashNeedsRender) renderFlashCards();
+    }
+
     // v1.20：日卡上“测验本日错题”竖按钮下方的错题数——错题本一变就刷新，
     // 跟每日错题分组的刷新点对齐（初始化、加/移出错题本、导入后）。
     function updatePlanWrongCounts() {
@@ -6234,6 +6292,8 @@
     function flashValueMatches(item, filterVal) {
       if (filterVal === "UNMASTERED" && masteredSet().has(item.id)) return false;
       if (filterVal === "MASTERED" && !masteredSet().has(item.id)) return false;
+      // v2.15：已攻克错题（错过后已掌握）——与「仅看已掌握」不同：从未错过的已掌握词不算，在主栏的也不算
+      if (filterVal === "MASTERED_WRONG" && !isConqueredWrongWord(item, masteredSet(), stubbornSet())) return false;
       if (filterVal.startsWith("DAYWRONG_")) {
         const targetDay = Number(filterVal.replace("DAYWRONG_", ""));
         if (item.day !== targetDay || !stubbornSet().has(item.id)) return false;
@@ -6280,6 +6340,7 @@
         showToast("已取消「已掌握」标记", "↩️", 1600);
       }
       saveState();
+      populateConqueredBankOptions(); // v2.15：标/取消掌握会增减已攻克错题，题库词数跟着变
       if (currentTab === "tab-flash") renderFlashCards();
       if (currentTab === "tab-stubborn") renderStubbornCards();
     }
@@ -6298,6 +6359,7 @@
       }
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
+      populateConqueredBankOptions(); // v2.15
       updatePlanWrongCounts();
       if (currentTab === "tab-flash") renderFlashCards();
       if (currentTab === "tab-stubborn") renderStubbornCards();
@@ -6315,6 +6377,7 @@
       showToast("恭喜彻底攻克！已从错题本移除并标为「已掌握」", "🎉", 2400);
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
+      populateConqueredBankOptions(); // v2.15
       updatePlanWrongCounts();
       if (currentTab === "tab-stubborn") renderStubbornCards();
       if (currentTab === "tab-flash") renderFlashCards();
@@ -6847,7 +6910,23 @@
       btn.textContent = appState.quizAutoSpeak ? "🔊 出题自动读音：开" : "🔇 出题自动读音：关";
     }
 
+    // v2.15：快捷测验跟随当前栏位——主栏测错题本主栏词库（STUBBORN），已掌握栏测
+    // 已攻克错题词库（MASTERED_WRONG）；按钮文案/颜色/词数在 renderStubbornCards 里跟栏位走。
+    // 跳到测验页走 jumpToTab/switchTab，模式按 v2.14 口径每次进入回默认英选中，计时用当前档位。
     function startStubbornQuiz() {
+      if (stubbornSubTab === "mastered") {
+        populateConqueredBankOptions(); // 先确保选项在，再赋值，免得赋值被静默吞掉（同 quizDayWrongWords）
+        if (conqueredWrongWords().length === 0) {
+          showToast("已攻克错题目前为空，先去攻克几道错题吧！", "✅");
+          return;
+        }
+        document.getElementById("quiz-scope-select").value = "MASTERED_WRONG";
+        quizBankMulti = [];
+        syncBankButtonLabel("quiz");
+        jumpToTab("tab-quiz");
+        startNewQuiz();
+        return;
+      }
       if (appState.stubbornIds.length === 0) {
         showToast("你的顽固生词本目前为空，先去背词或测验吧！", "🎉");
         return;
@@ -7195,6 +7274,9 @@
       if (scope === "STUBBORN") {
         const sbSet3 = stubbornSet();
         return VOCAB_DATA.filter(w => sbSet3.has(w.id));
+      } else if (scope === "MASTERED_WRONG") {
+        // v2.15：已攻克错题——错过、已掌握、不在主栏（与已掌握栏同一口径）；可单选，也可多选合并去重
+        return conqueredWrongWords();
       } else if (scope === "HIGH_RISK") {
         return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
       } else if (scope.startsWith("DAYWRONG_")) {
@@ -7635,6 +7717,7 @@
         if (!appState.masteredIds.includes(target.id) && !isCurrentlyStubborn) {
           appState.masteredIds.push(target.id);
           saveState();
+          populateConqueredBankOptions(); // v2.15：错过的词答对标掌握后进已攻克题库，词数更新
         }
       } else {
         addWordToStubborn(target.id, true);
@@ -7825,7 +7908,7 @@
     // 闪卡的 toggleMastered 只改 masteredIds、不动 stubbornIds，所以一个词可能同时在两个数组里——按规则它算主栏，不算已掌握栏。
     function getSortedMasteredWrongWords() {
       const mSet = masteredSet(), sbSet2 = stubbornSet();
-      const list = VOCAB_DATA.filter(w => mSet.has(w.id) && (appState.wrongCounts[w.id] || 0) > 0 && !sbSet2.has(w.id));
+      const list = VOCAB_DATA.filter(w => isConqueredWrongWord(w, mSet, sbSet2)); // v2.15：与已攻克题库共用口径
       if (stubbornSort === "wrong") {
         list.sort((a, b) => (appState.wrongCounts[b.id] || 1) - (appState.wrongCounts[a.id] || 1));
       } else {
@@ -7961,6 +8044,22 @@
       // 子栏按钮上的词数
       setTextIfChanged(document.getElementById("sb-subtab-main-count"), mainList.length);
       setTextIfChanged(document.getElementById("sb-subtab-mastered-count"), masteredList.length);
+
+      // v2.15：快捷测验按钮跟随栏位——文案写清测的是哪批词并带词数；已掌握栏 0 词禁用
+      const sbQuizBtn = document.getElementById("btn-stubborn-quiz");
+      if (sbQuizBtn) {
+        if (stubbornSubTab === "mastered") {
+          sbQuizBtn.textContent = `✅ 已攻克错题测验（${masteredList.length}词）`;
+          sbQuizBtn.disabled = masteredList.length === 0;
+          sbQuizBtn.className = masteredList.length === 0
+            ? "px-4 py-2 rounded-xl bg-slate-300 text-slate-500 text-xs sm:text-sm font-extrabold transition shadow-sm cursor-not-allowed"
+            : "px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+        } else {
+          sbQuizBtn.textContent = `🎯 错题本反应测验（${mainList.length}词）`;
+          sbQuizBtn.disabled = false;
+          sbQuizBtn.className = "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+        }
+      }
 
       // 顶部三块统计数字按栏区分：显示当前子栏自己的词数和累计错次
       let totalWrongs = 0;
@@ -8229,6 +8328,7 @@
       renderStubbornCards();
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
+      populateConqueredBankOptions(); // v2.15
       updatePlanWrongCounts();
 
       const s = parsed.summary;
@@ -8278,7 +8378,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.14";
+    const WEB_VERSION = "2.15";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -8409,6 +8509,7 @@
       populateDaySelectors();
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
+      populateConqueredBankOptions(); // v2.15
       updatePlanWrongCounts();
       updateAccentUI();
       updateQuizSecondsUI();
