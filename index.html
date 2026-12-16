@@ -322,6 +322,12 @@
     /* v1.46：反应力测验选项先模糊——新题出来四个选项整块蒙版模糊（一个大矩形），先看单词想好中文意思，
        电脑鼠标悬停、手机点一下才显示；只模糊选项，不动单词和计时 */
     .quiz-options-blurred { filter: blur(8px); pointer-events: none; user-select: none; }
+    /* v2.14：中选英选项右侧发音按钮的分隔线——按钮与作答区之间一道竖线 + 间隔，
+       点按钮只发音不作答（结构上按钮在作答按钮之外，见 renderQuizQuestion） */
+    .quiz-opt-divider { width: 1px; align-self: stretch; background: #e2e8f0; margin: 2px 0; flex-shrink: 0; }
+    html.dark .quiz-opt-divider { background: #334155; }
+    .quiz-opt-main { background: transparent; }
+    .quiz-opt-main:disabled { cursor: default; }
 
     /* ============================================================
        v1.78：顶栏 = 灵动岛之前原版布局（对照提交 f354111 / v1.61）
@@ -985,10 +991,16 @@
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">⚡ 反应力小测验（见词识义实战）</h2>
             <p class="text-sm sm:text-base text-slate-600 mt-0.5">
-              支持按<strong>每日任务 (Day 1~26)</strong> 或<strong>顽固生词本</strong>出题；只有选错才累计错次，超时不记错。
+              支持按<strong>每日任务 (Day 1~26)</strong> 或<strong>顽固生词本</strong>出题；只有选错才累计错次，超时不记错。英选中看词选义，中选英看义选词。
             </p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <!-- v2.14：测验模式胶囊（英选中 | 中选英）。默认英选中、不记住——每次打开页面/
+                 进入测验回默认；中途切换当前轮不变、下一轮生效（见 setQuizMode） -->
+            <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200" role="group" aria-label="测验模式">
+              <button onclick="setQuizMode('en')" id="quiz-mode-en" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">英选中</button>
+              <button onclick="setQuizMode('zh')" id="quiz-mode-zh" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">中选英</button>
+            </div>
             <button onclick="toggleQuizAutoSpeak()" id="btn-quiz-autospeak" class="px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
               🔊 出题自动读音：开
             </button>
@@ -2782,6 +2794,11 @@
     let speakingBtnEl = null, tripleBtnEl = null, batchActiveCardEl = null; // v2.10：高亮元素跟踪，摘类不再全文档 querySelectorAll（813 卡时每点一次扫数万节点） // v1.91：当前这一遍是不是在走本地 TTS 降级——是的话 currentAudioObj 是上一路停掉的旧音频，回来续播时不能再碰它
 
     // 测验状态
+    // v2.14：测验模式——quizModePending 是胶囊当前选的模式（下一轮生效），
+    // quizState.mode 是本轮实际用的模式（开轮时从 pending 捕获，中途切胶囊不影响本轮）。
+    // 模式不记住：不进 appState/存档/本地存储，每次打开页面默认英选中，
+    // 每次从别的页签进入测验也回默认英选中（switchTab 里重置 pending）。
+    let quizModePending = "en"; // "en"（英选中）| "zh"（中选英）
     let quizState = {
       questions: [],
       index: 0,
@@ -2792,7 +2809,8 @@
       timeLeft: 5,
       questionStartTs: 0,
       reactionTimes: [],
-      roundWrongIds: []
+      roundWrongIds: [],
+      mode: "en"
     };
 
     // =========================================================================
@@ -5678,7 +5696,14 @@
       // 往上滑或回顶部显示顶栏）；v1.67 那条“点分类 2 不自动收岛”随岛失效，
       // 不再单独保留。jumpToTab 先置 headerCollapsed=true（跳转收起），不走这里。
       if (currentTab && currentTab !== tabId) tabScrollPos[currentTab] = window.scrollY;
+      const prevTab = currentTab;
       currentTab = tabId;
+      // v2.14：模式不记住——从别的页签进入测验，胶囊回默认英选中（本轮已生成的
+      // 题目模式不变，下一轮按英选中；已在测验页再点测验页签不重置）
+      if (tabId === "tab-quiz" && prevTab !== "tab-quiz") {
+        quizModePending = "en";
+        updateQuizModeUI();
+      }
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
       const targetPanel = document.getElementById(tabId);
       if (targetPanel) {
@@ -6763,6 +6788,30 @@
     // =========================================================================
     // 13. 模块 4：反应力测验（支持 5秒 / 4秒 / 不限时 + 每日任务 / 错题本）
     // =========================================================================
+    // v2.14：切测验模式——只改 pending（胶囊选中态），当前轮题目/选项/计时一概不变，
+    // 下一轮（重新抽题/换题库/再测一轮/再测本轮错题）开轮时才生效。词库选择与
+    // 计时档位两模式共用，切模式不动它们。模式不存档、不记住。
+    function setQuizMode(mode) {
+      if (mode !== "en" && mode !== "zh") return;
+      if (quizModePending === mode) { updateQuizModeUI(); return; }
+      quizModePending = mode;
+      updateQuizModeUI();
+      if (quizState.questions.length > 0) {
+        showToast(mode === "zh" ? "已切换为中选英，下一轮生效" : "已切换为英选中，下一轮生效", "⚡", 1800);
+      }
+    }
+    function updateQuizModeUI() {
+      [["en", "quiz-mode-en"], ["zh", "quiz-mode-zh"]].forEach(([m, id]) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        const on = quizModePending === m;
+        b.className = on
+          ? "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition"
+          : "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
     function setQuizSeconds(sec) {
       appState.quizSeconds = sec;
       saveState();
@@ -6942,7 +6991,169 @@
     // filter 结果逐条同序，shuffle 输入不变，同种子结果完全一致；
     // 重复开轮/大词库第二轮起免掉每题多趟全库形近比对。
     const distractorPoolCache = new Map();
-    function pickSmartDistractors(target) {
+    // v2.14 中选英干扰项：题干只给中文意思，干扰词的释义绝不能也对得上题干——
+    // 任一释义段与题干任一释义段相同、或互为包含（如题干「放弃」vs 干扰「使放弃」、
+    // 题干「解释」vs 干扰「解释 →」）都排除，比英选中的 isSameMeaning（只排除首义
+    // 相同/全套相同）更严。释义段走 meaningSegsCached 缓存，不重复切分。
+    function meaningOverlap(a, b) {
+      const sa = meaningSegsCached(a).set, sb = meaningSegsCached(b).set;
+      for (const x of sa) {
+        for (const y of sb) {
+          if (x === y || x.includes(y) || y.includes(x)) return true;
+        }
+      }
+      return false;
+    }
+    // 释义相近（次优先档）：释义里共享汉字（去掉的/了/使等虚词字）——如「提高」与
+    // 「提升」共享「提」。只作候选池筛选，释义重叠的已被 meaningOverlap 排除在外。
+    const meaningCharCache = new Map();
+    function meaningCharsCached(m) {
+      let v = meaningCharCache.get(m);
+      if (!v) {
+        v = new Set();
+        for (const seg of meaningSegsCached(m).set) {
+          for (const c of seg) {
+            if (c >= "\u4e00" && c <= "\u9fff" && !"的了地得之使被把与和或等".includes(c)) v.add(c);
+          }
+        }
+        meaningCharCache.set(m, v);
+      }
+      return v;
+    }
+    function meaningNear(a, b) {
+      const ca = meaningCharsCached(a), cb = meaningCharsCached(b);
+      for (const c of ca) if (cb.has(c)) return true;
+      return false;
+    }
+    // v2.14 中选英选干扰项：拼写相近优先（同英选中形近口径：编辑距离≤2/共同子串≥4
+    // 早退、候选池按题缓存，z 开头键与英选中数字键分开存同一缓存对象），释义相近
+    // 次之，再同天/同词性/全库补齐。英选中走下面原函数，一行不改、同种子序列不变。
+    // v2.14：中选英形近索引（全库只建一次）——4-gram / 删除变体 / 字母 / 首字母+长度
+    let zhFormIndexCache = null;
+    function deleteVariants(w) {
+      const out = new Set([w]);
+      const d1 = [];
+      for (let i = 0; i < w.length; i++) { const v = w.slice(0, i) + w.slice(i + 1); d1.push(v); out.add(v); }
+      for (const v of d1) for (let i = 0; i < v.length; i++) out.add(v.slice(0, i) + v.slice(i + 1));
+      return out;
+    }
+    function zhFormIndex() {
+      if (zhFormIndexCache) return zhFormIndexCache;
+      const grams = new Map(), deletes = new Map(), letters = new Map(), firstLen = new Map(), lower = [];
+      const push = (map, key, j) => { const a = map.get(key); if (a) a.push(j); else map.set(key, [j]); };
+      VOCAB_DATA.forEach((w, j) => {
+        const x = w.word.toLowerCase();
+        lower.push(x);
+        for (let i = 0; i + 4 <= x.length; i++) push(grams, x.slice(i, i + 4), j);
+        for (const v of deleteVariants(x)) push(deletes, v, j);
+        for (const c of new Set(x)) push(letters, c, j);
+        push(firstLen, x[0] + "|" + x.length, j);
+      });
+      zhFormIndexCache = { grams, deletes, letters, firstLen, lower };
+      return zhFormIndexCache;
+    }
+    function pickZhDistractors(target) {
+      const seen = new Set([target.id]);
+      const pool = [];
+      let pools = distractorPoolCache.get(target.id);
+      if (!pools) { pools = {}; distractorPoolCache.set(target.id, pools); }
+      const cachedPool = (step, compute) => pools[step] || (pools[step] = compute());
+      const isBad = w => seen.has(w.id) || meaningOverlap(w.meaning, target.meaning);
+      const addFrom = list => {
+        for (const w of shuffleArray(list)) {
+          if (pool.length >= 3) break;
+          if (isBad(w)) continue;
+          seen.add(w.id);
+          pool.push(w);
+        }
+      };
+      const relatedSet = new Set((target.related_words || []).map(r => r.word.toLowerCase()));
+      // 拼写相近候选走索引、不逐题全库比对（中选英拼写优先要全库找形近词，
+      // 逐题扫 813 词冷生成约 1.3 秒、大词库开轮卡顿）：4-gram 索引找共同子串≥4、
+      // 删除邻域索引（删≤2 字符的变体）找编辑距离≤2、字母索引找字母包含、
+      // 首字母+长度桶找弱形近；候选再用原判定逐条核实、按词表顺序排，
+      // 强/弱候选池与逐档全库 filter 逐条一致。索引全库只建一次，池子按题缓存。
+      const formPools = () => {
+        if (!pools.zStrong) {
+          const idx = zhFormIndex();
+          const tw = target.word.toLowerCase();
+          const strongIdx = new Set();
+          // 共同子串 ≥4：共享 4-gram 即成立（长度≥4 由 gram 本身保证）
+          for (let i = 0; i + 4 <= tw.length; i++) {
+            const list = idx.grams.get(tw.slice(i, i + 4));
+            if (list) for (const j of list) strongIdx.add(j);
+          }
+          // 编辑距离 ≤2：共享删除变体的候选逐条用原强判定核实
+          const delCand = new Set();
+          for (const v of deleteVariants(tw)) {
+            const list = idx.deletes.get(v);
+            if (list) for (const j of list) delCand.add(j);
+          }
+          for (const j of delCand) {
+            if (isFormSimilarStrong(VOCAB_DATA[j].word, target.word)) strongIdx.add(j);
+          }
+          // 字母包含：只核包含判据（其余强判据上面已覆盖）。候选分两路生成，
+          // 不取共享字母并集（太宽）：不短于题干词的须含题干全部字母——取各字母
+          // 倒排表交集；短于题干词的其首字母必在题干字母里——取首字母+长度桶
+          const letterCand = new Set();
+          const twLetters = [...new Set(tw)];
+          if (tw.length >= 4) {
+            const lists = twLetters.map(c => idx.letters.get(c) || []).sort((a, b) => a.length - b.length);
+            if (lists.length && lists[0].length) {
+              const rest = lists.slice(1).map(l => new Set(l));
+              for (const j of lists[0]) if (rest.every(set => set.has(j))) letterCand.add(j);
+            }
+          }
+          for (const c of twLetters) {
+            for (let len = 4; len < tw.length; len++) {
+              const list = idx.firstLen.get(c + "|" + len);
+              if (list) for (const j of list) letterCand.add(j);
+            }
+          }
+          for (const j of letterCand) {
+            const x = idx.lower[j];
+            const minLen = Math.min(x.length, tw.length);
+            if (x !== tw && minLen >= 4 && commonLetterCount(x, tw) >= minLen) strongIdx.add(j);
+          }
+          // 弱形近：同首字母、长度差 ≤1、大半字母相同
+          const formIdx = new Set(strongIdx);
+          for (let len = tw.length - 1; len <= tw.length + 1; len++) {
+            const list = idx.firstLen.get(tw[0] + "|" + len);
+            if (!list) continue;
+            for (const j of list) {
+              if (formIdx.has(j)) continue;
+              const x = idx.lower[j];
+              const minLen = Math.min(x.length, tw.length);
+              if (x && x !== tw && commonLetterCount(x, tw) >= Math.ceil(minLen * 2 / 3)) formIdx.add(j);
+            }
+          }
+          const byVocabOrder = set => [...set].sort((a, b) => a - b).map(j => VOCAB_DATA[j])
+            .filter(w => w.word.toLowerCase() !== tw);
+          pools.zStrong = byVocabOrder(strongIdx);
+          pools.zForm = byVocabOrder(formIdx);
+        }
+        return pools;
+      };
+      // 1. 同一天且强拼写相近
+      addFrom(cachedPool("z1", () => formPools().zStrong.filter(w => w.day === target.day)));
+      // 2. 全库强拼写相近
+      if (pool.length < 3) addFrom(formPools().zStrong);
+      // 3. 同一天且拼写相近
+      if (pool.length < 3) addFrom(cachedPool("z3", () => formPools().zForm.filter(w => w.day === target.day)));
+      // 4. 全库拼写相近
+      if (pool.length < 3) addFrom(formPools().zForm);
+      // 5. 释义相近：related_words 里的词，或同词性且释义共享汉字
+      if (pool.length < 3) addFrom(cachedPool("z5", () => VOCAB_DATA.filter(w => relatedSet.has(w.word.toLowerCase()) || (w.pos === target.pos && meaningNear(w.meaning, target.meaning)))));
+      // 6. 同一天的其他词
+      if (pool.length < 3) addFrom(cachedPool("z6", () => VOCAB_DATA.filter(w => w.day === target.day)));
+      // 7. 同词性的词
+      if (pool.length < 3) addFrom(cachedPool("z7", () => VOCAB_DATA.filter(w => w.pos === target.pos)));
+      // 8. 全库补齐
+      if (pool.length < 3) addFrom(VOCAB_DATA);
+      return pool.slice(0, 3);
+    }
+    function pickSmartDistractors(target, mode) {
+      if (mode === "zh") return pickZhDistractors(target);
       const seen = new Set([target.id]);
       const pool = [];
       let pools = distractorPoolCache.get(target.id);
@@ -7082,17 +7293,44 @@
     // 上限 128，排几百条还会把最早的题挤掉。16 题足够覆盖答题速度，
     // nextQuizQuestion/quizNextBoost 每题补窗口，点读出声不受影响。
     const QUIZ_PRELOAD_AHEAD = 16;
-    function preloadQuizWindow(fromIdx) {
+    // v2.14：预载窗口按模式适配。英选中照旧：接下来 16 题的题目单词高档。
+    // 中选英点的是选项发音：接下来 4 题的四个选项词高档（16 个词，与英选中
+    // 同量、不堵点读连接），再往后到 16 题只把题目单词低档备着（答完反馈用）。
+    // 本地包全覆盖时 preloadAudioChain/prioritize 本就短路，这里整窗直接返回，
+    // 零在线预热口径不变；点读优先（speakText 只停低档）不变。
+    function preloadQuizQuestions(questions, fromIdx, mode) {
       if (voicePackFullCoverage()) return; // v2.10：全覆盖测验零在线预载
-      const end = Math.min(quizState.questions.length, fromIdx + QUIZ_PRELOAD_AHEAD);
+      const end = Math.min(questions.length, fromIdx + QUIZ_PRELOAD_AHEAD);
+      if (mode === "zh") {
+        const hiEnd = Math.min(questions.length, fromIdx + 4);
+        for (let i = fromIdx; i < hiEnd; i++) {
+          const q = questions[i];
+          if (q) q.options.forEach(opt => { if (opt && opt.word) preloadAudioChain(opt.word.trim(), "hi"); });
+        }
+        for (let i = hiEnd; i < end; i++) {
+          const q = questions[i];
+          if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "lo");
+        }
+        for (let i = hiEnd - 1; i >= fromIdx; i--) {
+          const q = questions[i];
+          if (q) for (let j = q.options.length - 1; j >= 0; j--) {
+            const opt = q.options[j];
+            if (opt && opt.word) prioritizeQueuedPreloadsFor(opt.word.trim());
+          }
+        }
+        return;
+      }
       for (let i = fromIdx; i < end; i++) {
-        const q = quizState.questions[i];
+        const q = questions[i];
         if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
       }
       for (let i = end - 1; i >= fromIdx; i--) {
-        const q = quizState.questions[i];
+        const q = questions[i];
         if (q && q.target && q.target.word) prioritizeQueuedPreloadsFor(q.target.word.trim());
       }
+    }
+    function preloadQuizWindow(fromIdx) {
+      preloadQuizQuestions(quizState.questions, fromIdx, quizState.mode || "en");
     }
     function warmupQuizAudio() {
       if (voicePackFullCoverage()) return;
@@ -7116,33 +7354,18 @@
         clearInterval(quizState.timerId);
         quizState.timerId = null;
       }
+      // v2.14：开轮时捕获胶囊模式——本轮模式定死，中途切胶囊只影响下一轮
+      const mode = quizModePending === "zh" ? "zh" : "en";
       const questions = words.map(target => {
-        const distractors = pickSmartDistractors(target);
+        const distractors = pickSmartDistractors(target, mode);
         const options = shuffleArray([target, ...distractors]);
         return { target, options };
       });
 
-      // v1.25：建好一轮就提前预加载本轮题目的单词语音——先第一题、再按顺序
-      // 往后取，点了开始就能直接放预加载好的，不用再等网络；只预加载题目
-      // 单词本身（反馈里的短语分段和考点解析 v1.21 已预加载，不重复）；
-      // 顺序仍是打乱后的题目顺序；走已有的 preloadAudioChain
-      // （有道所选口音 → 有道另一口音 → 百度），只取音频、不自动播
-      // v1.52：题目单词走高档——每题自动读会停掉低档预加载，但高档单词预加载留着，
-      // 不会被自己的自动读删光
-      questions.slice(0, QUIZ_PRELOAD_AHEAD).forEach(q => {
-        if (q && q.target && q.target.word) preloadAudioChain(q.target.word.trim(), "hi");
-      });
-      // v1.71：测验弹窗一出来就要马上出语音——预载从切到测验页才开始，用户一点“开始”
-      // 就播，Q1 音频常还没取完。上面 10 题是按顺序进队的，但切页前闪卡的高档预载可能
-      // 已占满在途位置，Q1 的任务会排在它们后面。把 Q1、Q2、Q3 提到队首（倒序调，
-      // 最后调 Q1，它最终在最前面），先取马上要读的三题；失败不阻塞出题，speakText
-      // 仍按有道→另一口音→百度→本地的链子走。
-      // v1.71 追加：不只前三题——整轮 10 题全部高档预载（上面 forEach 已进队），
-      // 再按倒序全提到队首，Q1 最终在最前面、Q10 在最后；并发仍 6 路，Q1 不被挤后。
-      for (let qi = Math.min(questions.length, QUIZ_PRELOAD_AHEAD) - 1; qi >= 0; qi--) {
-        const nq = questions[qi];
-        if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
-      }
+      // v1.25/v1.52/v1.71：建好一轮就提前预加载——英选中接下来 16 题题目单词
+      // 高档并倒序提到队首（Q1 最前）；v2.14 中选英改为接下来 4 题的选项词
+      // 高档（点选项发音即时出声）、再往后题目单词低档。见 preloadQuizQuestions。
+      preloadQuizQuestions(questions, 0, mode);
 
       quizState = {
         questions,
@@ -7154,7 +7377,8 @@
         timeLeft: appState.quizSeconds,
         questionStartTs: Date.now(),
         reactionTimes: [],
-        roundWrongIds: []
+        roundWrongIds: [],
+        mode
       };
 
       renderQuizQuestion();
@@ -7263,13 +7487,49 @@
       const wrongCnt = appState.wrongCounts[target.id] || 0;
 
       const stage = document.getElementById("quiz-stage");
+      const isZh = quizState.mode === "zh"; // v2.14：本轮模式（开轮捕获，中途切胶囊不影响本轮）
       // v1.46：选项 HTML 先拼出来——第一题开始前整题已模糊（不用再套选项模糊），其余题套整块蒙版模糊
-      const optionsHtml = q.options.map((opt, idx) => `
+      // v2.14 中选英：选项是英文单词（不露音标），右侧独立圆形发音按钮 + 分隔线 + 间隔；
+      // 发音按钮在作答按钮之外（不嵌套 button），点它只发音、stopPropagation，绝不作答；
+      // 作答点击区只有左侧主按钮。美/英音跟当前设置、本地包优先（speakText 原链）。
+      const optionsHtml = isZh ? q.options.map((opt, idx) => `
+              <div id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
+                <button onclick="handleQuizAnswer('${opt.id}')" class="quiz-opt-main flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer" aria-label="选择 ${opt.word}">
+                  <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
+                  <span class="text-base sm:text-lg font-extrabold text-slate-800 break-words">${opt.word}</span>
+                </button>
+                <span class="quiz-opt-divider" aria-hidden="true"></span>
+                <button onclick="event.stopPropagation(); speakText('${opt.word.replace(/'/g, "\\'")}', false, this)" class="w-9 h-9 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 flex items-center justify-center shrink-0 transition" aria-label="听 ${opt.word} 的发音" title="听发音">🔊</button>
+              </div>
+            `).join("") : q.options.map((opt, idx) => `
               <button onclick="handleQuizAnswer('${opt.id}', false)" id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
                 <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
                 <span class="text-sm sm:text-base font-bold text-slate-800">${opt.pos} ${opt.meaning}</span>
               </button>
             `).join("");
+      // v2.14 中选英题干：只给单词中文意思（多义全给、与卡片一致：词性徽章 + 完整释义），
+      // 不给单词/音标/发音按钮，短语和拓展考点不进题干（答完反馈区才显示）
+      const stemHtml = isZh ? `
+            <div class="flex items-center justify-center gap-2">
+              <span id="quiz-num-badge" style="filter: blur(6px);" class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
+              ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
+            </div>
+            <div class="pt-1">
+              <span class="inline-block bg-slate-200 text-slate-800 text-xs sm:text-sm font-extrabold px-2 py-0.5 rounded mr-1.5">${target.pos}</span>
+              <span class="text-2xl sm:text-3xl font-black text-slate-900 leading-snug">${target.meaning}</span>
+            </div>
+            <div class="text-xs sm:text-sm font-bold text-slate-500">选出对应的英文单词（点选项右侧 🔊 可听发音）</div>` : `
+            <div class="flex items-center justify-center gap-2">
+              <span id="quiz-num-badge" style="filter: blur(6px);" class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
+              ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
+            </div>
+            <div class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight pt-1">${target.word}</div>
+            <div class="text-sm sm:text-base font-mono text-slate-500">${target.phonetic}</div>
+            <div class="pt-1">
+              <button onclick="speakText('${target.word.replace(/'/g, "\\'")}', false, this)" class="px-4 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition shadow-sm">
+                🔊 再听一遍发音
+              </button>
+            </div>`;
       stage.innerHTML = `
         <div class="space-y-6">
           <div class="space-y-2">
@@ -7284,17 +7544,7 @@
 
           ${isPreStart ? `<div class="relative"><div style="filter: blur(12px); pointer-events: none; user-select: none;" aria-hidden="true">` : ""}
           <div class="relative text-center py-4 space-y-2 bg-slate-50/80 rounded-3xl border border-slate-200/80 px-4">
-            <div class="flex items-center justify-center gap-2">
-              <span id="quiz-num-badge" style="filter: blur(6px);" class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
-              ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
-            </div>
-            <div class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight pt-1">${target.word}</div>
-            <div class="text-sm sm:text-base font-mono text-slate-500">${target.phonetic}</div>
-            <div class="pt-1">
-              <button onclick="speakText('${target.word.replace(/'/g, "\\'")}', false, this)" class="px-4 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition shadow-sm">
-                🔊 再听一遍发音
-              </button>
-            </div>
+            ${stemHtml}
           </div>
 
           ${isPreStart ? `
@@ -7309,7 +7559,7 @@
               <span class="px-4 py-2 rounded-full bg-slate-900/70 text-white text-xs sm:text-sm font-extrabold shadow">👆 悬停 / 点一下显示选项</span>
             </div>
           </div>`}
-          ${isPreStart ? `</div><div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-3xl bg-white/50 px-4 py-8 text-center"><div class="text-4xl">🙈</div><p class="text-sm sm:text-base font-extrabold text-slate-800">题目已藏好，先别偷看</p><p class="text-xs sm:text-sm text-slate-600">点开始后才显示单词和选项，并开始计时</p><button onclick="startQuizRound()" class="px-8 py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-base sm:text-lg font-extrabold shadow-md transition">▶️ 开始测验</button></div></div>` : ""}
+          ${isPreStart ? `</div><div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-3xl bg-white/50 px-4 py-8 text-center"><div class="text-4xl">🙈</div><p class="text-sm sm:text-base font-extrabold text-slate-800">题目已藏好，先别偷看</p><p class="text-xs sm:text-sm text-slate-600">${isZh ? "点开始后才显示中文意思和选项，并开始计时" : "点开始后才显示单词和选项，并开始计时"}</p><button onclick="startQuizRound()" class="px-8 py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-base sm:text-lg font-extrabold shadow-md transition">▶️ 开始测验</button></div></div>` : ""}
 
           <div id="quiz-feedback-area" class="hidden"></div>
         </div>
@@ -7318,11 +7568,21 @@
       if (isPreStart) {
         // v1.71：开始前遮罩盖着、还没出声，把 Q1 再确认一遍高档预载并提到队首——
         // 用户在遮罩上停留的每一秒都在给 Q1 取音频，点“开始”时已就绪；已取好的
-        // preloadAudioChain 直接返回，不重复取。
-        preloadAudioChain(target.word.trim(), "hi");
-        prioritizeQueuedPreloadsFor(target.word.trim());
+        // preloadAudioChain 直接返回，不重复取。v2.14 中选英确认的是 Q1 四个选项词。
+        if (isZh) {
+          q.options.forEach(opt => { if (opt && opt.word) preloadAudioChain(opt.word.trim(), "hi"); });
+          for (let j = q.options.length - 1; j >= 0; j--) {
+            const opt = q.options[j];
+            if (opt && opt.word) prioritizeQueuedPreloadsFor(opt.word.trim());
+          }
+        } else {
+          preloadAudioChain(target.word.trim(), "hi");
+          prioritizeQueuedPreloadsFor(target.word.trim());
+        }
       }
-      if (appState.quizAutoSpeak && !isPreStart) {
+      // v2.14：中选英不自动读题目单词——读出来等于直接报答案；选项发音靠右侧按钮点读。
+      // 出题自动读音设置保留、只作用于英选中，切回英选中照常生效。
+      if (appState.quizAutoSpeak && !isPreStart && !isZh) {
         speakText(target.word, false);
       }
       if (!isPreStart) {
@@ -7355,6 +7615,9 @@
         const btn = document.getElementById(`qopt-${opt.id}`);
         if (!btn) return;
         btn.disabled = true;
+        // v2.14 中选英：qopt 是容器 div，作答主按钮单独禁用（发音按钮保持可点，答完也能听）
+        const mainBtn = btn.querySelector ? btn.querySelector(".quiz-opt-main") : null;
+        if (mainBtn) mainBtn.disabled = true;
         if (opt.id === target.id) {
           btn.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 flex items-center gap-3";
         } else if (opt.id === selectedId) {
@@ -7403,6 +7666,7 @@
         <div class="space-y-3 pt-2 border-t border-slate-100">
           ${statusBanner}
           <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm space-y-1.5">
+            ${quizState.mode === "zh" ? `<div class="font-extrabold text-amber-950 leading-snug"><span class="text-base sm:text-lg font-black">${target.word}</span> <span class="font-mono font-bold">${target.phonetic}</span> ${target.pos} ${target.meaning}</div>` : ""}
             <div class="flex items-start justify-between gap-2">
               <div class="font-extrabold text-amber-950 leading-snug">⭐ 高频短语：${fbPhraseHtml}${fbPhraseHint}</div>
               ${fbReadAllBtn}
@@ -7438,7 +7702,13 @@
         const idx = quizState.index + 1;
         preloadQuizWindow(idx); // v2.09：只补接下来 16 题窗口
         const nq = quizState.questions[idx];
-        if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
+        if (quizState.mode === "zh") {
+          // v2.14：下一题四个选项词提到队首（倒序调，A 选项最终在最前面）
+          if (nq) for (let j = nq.options.length - 1; j >= 0; j--) {
+            const opt = nq.options[j];
+            if (opt && opt.word) prioritizeQueuedPreloadsFor(opt.word.trim());
+          }
+        } else if (nq && nq.target && nq.target.word) prioritizeQueuedPreloadsFor(nq.target.word.trim());
       } catch (e) {}
     }
 
@@ -8008,7 +8278,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.13";
+    const WEB_VERSION = "2.14";
     let changelogLoaded = false;
 
     function isInAppShell() {
