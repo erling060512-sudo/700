@@ -3513,6 +3513,29 @@
     let voicePackDbPromise = null;
     let voicePackBusy = false; // 浏览器端导入进行中，防重复点
     let currentVoicePackObjectUrl = null; // 正在播的本地 Blob URL，停播时回收
+    // v2.16：本地包 Blob 内存预取缓存——测验当前/接下来几题选项词提前从 IDB
+    // 取进内存，点对瞬间同步播，不等 IDB 异步查询。只缓存小音频 Blob，上限 64 条。
+    const voicePackBlobCache = new Map(); // key -> {blob, audio, url} 已备好可播元素
+    function prefetchVoicePackBlob(text) {
+      const key = voicePackLocalKey(text);
+      if (!key || voicePackBlobCache.has(key)) return;
+      voicePackBlobCache.set(key, null); // 占位防重复取
+      voicePackGetBlob(key).then((blob) => {
+        if (blob && typeof URL !== "undefined" && URL.createObjectURL) {
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio();
+          audio.preload = "auto";
+          audio.src = url; // 提前解码备好，点对时同 tick 直接 play，不等现设 src
+          voicePackBlobCache.set(key, { blob, audio, url });
+          while (voicePackBlobCache.size > 64) {
+            const k0 = voicePackBlobCache.keys().next().value;
+            const e0 = voicePackBlobCache.get(k0);
+            if (e0 && e0.url) { try { URL.revokeObjectURL(e0.url); } catch (e) {} }
+            voicePackBlobCache.delete(k0);
+          }
+        } else voicePackBlobCache.delete(key);
+      }).catch(() => voicePackBlobCache.delete(key));
+    }
 
     function hasVoicePackBridge() {
       return !!(window.ZSB700App && typeof window.ZSB700App.voicePackStatus === "function");
@@ -4487,12 +4510,13 @@
         // （徽章显示本地口径），不走网络不排队；取不到/播不了/IDB 不可用
         // 静默回现有在线链，pending 抢跑/并发/readyState 兜底原样。
         if (localVoiceKey) {
-          voicePackGetBlob(localVoiceKey).then((blob) => {
+          const prepared = voicePackBlobCache.get(localVoiceKey);
+          const playLocal = (blob, preset) => {
             if (myGen !== speakGeneration) return;
             if (!blob || typeof URL === "undefined" || !URL.createObjectURL) { tryRung(0); return; }
-            const audio = acquirePooledAudio();
+            const audio = preset ? preset.audio : acquirePooledAudio();
             let settled = false;
-            const url = URL.createObjectURL(blob);
+            const url = preset ? preset.url : URL.createObjectURL(blob);
             currentVoicePackObjectUrl = url;
             currentAudioObj = audio;
             currentAudioCacheKey = null;
@@ -4500,8 +4524,8 @@
             updateEngineBadge(`🟢 本地真人发音 (${accentLabel(prefType)})`, false);
             const cleanup = () => {
               if (currentVoicePackObjectUrl === url) currentVoicePackObjectUrl = null;
-              try { URL.revokeObjectURL(url); } catch (e) {}
-              releasePooledAudio(audio);
+              if (!preset) { try { URL.revokeObjectURL(url); } catch (e) {} releasePooledAudio(audio); }
+              // preset 元素留在缓存里可重复播，不回收 URL、不回池
             };
             const failToOnline = () => {
               if (settled) return;
@@ -4512,11 +4536,15 @@
             };
             audio.onended = () => { if (!settled) { settled = true; cleanup(); finish(); } };
             audio.onerror = failToOnline;
-            audio.src = url;
+            if (!preset) audio.src = url;
+            else { try { audio.currentTime = 0; } catch (e) {} }
             applySpeakRate(audio, isSlow); // v2.13：src 之后再设速率（先设会被换源加载重置，慢速失效）
             const p = audio.play();
             if (p && typeof p.catch === "function") p.catch(failToOnline);
-          }).catch(() => { if (myGen === speakGeneration) tryRung(0); });
+          };
+          if (prepared && prepared.audio) playLocal(prepared.blob, prepared); // 同 tick 同步出声
+          else voicePackGetBlob(localVoiceKey).then((blob) => playLocal(blob, null))
+            .catch(() => { if (myGen === speakGeneration) tryRung(0); });
           return;
         }
         tryRung(0);
@@ -7471,6 +7499,14 @@
     // 本地包全覆盖时 preloadAudioChain/prioritize 本就短路，这里整窗直接返回，
     // 零在线预热口径不变；点读优先（speakText 只停低档）不变。
     function preloadQuizQuestions(questions, fromIdx, mode) {
+      // v2.16：本地包选项词 Blob 提前进内存（不走网络），点对瞬间同步出声
+      if (mode === "zh") {
+        const hiEnd0 = Math.min(questions.length, fromIdx + 4);
+        for (let i = fromIdx; i < hiEnd0; i++) {
+          const q = questions[i];
+          if (q) q.options.forEach(opt => { if (opt && opt.word) prefetchVoicePackBlob(opt.word.trim()); });
+        }
+      }
       if (voicePackFullCoverage()) return; // v2.10：全覆盖测验零在线预载
       const end = Math.min(questions.length, fromIdx + QUIZ_PRELOAD_AHEAD);
       if (mode === "zh") {
@@ -7799,6 +7835,12 @@
       // v1.53：揭示锁——揭示后 300ms 内的点击是同一次点透过来的，忽略，不算答题
       if (quizRevealAt && Date.now() - quizRevealAt < 300) return;
       quizState.answered = true;
+      // v2.16：中选英答对瞬间先发声——点击处理里同步触发播放，不等选项变色/
+      // 反馈渲染/动画；答错不播。选项音频已提前预载/进内存，play 同 tick 发出。
+      {
+        const q0 = quizState.questions[quizState.index];
+        if (quizState.mode === "zh" && q0 && selectedId === q0.target.id) speakText(q0.target.word, false);
+      }
       revealQuizOptions(); // v1.46：答题时把选项模糊去掉，反馈里选项看得见
 
       // 答完才显示序号：去掉序号徽章的模糊
@@ -7839,10 +7881,7 @@
       if (isCorrect) {
         quizState.score++;
         quizState.reactionTimes.push(elapsedSec);
-        // v2.15：中选英答对同步播目标词读音（题干只有中文、答对才出声强化记忆）；
-        // 答错/超时不播，英选中不变（出题自动读音口径照旧）。走 speakText 原链：
-        // 美/英音跟设置、本地包优先、点读优先不变，与选项发音按钮互不冲突。
-        if (quizState.mode === "zh") speakText(target.word, false);
+        // v2.16：中选英答对发声已移到 handleQuizAnswer 开头同步触发，这里不重复播。
         if (!appState.masteredIds.includes(target.id) && !isCurrentlyStubborn) {
           appState.masteredIds.push(target.id);
           saveState();
