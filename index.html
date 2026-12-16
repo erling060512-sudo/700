@@ -7779,6 +7779,10 @@
       if (isCorrect) {
         quizState.score++;
         quizState.reactionTimes.push(elapsedSec);
+        // v2.15：中选英答对同步播目标词读音（题干只有中文、答对才出声强化记忆）；
+        // 答错/超时不播，英选中不变（出题自动读音口径照旧）。走 speakText 原链：
+        // 美/英音跟设置、本地包优先、点读优先不变，与选项发音按钮互不冲突。
+        if (quizState.mode === "zh") speakText(target.word, false);
         if (!appState.masteredIds.includes(target.id) && !isCurrentlyStubborn) {
           appState.masteredIds.push(target.id);
           saveState();
