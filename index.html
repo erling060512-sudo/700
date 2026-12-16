@@ -1054,8 +1054,8 @@
               <option value="ALL">📚 全部高频词库（随机抽10题）</option>
               <option value="STUBBORN">📕 错题本主栏（未攻克的全部错题）</option>
               <!-- v2.15：「✅ 已攻克错题」题库由 JS 动态插入这里（标词数，0 词不显示，与每日错题空天口径一致） -->
-              <option value="HIGH_RISK">🚨 高频易错（全部错≥2次，含已攻克与未攻克）</option>
-              <!-- v2.15：「🚨 已攻克高频错词」题库由 JS 动态插入这里（已攻克里错 ≥2 次，标词数，0 词不显示） -->
+              <!-- v2.16：「🚨 未攻克高频」「🚨 已攻克高频」题库由 JS 动态插入这里（错 ≥3 次，标词数，0 词不显示） -->
+              <option value="HIGH_RISK">🚨 全部历史高频错题（错≥3次，含已攻克与未攻克）</option>
               <optgroup id="quiz-wrong-day-optgroup" label="📕 每日错题（主栏）(Day 1 ~ Day 26)">
                 <!-- JS 动态填充：只列错题本里有词的天 -->
               </optgroup>
@@ -5961,7 +5961,7 @@
       if (value.startsWith("DAYWRONG_")) return "wrong";
       if (value.startsWith("DAY_")) return "day";
       if (value === "MASTERED_WRONG") return "conquered";
-      if (value === "HIGH_RISK" || value === "MASTERED_HIGH_RISK") return "high";
+      if (value === "HIGH_RISK" || value === "MASTERED_HIGH_RISK" || value === "STUBBORN_HIGH_RISK") return "high";
       return "common";
     }
     function bankGroupLabel(kind, g) {
@@ -5978,8 +5978,9 @@
       if (value === "ALL") return VOCAB_DATA.length;
       if (value === "STUBBORN") return appState.stubbornIds.length;
       if (value === "MASTERED_WRONG") return conqueredWrongWords().length;
-      if (value === "MASTERED_HIGH_RISK") return conqueredWrongWords().filter(w => (appState.wrongCounts[w.id] || 0) >= 2).length;
-      if (value === "HIGH_RISK") return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2).length;
+      if (value === "STUBBORN_HIGH_RISK") { const sb = stubbornSet(); return VOCAB_DATA.filter(w => sb.has(w.id) && (appState.wrongCounts[w.id] || 0) >= 3).length; }
+      if (value === "MASTERED_HIGH_RISK") return conqueredWrongWords().filter(w => (appState.wrongCounts[w.id] || 0) >= 3).length;
+      if (value === "HIGH_RISK") return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 3).length;
       if (value === "MASTERED") { const m = masteredSet(); return VOCAB_DATA.filter(w => m.has(w.id)).length; }
       if (value === "UNMASTERED") { const m = masteredSet(); return VOCAB_DATA.filter(w => !m.has(w.id)).length; }
       if (value.startsWith("DAYWRONG_")) {
@@ -6015,6 +6016,7 @@
       let html = "";
       for (const g of ["common", "conquered", "high", "wrong", "day"]) {
         const opts = Array.from(sel.options).filter(o => bankGroupOf(kind, o.value) === g);
+        if (g === "high") { const ord = ["STUBBORN_HIGH_RISK", "MASTERED_HIGH_RISK", "HIGH_RISK"]; opts.sort((a, b) => ord.indexOf(a.value) - ord.indexOf(b.value)); }
         if (opts.length === 0) continue;
         html += `<div class="sticky top-0 z-10 px-3 py-2 text-xs font-extrabold text-slate-500 bg-slate-50 border-b border-slate-100">${bankGroupLabel(kind, g)}</div>`;
         for (const o of opts) {
@@ -6258,19 +6260,24 @@
     let conqueredBankSig = null;
     function populateConqueredBankOptions() {
       const conquered = conqueredWrongWords();
-      const conqueredHigh = conquered.filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
-      const highRiskCount = VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2).length;
-      // 签名含四个会变的词数：已攻克/已攻克高频/主栏/全部高频，任一变了才重建面板
-      const sig = [conquered.length, conqueredHigh.length, appState.stubbornIds.length, highRiskCount].join(",");
+      const conqueredHigh = conquered.filter(w => (appState.wrongCounts[w.id] || 0) >= 3);
+      const sbSetH = stubbornSet();
+      const stubbornHigh = VOCAB_DATA.filter(w => sbSetH.has(w.id) && (appState.wrongCounts[w.id] || 0) >= 3);
+      const highRiskCount = VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 3).length;
+      // 签名含会变的词数：已攻克/已攻克高频/未攻克高频/主栏/全部历史高频，任一变了才重建面板
+      const sig = [conquered.length, conqueredHigh.length, stubbornHigh.length, appState.stubbornIds.length, highRiskCount].join(",");
       if (sig === conqueredBankSig) return;
       conqueredBankSig = sig;
       let flashNeedsRender = false;
       [
         { kind: "quiz", selectId: "quiz-scope-select", value: "MASTERED_WRONG", count: conquered.length,
           beforeValue: "HIGH_RISK", label: `✅ 已攻克错题（错过已掌握 · ${conquered.length}词）`, fallback: "STUBBORN" },
+        { kind: "quiz", selectId: "quiz-scope-select", value: "STUBBORN_HIGH_RISK", count: stubbornHigh.length,
+          beforeValue: "HIGH_RISK",
+          label: `🚨 未攻克高频（主栏错≥3次 · ${stubbornHigh.length}词）`, fallback: "STUBBORN" },
         { kind: "quiz", selectId: "quiz-scope-select", value: "MASTERED_HIGH_RISK", count: conqueredHigh.length,
-          beforeGroupId: "quiz-wrong-day-optgroup",
-          label: `🚨 已攻克高频（已掌握错≥2次 · ${conqueredHigh.length}词）`, fallback: "STUBBORN" },
+          beforeValue: "HIGH_RISK",
+          label: `🚨 已攻克高频（已掌握错≥3次 · ${conqueredHigh.length}词）`, fallback: "STUBBORN" },
         { kind: "flash", selectId: "flash-day-select", value: "MASTERED_WRONG", count: conquered.length,
           beforeGroupId: "flash-wrong-day-optgroup",
           label: `✅ 已攻克错题（错过已掌握 · ${conquered.length}词）`, fallback: "ALL" },
@@ -6306,7 +6313,7 @@
         const sbOpt = Array.from(quizSelect.options).find(o => o.value === "STUBBORN");
         if (sbOpt) sbOpt.textContent = `📕 错题本主栏（未攻克的全部错题 · ${appState.stubbornIds.length}词）`;
         const hrOpt = Array.from(quizSelect.options).find(o => o.value === "HIGH_RISK");
-        if (hrOpt) hrOpt.textContent = `🚨 高频易错（全部错≥2次，含已攻克与未攻克 · ${highRiskCount}词）`;
+        if (hrOpt) hrOpt.textContent = `🚨 全部历史高频错题（错≥3次，含已攻克与未攻克 · ${highRiskCount}词）`;
       }
       renderBankPanel("quiz"); syncBankButtonLabel("quiz");
       renderBankPanel("flash"); syncBankButtonLabel("flash");
@@ -7353,12 +7360,16 @@
       } else if (scope === "MASTERED_WRONG") {
         // v2.15：已攻克错题——错过、已掌握、不在主栏（与已掌握栏同一口径）；可单选，也可多选合并去重
         return conqueredWrongWords();
+      } else if (scope === "STUBBORN_HIGH_RISK") {
+        // v2.16：未攻克高频——错题本主栏内错 ≥3 次
+        const sbSetH2 = stubbornSet();
+        return VOCAB_DATA.filter(w => sbSetH2.has(w.id) && (appState.wrongCounts[w.id] || 0) >= 3);
       } else if (scope === "MASTERED_HIGH_RISK") {
-        // v2.15：已攻克高频错词——已攻克口径内错 ≥2 次（高频易错词里已攻克的那部分）
-        return conqueredWrongWords().filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
+        // v2.16：已攻克高频——已攻克口径内错 ≥3 次
+        return conqueredWrongWords().filter(w => (appState.wrongCounts[w.id] || 0) >= 3);
       } else if (scope === "HIGH_RISK") {
-        // 高频易错词口径不变：全部错 ≥2 次（含已攻克、不在主栏的），v2.15 只改文案标注清楚
-        return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 2);
+        // v2.16：全部历史高频错题——错 ≥3 次全部（含已攻克与未攻克），沿用旧值 HIGH_RISK
+        return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 3);
       } else if (scope.startsWith("DAYWRONG_")) {
         // v1.16：每日错题——只测那天错题本里的词，有几个测几个，不足 10 题不补别的词
         const d = Number(scope.replace("DAYWRONG_", ""));
@@ -8498,7 +8509,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.15";
+    const WEB_VERSION = "2.16";
     let changelogLoaded = false;
 
     function isInAppShell() {
