@@ -1012,7 +1012,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <!-- v2.14：测验模式胶囊（英选中 | 中选英）。默认英选中、不记住——每次打开页面/
-                 进入测验回默认；中途切换当前轮不变、下一轮生效（见 setQuizMode） -->
+                 进入测验回默认；点切换立刻按新模式重开一轮（见 setQuizMode） -->
             <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200" role="group" aria-label="测验模式">
               <button onclick="setQuizMode('en')" id="quiz-mode-en" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">英选中</button>
               <button onclick="setQuizMode('zh')" id="quiz-mode-zh" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">中选英</button>
@@ -6934,17 +6934,16 @@
     // =========================================================================
     // 13. 模块 4：反应力测验（支持 5秒 / 4秒 / 不限时 + 每日任务 / 错题本）
     // =========================================================================
-    // v2.14：切测验模式——只改 pending（胶囊选中态），当前轮题目/选项/计时一概不变，
-    // 下一轮（重新抽题/换题库/再测一轮/再测本轮错题）开轮时才生效。词库选择与
-    // 计时档位两模式共用，切模式不动它们。模式不存档、不记住。
+    // v2.16：切测验模式立刻生效（泰英 2026-12-16 追加，不要等下一轮）——点切换
+    // 马上按新模式重新开一轮，词库选择（含多选）与计时档位保留，当前题作废
+    // 不记错、不进错题本。模式不存档、不记住，每次打开/进入测验默认英选中不变。
     function setQuizMode(mode) {
       if (mode !== "en" && mode !== "zh") return;
       if (quizModePending === mode) { updateQuizModeUI(); return; }
       quizModePending = mode;
       updateQuizModeUI();
-      if (quizState.questions.length > 0) {
-        showToast(mode === "zh" ? "已切换为中选英，下一轮生效" : "已切换为英选中，下一轮生效", "⚡", 1800);
-      }
+      showToast(mode === "zh" ? "已切换为中选英" : "已切换为英选中", "⚡", 1500);
+      if (quizState.questions.length > 0) startNewQuiz();
     }
     function updateQuizModeUI() {
       [["en", "quiz-mode-en"], ["zh", "quiz-mode-zh"]].forEach(([m, id]) => {
@@ -7686,7 +7685,7 @@
                   <span class="text-base sm:text-lg font-extrabold text-slate-800 break-words">${opt.word}</span>
                 </button>
                 <span class="quiz-opt-divider" aria-hidden="true"></span>
-                <button onclick="event.stopPropagation(); speakText('${opt.word.replace(/'/g, "\\'")}', false, this)" class="w-9 h-9 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 flex items-center justify-center shrink-0 transition" aria-label="听 ${opt.word} 的发音" title="听发音">🔊</button>
+                <button onclick="event.stopPropagation(); speakText('${opt.word.replace(/'/g, "\\'")}', false)" class="w-9 h-9 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 flex items-center justify-center shrink-0 transition" aria-label="听 ${opt.word} 的发音">🔊</button>
               </div>
             `).join("") : q.options.map((opt, idx) => `
               <button onclick="handleQuizAnswer('${opt.id}', false)" id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
@@ -7789,7 +7788,7 @@
       if (quizState.mode === "zh" && quizState.answered) {
         const q = quizState.questions[quizState.index];
         const opt = q && q.options.find(o => o.id === selectedId);
-        if (opt && opt.word) speakText(opt.word, false, btnEl || null);
+        if (opt && opt.word) speakText(opt.word, false); // v2.16：不传按钮，选项外观不变、不闪烁，只发声
         return;
       }
       handleQuizAnswer(selectedId);
@@ -7824,7 +7823,6 @@
         // 播该选项发音（handleQuizOptionMainClick 按 answered 分流，只发音不重判），
         // 右侧发音按钮照常可点。英选中无 .quiz-opt-main，整钮禁用口径不变。
         const mainBtn = btn.querySelector ? btn.querySelector(".quiz-opt-main") : null;
-        if (mainBtn) mainBtn.title = "点听发音";
         if (opt.id === target.id) {
           btn.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 flex items-center gap-3";
         } else if (opt.id === selectedId) {
