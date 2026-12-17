@@ -1,9 +1,9 @@
 {
-  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v2.01/ZSB700.apk",
+  "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v2.06/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkSha256": "c654a4fef01f12d97547814cd7e24ae8f95d5f01b79f48bdcd312650925a34a7",
-  "apkVersionCode": 22,
-  "apkVersionName": "2.01",
+  "apkSha256": "64e71b4d96e0aba0cf40b87f4ee182c4597b1ffbb5e6a88d31a23113339da6b5",
+  "apkVersionCode": 27,
+  "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
   "releaseNotes": "v2.28：深色模式反应力测验模糊与选项视觉改善——模糊遮罩不再是奶灰白雾块，悬停选项只亮边框、底色干净不发雾（与浅色同一套表现），揭示后选项底色/边框/字母徽章看得清，答完其余选项压暗。只调深色呈现，浅色与判定逻辑不动。网页-only 热更新，不打新 APK（apk 字段仍 2.01/22）。",
   "voicePack": {
