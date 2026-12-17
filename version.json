@@ -1,10 +1,11 @@
 {
   "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v2.01/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
+  "apkSha256": "c654a4fef01f12d97547814cd7e24ae8f95d5f01b79f48bdcd312650925a34a7",
   "apkVersionCode": 22,
   "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.23：三个竞态修复——顺序连读加代次令牌（停止后立刻重开旧循环不再交错/误杀新一轮，新点按打断连读、连读打断三遍/短语双向一致）；停播即作废点读代次（取音中点停止，音频回来不出声、不降级本地声）；语音包导入先全校验后单事务替换（坏包/残包保留旧包），导入与删包互斥，壳侧手动导入同口径严格校验、下载/导入/删除共用操作锁（安卓壳改动）。APK 2.04（含 v2.20/v2.21 壳改动）待 Release 发布成功后才在 version.json 宣告，当前 apk 字段仍 2.01/22，App 不会提前提示新 APK；现有 App 先热更新网页 v2.23。",
+  "releaseNotes": "v2.24：APK 下载加 SHA-256 指纹校验（壳下载完、调起安装前校验，直链与镜像两路都校验，不符删包报错不安装；version.json 新增 apkSha256，为当前已发布 2.01 包的真实哈希，发布 2.05 时须换成新包哈希）+ 流水线版本号一致性断言 tools/check-versions.js+ 中选英选项拆发音区/文字区（点右侧发音区整块只发音不选答案，圆形按钮放大、按下有反馈）。APK 2.05（含 v2.20–v2.24 壳改动）待 Release 发布成功后才在 version.json 宣告，当前 apk 字段仍 2.01/22，App 不会提前提示新 APK；现有 App 先热更新网页 v2.24。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -12,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "57c3008c7c719d9c73ae04af1694dffd3f531356083ed3901dc9787b18fe1c58",
-  "webVersion": "2.23"
+  "webSha256": "fd484379f95c9bff8d355329b8b6e96058dda100dbb71d08e4fb5111e93f1bda",
+  "webVersion": "2.24"
 }

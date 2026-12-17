@@ -60,6 +60,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONObject
 import org.json.JSONTokener
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.net.HttpURLConnection
@@ -108,6 +109,9 @@ import java.net.URL
  *    系统 DownloadManager 下载（切后台、锁屏、来电话照样下；主链 GitHub 直链 +
  *    备用 gh-proxy.com 镜像，3 秒探测选快的那条、15 秒无新字节自动切换），
  *    下载完成回 App 后自动调起系统安装（Android 8+ 走“允许安装未知应用”授权）。
+ *    v2.24 APK 指纹：version.json 带 apkSha256 时，下载完、调起安装前按
+ *    SHA-256 校验（与语音包同口径，直链与镜像两路都校验），不符删包报错、
+ *    不安装；旧配置缺该字段时只走原有逻辑，不让老用户更新断掉。
  *  - 更新日志：拉 raw CHANGELOG.md，离线时显示内置的 assets/CHANGELOG.md。
  *
  * 学习进度存在 WebView 的 localStorage 里，key 与浏览器版相同（zsb700_progress_schema_v3），
@@ -136,6 +140,9 @@ class MainActivity : AppCompatActivity() {
         private const val PREF_DISMISSED_UPDATE = "dismissed_update"
         private const val PREF_APK_DOWNLOAD_ID = "apk_download_id"
         private const val PREF_APK_DOWNLOAD_FILE = "apk_download_file"
+        // v2.24：期望的 APK SHA-256 跟下载记录一起存，App 被系统回收后
+        // 回来在 onResume 里续上安装时照样校验，不因进程死过就跳过。
+        private const val PREF_APK_SHA256 = "apk_download_sha256"
         private const val REQ_INSTALL_UNKNOWN_SOURCES = 1001
     }
 
@@ -148,6 +155,12 @@ class MainActivity : AppCompatActivity() {
     private var cancelDownload = false
     private var apkDownloadId: Long = -1L
     private var apkDownloadPollHandler: Handler? = null
+    // v2.24 APK 指纹校验：本次更新期望的 SHA-256（空 = 旧配置没给，不校验）；
+    // verified* 记已校验通过的文件，installApk 最后一道闸凭它不重复算哈希，
+    // “允许安装未知应用”授权返回后重进 installApk 也不会重复校验同一文件。
+    private var pendingApkSha256: String = ""
+    private var verifiedApkPath: String? = null
+    private var verifiedApkSha256: String = ""
     private var splashHidden = false
     private var headerInjectAttempts = 0
     private var updateCheckRunning = false
@@ -545,6 +558,29 @@ class MainActivity : AppCompatActivity() {
     private fun sha256Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02x".format(it) }
+
+    // v2.24 APK 指纹：与语音包（VoicePack.sha256Of）同口径，64KB 缓冲
+    // 流式算 SHA-256，不把整包读进内存；算不出来（文件被删/读失败）返回 null。
+    private fun sha256OfFile(file: File): String? = try {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                if (n > 0) digest.update(buf, 0, n)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+    } catch (_: Exception) {
+        null
+    }
+
+    // expected 为空 = 旧配置没给 apkSha256，走现有逻辑不校验（同 webSha256
+    // 过渡口径，不让老用户更新断掉）；一旦给了就严格比对，算不出来也算不符。
+    // 文件 IO，调用方负责放后台线程。
+    private fun apkSha256Matches(file: File, expectedSha256: String): Boolean =
+        expectedSha256.isEmpty() || sha256OfFile(file) == expectedSha256
 
     // 先把内容完整写进同目录临时文件并落盘（fsync），校验通过后再
     // replaceAtomically 替换目标；写一半断电只会留下临时文件，
@@ -1516,6 +1552,20 @@ class MainActivity : AppCompatActivity() {
             toast("更新信息不完整，请稍后再试")
             return
         }
+        // v2.24 APK 指纹：version.json 的 apkSha256 是 apkDownloadUrl 指向的
+        // 那个已发布包的 SHA-256。字段可选——缺失时不校验、只走现有逻辑；
+        // 一旦出现就严格校验，格式不对直接拒绝下载（同 webSha256 口径），
+        // 免得下完才发现配置写错。发布新 APK 时必须把该字段换成新包哈希。
+        val expectedSha256 = version.optString("apkSha256", "").trim().lowercase()
+        if (expectedSha256.isNotEmpty() &&
+            !expectedSha256.matches(Regex("[0-9a-f]{64}"))
+        ) {
+            toast("更新信息校验码格式不对，请稍后再试")
+            return
+        }
+        pendingApkSha256 = expectedSha256
+        verifiedApkPath = null
+        verifiedApkSha256 = ""
         val mirrorUrl = apkMirrorUrl(primaryUrl)
         val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -1569,7 +1619,7 @@ class MainActivity : AppCompatActivity() {
             }
             runOnUiThread {
                 if (cancelDownload) return@runOnUiThread
-                tryApkDownload(candidates, 0, apkName, apkFile, progressBar, dialog)
+                tryApkDownload(candidates, 0, apkName, apkFile, expectedSha256, progressBar, dialog)
             }
         }.start()
     }
@@ -1592,6 +1642,7 @@ class MainActivity : AppCompatActivity() {
         index: Int,
         apkName: String,
         apkFile: String,
+        expectedSha256: String,
         progressBar: ProgressBar,
         dialog: AlertDialog?
     ) {
@@ -1628,9 +1679,9 @@ class MainActivity : AppCompatActivity() {
             // 系统下载器不可用（个别机型阉割）：切下一条源；都没了就走旧的
             // HttpURLConnection 直下当最后兜底（64KB 缓冲）。
             if (index + 1 < urls.size) {
-                tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                tryApkDownload(urls, index + 1, apkName, apkFile, expectedSha256, progressBar, dialog)
             } else {
-                downloadApkLegacy(url, apkFile, progressBar, dialog)
+                downloadApkLegacy(url, apkFile, expectedSha256, progressBar, dialog)
             }
             return
         }
@@ -1640,6 +1691,7 @@ class MainActivity : AppCompatActivity() {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
             .putLong(PREF_APK_DOWNLOAD_ID, downloadId)
             .putString(PREF_APK_DOWNLOAD_FILE, file.absolutePath)
+            .putString(PREF_APK_SHA256, expectedSha256)
             .apply()
         val handler = Handler(Looper.getMainLooper())
         apkDownloadPollHandler = handler
@@ -1655,12 +1707,12 @@ class MainActivity : AppCompatActivity() {
                     dm.query(DownloadManager.Query().setFilterById(downloadId))
                 } catch (_: Exception) { null }
                 if (cursor == null) {
-                    tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                    tryApkDownload(urls, index + 1, apkName, apkFile, expectedSha256, progressBar, dialog)
                     return
                 }
                 cursor.use {
                     if (!it.moveToFirst()) {
-                        tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                        tryApkDownload(urls, index + 1, apkName, apkFile, expectedSha256, progressBar, dialog)
                         return
                     }
                     val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
@@ -1670,12 +1722,42 @@ class MainActivity : AppCompatActivity() {
                         DownloadManager.STATUS_SUCCESSFUL -> {
                             apkDownloadId = -1L
                             if (file.exists() && file.length() >= 1_000_000) {
-                                clearPendingApkDownload()
-                                try { dialog?.dismiss() } catch (_: Exception) {}
-                                installApk(file)
+                                // v2.24：调起安装前先校验指纹（后台线程算，
+                                // 不卡主线程）。直链与 gh-proxy 镜像两路下载
+                                // 都走这里校验；不符删包，有下一条源就切源
+                                // 重下（镜像被篡改/下坏时直链还能救），
+                                // 两路都不符才报错，坏包绝不调起安装。
+                                progressBar.isIndeterminate = true
+                                Thread {
+                                    val ok = apkSha256Matches(file, expectedSha256)
+                                    runOnUiThread {
+                                        if (cancelDownload) {
+                                            clearPendingApkDownload()
+                                            file.delete()
+                                            return@runOnUiThread
+                                        }
+                                        if (ok) {
+                                            clearPendingApkDownload()
+                                            verifiedApkPath = file.absolutePath
+                                            verifiedApkSha256 = expectedSha256
+                                            try { dialog?.dismiss() } catch (_: Exception) {}
+                                            installApk(file)
+                                        } else {
+                                            file.delete()
+                                            if (index + 1 < urls.size) {
+                                                toast("当前源安装包校验失败，正在切换备用源…")
+                                                tryApkDownload(urls, index + 1, apkName, apkFile, expectedSha256, progressBar, dialog)
+                                            } else {
+                                                clearPendingApkDownload()
+                                                try { dialog?.dismiss() } catch (_: Exception) {}
+                                                toast("安装包校验失败，已删除坏文件，请稍后再试")
+                                            }
+                                        }
+                                    }
+                                }.start()
                             } else {
                                 file.delete()
-                                tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                                tryApkDownload(urls, index + 1, apkName, apkFile, expectedSha256, progressBar, dialog)
                             }
                         }
                         DownloadManager.STATUS_FAILED -> {
@@ -1683,7 +1765,7 @@ class MainActivity : AppCompatActivity() {
                             file.delete()
                             if (index + 1 < urls.size) {
                                 toast("当前源下载失败，正在切换备用源…")
-                                tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                                tryApkDownload(urls, index + 1, apkName, apkFile, expectedSha256, progressBar, dialog)
                             } else {
                                 try { dialog?.dismiss() } catch (_: Exception) {}
                                 toast("下载失败：主链与备用镜像都下载失败，请稍后再试")
@@ -1706,7 +1788,7 @@ class MainActivity : AppCompatActivity() {
                                 file.delete()
                                 if (index + 1 < urls.size) {
                                     toast("下载太慢，正在切换备用源…")
-                                    tryApkDownload(urls, index + 1, apkName, apkFile, progressBar, dialog)
+                                    tryApkDownload(urls, index + 1, apkName, apkFile, expectedSha256, progressBar, dialog)
                                 } else {
                                     try { dialog?.dismiss() } catch (_: Exception) {}
                                     toast("下载失败：主链与备用镜像都下载失败，请稍后再试")
@@ -1726,6 +1808,7 @@ class MainActivity : AppCompatActivity() {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
             .remove(PREF_APK_DOWNLOAD_ID)
             .remove(PREF_APK_DOWNLOAD_FILE)
+            .remove(PREF_APK_SHA256)
             .apply()
     }
 
@@ -1737,6 +1820,9 @@ class MainActivity : AppCompatActivity() {
         val id = prefs.getLong(PREF_APK_DOWNLOAD_ID, -1L)
         val path = prefs.getString(PREF_APK_DOWNLOAD_FILE, null) ?: return
         if (id < 0) return
+        // v2.24：期望哈希跟下载记录一起存的，进程被回收过也照样校验；
+        // 旧版本记下的挂起下载没有这个字段，读到空串 = 不校验、走原逻辑。
+        val expectedSha256 = prefs.getString(PREF_APK_SHA256, "") ?: ""
         val file = File(path)
         try {
             val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
@@ -1746,8 +1832,23 @@ class MainActivity : AppCompatActivity() {
                     if (status == DownloadManager.STATUS_SUCCESSFUL &&
                         file.exists() && file.length() >= 1_000_000
                     ) {
+                        // 先清记录再异步校验：校验期间再 onResume 不会重复
+                        // 调起安装；期望哈希已读进局部变量，不受清记录影响。
                         clearPendingApkDownload()
-                        installApk(file)
+                        pendingApkSha256 = expectedSha256
+                        Thread {
+                            val ok = apkSha256Matches(file, expectedSha256)
+                            runOnUiThread {
+                                if (ok) {
+                                    verifiedApkPath = file.absolutePath
+                                    verifiedApkSha256 = expectedSha256
+                                    installApk(file)
+                                } else {
+                                    file.delete()
+                                    toast("安装包校验失败，已删除坏文件，请重新下载")
+                                }
+                            }
+                        }.start()
                     } else if (status == DownloadManager.STATUS_FAILED) {
                         clearPendingApkDownload()
                     }
@@ -1763,6 +1864,7 @@ class MainActivity : AppCompatActivity() {
     private fun downloadApkLegacy(
         url: String,
         apkFile: String,
+        expectedSha256: String,
         progressBar: ProgressBar,
         dialog: AlertDialog?
     ) {
@@ -1808,6 +1910,14 @@ class MainActivity : AppCompatActivity() {
                     if (error == null && file != null && file.length() < 1_000_000) {
                         error = "下载的文件太小，可能不是完整 APK"
                     }
+                    // v2.24：旧直下兜底同口径校验（本就在后台线程，直接算）；
+                    // 不符走下面的 error 分支删包报错、不安装。
+                    val downloadedFile = file
+                    if (error == null && downloadedFile != null &&
+                        !apkSha256Matches(downloadedFile, expectedSha256)
+                    ) {
+                        error = "安装包校验失败，已删除坏文件，请稍后再试"
+                    }
                 }
             } catch (e: Exception) {
                 error = "下载失败：${e.message}"
@@ -1820,6 +1930,8 @@ class MainActivity : AppCompatActivity() {
                     downloaded?.delete()
                     toast(downloadError)
                 } else if (downloaded != null) {
+                    verifiedApkPath = downloaded.absolutePath
+                    verifiedApkSha256 = expectedSha256
                     installApk(downloaded)
                 }
             }
@@ -1827,6 +1939,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun installApk(file: File) {
+        // v2.24 最后一道闸：三条下载完成路径（DownloadManager、旧直下、
+        // onResume 挂起续装）都已校验并记下 verified* 才进来，不重复算；
+        // 万一有路径没校验过（或文件/期望哈希对不上已校验记录），这里
+        // 后台补校验，通过才继续，不符删包报错、绝不调起系统安装。
+        val expectedSha256 = pendingApkSha256
+        if (expectedSha256.isNotEmpty() &&
+            !(verifiedApkPath == file.absolutePath && verifiedApkSha256 == expectedSha256)
+        ) {
+            Thread {
+                val ok = apkSha256Matches(file, expectedSha256)
+                runOnUiThread {
+                    if (ok) {
+                        verifiedApkPath = file.absolutePath
+                        verifiedApkSha256 = expectedSha256
+                        installApk(file)
+                    } else {
+                        file.delete()
+                        clearPendingApkDownload()
+                        toast("安装包校验失败，已删除坏文件，请重新下载")
+                    }
+                }
+            }.start()
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !packageManager.canRequestPackageInstalls()
         ) {

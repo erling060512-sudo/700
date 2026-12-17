@@ -338,11 +338,27 @@
       -webkit-touch-callout: default;
     }
     /* v2.14：中选英选项右侧发音按钮的分隔线——按钮与作答区之间一道竖线 + 间隔，
-       点按钮只发音不作答（结构上按钮在作答按钮之外，见 renderQuizQuestion） */
-    .quiz-opt-divider { width: 1px; align-self: stretch; background: #e2e8f0; margin: 2px 0; flex-shrink: 0; }
+       点按钮只发音不作答（结构上按钮在作答按钮之外，见 renderQuizQuestion）
+       v2.24（泰英反馈：圆形发音按钮容易误触选答案）：每个选项拆成两个互不
+       干扰的区域——左侧文字区（.quiz-opt-main，含字母徽章、单词与区内空白）
+       点了才选答案；右侧发音区（.quiz-opt-speak，圆形按钮 + 周围一圈空白，
+       整块 76px 宽、与选项等高）点整块只发音、永不选答案。两区之间淡
+       分界线隔开；圆形按钮 36px 放大到 46px 好点中，按下有变色 + 缩小
+       反馈（震动走中央处理器，按钮按下震一下）。外层容器不再挂作答点击，
+       区外空白/分界线/发音区空白都不会误选。尺寸走自定义类：Tailwind 是
+       预编译静态 CSS，w-[76px] 这类新工具类不在里面、写了不生效。 */
+    .quiz-opt-divider { width: 1px; align-self: stretch; background: #e2e8f0; margin: 8px 0; flex-shrink: 0; }
     html.dark .quiz-opt-divider { background: #334155; }
-    .quiz-opt-main { background: transparent; }
+    .quiz-opt-main { background: transparent; -webkit-tap-highlight-color: transparent; }
+    .quiz-opt-main:hover { background: rgba(59, 130, 246, 0.08); }
+    .quiz-opt-main:active { background: rgba(59, 130, 246, 0.16); }
     .quiz-opt-main:disabled { cursor: default; }
+    .quiz-opt-speak { width: 76px; background: transparent; -webkit-tap-highlight-color: transparent; }
+    .quiz-opt-speak-circle { width: 46px; height: 46px; font-size: 20px; transition: background-color 0.15s ease, transform 0.1s ease; }
+    .quiz-opt-speak:hover .quiz-opt-speak-circle { background: #dbeafe; }
+    .quiz-opt-speak:active .quiz-opt-speak-circle { background: #bfdbfe; transform: scale(0.9); }
+    html.dark .quiz-opt-speak:hover .quiz-opt-speak-circle { background: #1e3a8a; }
+    html.dark .quiz-opt-speak:active .quiz-opt-speak-circle { background: #1d4ed8; }
 
     /* ============================================================
        v1.78：顶栏 = 灵动岛之前原版布局（对照提交 f354111 / v1.61）
@@ -7870,20 +7886,25 @@
       // 发音按钮在作答按钮之外（不嵌套 button），点它只发音、stopPropagation，绝不作答；
       // 作答点击区是左侧主按钮；v2.15 答完后点主按钮改播该选项发音、不重判
       // （handleQuizOptionMainClick）。美/英音跟当前设置、本地包优先（speakText 原链）。
-      // v2.15 同版追加（泰英 2026-12-16：电脑端点好几次才选中）：外层整行也挂同一
-      // 处理——原来整行的 p-4 内边距、按钮与分隔线之间的空白、分隔线本身都没点击
-      // 处理，点在这些位置毫无反应。现整行（含字母徽章、单词、空白边缘、分隔区）
-      // 一次点击必选，唯右侧发音按钮除外（仍只发音不作答）；内层主按钮与发音按钮
-      // 都 stopPropagation，整行处理只接住落在按钮之外的点击，不双触发。答完后
-      // 点整行同主体口径播该选项发音。英选中整钮本就可点，无此死区。
+      // v2.24（泰英反馈：圆形发音按钮容易误触选答案）：选项拆成两个互不干扰的
+      // 区域——左侧文字区（主按钮，内边距在按钮内，徽章/单词/区内空白都算文字区）
+      // 点了才选答案；右侧发音区（76px 宽、与选项等高的按钮，圆形按钮放大到
+      // 46px，周围一圈空白同属发音区）点整块只发音、永不选答案；两区之间淡
+      // 分界线。外层容器不再挂作答点击（v2.15 的整行可点到此收回：当时是为消
+      // 死区，现在文字区的内边距与空白已并入主按钮，文字侧无死区；发音区空白
+      // 与分界线附近的点按只发音或无动作，再也不会误选）。答完后点文字区同
+      // v2.15 口径播该选项发音，发音区照常只发音。英选中选项无发音按钮
+      // （中文释义选项，题干有“再听一遍发音”），整钮作答口径不变；遮中文
+      // 盲测是闪卡遮字、没有选项，不在此列。全站带“选项 + 圆形发音按钮”的
+      // 测验界面只有这一处（反应力测验·中选英）。
       const optionsHtml = isZh ? q.options.map((opt, idx) => `
-              <div id="qopt-${opt.id}" onclick="handleQuizOptionMainClick('${opt.id}', this.querySelector('.quiz-opt-main'))" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3 cursor-pointer">
-                <button onclick="event.stopPropagation(); handleQuizOptionMainClick('${opt.id}', this)" class="quiz-opt-main flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer" aria-label="选择 ${opt.word}">
+              <div id="qopt-${opt.id}" class="w-full text-left rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] transition flex items-stretch overflow-hidden">
+                <button onclick="event.stopPropagation(); handleQuizOptionMainClick('${opt.id}', this)" class="quiz-opt-main flex-1 min-w-0 text-left flex items-center gap-3 px-4 py-4 cursor-pointer" aria-label="选择 ${opt.word}">
                   <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
                   <span class="text-base sm:text-lg font-extrabold text-slate-800 break-words">${opt.word}</span>
                 </button>
                 <span class="quiz-opt-divider" aria-hidden="true"></span>
-                <button onclick="event.stopPropagation(); speakText('${opt.word.replace(/'/g, "\\'")}', false)" class="w-9 h-9 rounded-full bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 flex items-center justify-center shrink-0 transition" aria-label="听 ${opt.word} 的发音">🔊</button>
+                <button onclick="event.stopPropagation(); speakText('${opt.word.replace(/'/g, "\\'")}', false)" class="quiz-opt-speak shrink-0 flex items-center justify-center cursor-pointer" aria-label="听 ${opt.word} 的发音"><span class="quiz-opt-speak-circle rounded-full bg-blue-50 text-[#1e3a8a] border border-blue-200 flex items-center justify-center">🔊</span></button>
               </div>
             `).join("") : q.options.map((opt, idx) => `
               <button onclick="handleQuizAnswer('${opt.id}', false)" id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
@@ -7902,7 +7923,7 @@
               <span class="inline-block bg-slate-200 text-slate-800 text-xs sm:text-sm font-extrabold px-2 py-0.5 rounded mr-1.5">${target.pos}</span>
               <span class="text-2xl sm:text-3xl font-black text-slate-900 leading-snug">${target.meaning}</span>
             </div>
-            <div class="text-xs sm:text-sm font-bold text-slate-500">选出对应的英文单词（点选项右侧 🔊 可听发音，答完点选项也能听）</div>` : `
+            <div class="text-xs sm:text-sm font-bold text-slate-500">选出对应的英文单词（点右侧发音区只听发音，点文字才选答案）</div>` : `
             <div class="flex items-center justify-center gap-2">
               <span id="quiz-num-badge" style="filter: blur(6px);" class="text-xs font-extrabold bg-blue-100 text-[#1e3a8a] px-2.5 py-0.5 rounded-lg">[${target.num}]</span>
               ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
@@ -8027,14 +8048,18 @@
         // 播该选项发音（handleQuizOptionMainClick 按 answered 分流，只发音不重判），
         // 右侧发音按钮照常可点。英选中无 .quiz-opt-main，整钮禁用口径不变。
         const mainBtn = btn.querySelector ? btn.querySelector(".quiz-opt-main") : null;
+        // v2.24：答后换色不换布局——中选英保持文字区/发音区两区结构
+        // （内边距在两区按钮内，容器不加 p-4/gap），英选中整钮保持原 p-4。
+        const layoutCls = mainBtn ? "flex items-stretch overflow-hidden" : "p-4 flex items-center gap-3";
         if (opt.id === target.id) {
-          btn.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 flex items-center gap-3";
+          btn.className = "w-full text-left rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 " + layoutCls;
         } else if (opt.id === selectedId) {
-          btn.className = "w-full text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-950 flex items-center gap-3";
+          btn.className = "w-full text-left rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-950 " + layoutCls;
         } else {
-          btn.className = "w-full text-left p-4 rounded-2xl border-2 border-slate-100 bg-slate-50/50 text-slate-400 flex items-center gap-3";
+          btn.className = "w-full text-left rounded-2xl border-2 border-slate-100 bg-slate-50/50 text-slate-400 " + layoutCls;
         }
-        // v2.15：中选英答后整行可点播发音，手型光标保留（英选中无主按钮、不加）
+        // v2.15/v2.24：中选英答后文字区可点播发音（发音区本就只发音），
+        // 两区手型光标各自保留（英选中无主按钮、不加）
         if (mainBtn) btn.classList.add("cursor-pointer");
       });
 
@@ -8708,7 +8733,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.23";
+    const WEB_VERSION = "2.24";
     let changelogLoaded = false;
 
     function isInAppShell() {
