@@ -3807,14 +3807,22 @@
       });
       if (anyOpen && window.__modalScrollLockY == null) {
         window.__modalScrollLockY = window.scrollY;
+        // v2.18：body 改 fixed 后页面不再溢出、竖滚动条消失，内容区变宽
+        // 一个滚动条宽，居中的主区/顶栏整体往右跳半个滚动条宽（桌面
+        // 实测滚动条 15px、主区右移 7.5px；手机覆盖式滚动条不占宽、
+        // 不跳，所以是「有时候」）。锁定前量滚动条宽，补同宽
+        // padding-right（body 是 border-box），内容宽度保持不变。
+        const scrollbarW = window.innerWidth - document.documentElement.clientWidth;
         const b = document.body.style;
         b.position = "fixed";
         b.top = (-window.__modalScrollLockY) + "px";
         b.left = "0"; b.right = "0"; b.width = "100%";
+        b.paddingRight = scrollbarW > 0 ? scrollbarW + "px" : "";
       } else if (!anyOpen && window.__modalScrollLockY != null) {
         const y = window.__modalScrollLockY;
         const b = document.body.style;
         b.position = ""; b.top = ""; b.left = ""; b.right = ""; b.width = "";
+        b.paddingRight = "";
         window.scrollTo(0, y);
         // 恢复位移不算用户滑动：基准同步掉，顶栏保持开弹窗前的收/展状态
         lastScrollY = window.scrollY;
@@ -8583,7 +8591,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.17";
+    const WEB_VERSION = "2.18";
     let changelogLoaded = false;
 
     function isInAppShell() {

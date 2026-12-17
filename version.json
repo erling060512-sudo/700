@@ -4,7 +4,7 @@
   "apkVersionCode": 22,
   "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.17：打卡勾选不再往上滑闪一下——勾早/中/晚只原地更新这一张日卡，不再整表重建 26 张卡（旧版重建后离屏估算高远小于实际卡高，上方卡集体缩高把正在看的卡顶出屏幕）。筛选态下卡片该消失时整表重渲染并钉回滚动位置。APK 仍 2.01/22，App 内网页热更新。",
+  "releaseNotes": "v2.18：点拓展考点弹卡时底下页面不再往右跳——弹窗锁背景滚动时滚动条消失、内容区变宽一个滚动条宽，居中主区右移半个滚动条宽；现在锁定时补上同宽 padding，打开/关闭零横移。7 个弹窗同口径，锁背景与点遮罩关闭不变。APK 仍 2.01/22，App 内网页热更新。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -12,5 +12,5 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "2.17"
+  "webVersion": "2.18"
 }
