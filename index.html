@@ -967,6 +967,9 @@
             <!-- 隐藏的 select：单选状态仍走原来的 value，现有逻辑不动 -->
             <select id="flash-day-select" onchange="onFlashFilterChange()" class="hidden" aria-hidden="true" tabindex="-1">
               <option value="ALL">📚 全部 PDF 核心词库（Day 1 ~ Day 26）</option>
+              <!-- v2.27：闪卡补「错题本主栏（全部错题）」——此前闪卡只有每日错题/已攻克错题，
+                   想整本错词一起读再点橙色按钮测没有这一组；口径与测验 STUBBORN 一致 -->
+              <option value="STUBBORN">📕 错题本主栏（未攻克的全部错题）</option>
               <option value="UNMASTERED">⏳ 仅看尚未掌握的生词</option>
               <option value="MASTERED">✅ 仅看已掌握的单词（含从未错过）</option>
               <!-- v2.15：「✅ 已攻克错题」选项由 JS 动态插入这里（错过后已掌握、标词数，0 词不显示） -->
@@ -1038,8 +1041,10 @@
               </button>
             </div>
 
-            <button onclick="quizCurrentFlashSelection()" id="btn-flash-to-quiz" class="hidden px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm">
-              ⚡ 用今天这组词进行反应测验
+            <!-- v2.27：同一个橙色按钮常显——下拉选任何词库（某一天/每日错题/已攻克错题/
+                 尚未掌握/已掌握/全部/多选）都在，文案随所选词库变，点它用当前这组词测验 -->
+            <button onclick="quizCurrentFlashSelection()" id="btn-flash-to-quiz" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm">
+              ⚡ 用全部词库随机抽10题进行反应测验
             </button>
           </div>
 
@@ -1063,7 +1068,7 @@
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">⚡ 反应力小测验（见词识义实战）</h2>
             <p class="text-sm sm:text-base text-slate-600 mt-0.5">
-              支持按<strong>每日任务 (Day 1~26)</strong> 或<strong>顽固生词本</strong>出题；只有选错才累计错次，超时不记错。英选中看词选义，中选英看义选词。
+              支持按<strong>每日任务 (Day 1~26)</strong>、<strong>顽固生词本</strong>、<strong>尚未掌握/已掌握</strong>等词库出题；只有选错才累计错次，超时不记错。英选中看词选义，中选英看义选词。
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -1109,6 +1114,10 @@
             <select id="quiz-scope-select" onchange="startNewQuiz()" class="hidden" aria-hidden="true" tabindex="-1">
               <option value="ALL">📚 全部高频词库（随机抽10题）</option>
               <option value="STUBBORN">📕 错题本主栏（未攻克的全部错题）</option>
+              <!-- v2.27：闪卡下拉的「尚未掌握/已掌握」在测验题库里此前没有对应项，
+                   从闪卡点橙色按钮带过来时会无处落——补上同口径两项，测验页也能直接选 -->
+              <option value="UNMASTERED">⏳ 仅测尚未掌握的生词</option>
+              <option value="MASTERED">✅ 仅测已掌握的单词（含从未错过）</option>
               <!-- v2.15：「✅ 已攻克错题」题库由 JS 动态插入这里（标词数，0 词不显示，与每日错题空天口径一致） -->
               <!-- v2.16：「🚨 未攻克高频」「🚨 已攻克高频」题库由 JS 动态插入这里（错 ≥3 次，标词数，0 词不显示） -->
               <option value="HIGH_RISK">🚨 全部历史高频错题（错≥3次，含已攻克与未攻克）</option>
@@ -6389,8 +6398,7 @@
       if (kind === "flash") {
         closeBankDropdown("flash");
         syncBankButtonLabel("flash");
-        // 多选不是单天，“用今天这组词进行反应测验”按钮藏起来
-        document.getElementById("btn-flash-to-quiz")?.classList.add("hidden");
+        // v2.27：多选也保留同一个橙色按钮，文案改成已选几个词库（renderFlashCards 里同步）
         renderFlashCards();
       } else {
         closeBankDropdown("quiz");
@@ -6607,22 +6615,81 @@
       flashSearchTimer = setTimeout(() => { flashSearchTimer = null; renderFlashCards(); }, 90);
     }
     function onFlashFilterChange() {
-      const val = document.getElementById("flash-day-select").value;
-      const toQuizBtn = document.getElementById("btn-flash-to-quiz");
-      if (val.startsWith("DAY_")) {
-        toQuizBtn.classList.remove("hidden");
-      } else {
-        toQuizBtn.classList.add("hidden");
-      }
+      syncFlashToQuizButton(); // v2.27：换词库按钮文案跟着换，按钮本身常显不再藏
       renderFlashCards();
     }
 
-    function quizCurrentFlashSelection() {
-      const val = document.getElementById("flash-day-select").value;
-      if (val.startsWith("DAY_")) {
-        const dayNum = Number(val.replace("DAY_", ""));
-        openDayInQuiz(dayNum);
+    // v2.27：闪卡页橙色按钮文案随当前所选词库走（同一个按钮、同一位置样式，
+    // 泰英确认不要新造按钮）。此前只有选某一天（DAY_N）时按钮才出现，选错词本
+    // 等其他词库按钮就没了，读完这组词没法一点就测；现在任何词库都在，
+    // 文案写清测的是哪组（错词本不写“今天”），带词数，空组也先显示 0 词、
+    // 点按时再提示。renderFlashCards 每次渲染都同步一次，标掌握/错题增减后
+    // 词数跟着变；只改文字不改布局。
+    function syncFlashToQuizButton() {
+      const btn = document.getElementById("btn-flash-to-quiz");
+      if (!btn) return;
+      btn.classList.remove("hidden");
+      let label;
+      if (flashBankMulti.length > 0) {
+        const seen = new Set();
+        VOCAB_DATA.forEach(w => { if (flashBankMulti.some(v => flashValueMatches(w, v))) seen.add(w.id); });
+        label = `⚡ 用已选 ${flashBankMulti.length} 个词库这组词进行反应测验（${seen.size}词）`;
+      } else {
+        const val = document.getElementById("flash-day-select").value;
+        const count = bankCountFor("flash", val);
+        if (val === "ALL") label = "⚡ 用全部词库随机抽10题进行反应测验";
+        else if (val === "STUBBORN") label = `⚡ 用错题本这组词进行反应测验（${count}词）`;
+        else if (val === "UNMASTERED") label = `⚡ 用尚未掌握这组词进行反应测验（${count}词）`;
+        else if (val === "MASTERED") label = `⚡ 用已掌握这组词进行反应测验（${count}词）`;
+        else if (val === "MASTERED_WRONG") label = `⚡ 用已攻克错题这组词进行反应测验（${count}词）`;
+        else if (val.startsWith("DAYWRONG_")) label = `⚡ 用 Day ${val.replace("DAYWRONG_", "")} 错题这组词进行反应测验（${count}词）`;
+        else if (val.startsWith("DAY_")) label = `⚡ 用 Day ${val.replace("DAY_", "")} 这组词进行反应测验（${count}词）`;
+        else label = `⚡ 用这组词进行反应测验（${count}词）`;
       }
+      setTextIfChanged(btn, label);
+    }
+
+    // v2.27：点橙色按钮——把闪卡当前选的这组词原样带到反应力测验开一轮。
+    // 单选把 value 写进测验题库（动态选项先重建再赋值，免得被静默吞掉，
+    // 同 quizDayWrongWords）；多选把整组勾选带过去合并去重。空组只提示、
+    // 不跳页不开空测验。搜索关键词只是闪卡筛选、不算词库，测验按所选词库出题。
+    function quizCurrentFlashSelection() {
+      const values = flashBankMulti.length > 0
+        ? [...flashBankMulti]
+        : [document.getElementById("flash-day-select").value];
+      populateDailyWrongQuizOptions();
+      populateConqueredBankOptions();
+      if (!values.includes("ALL")) {
+        const seen = new Set();
+        values.forEach(v => quizScopePool(v).forEach(w => seen.add(w.id)));
+        if (seen.size === 0) {
+          const emptyTips = {
+            STUBBORN: "错题本主栏目前为空，先去背词或测验吧！",
+            UNMASTERED: "尚未掌握的生词目前为空，全部都掌握啦！",
+            MASTERED: "已掌握的单词目前为空，先去背词标掌握吧！",
+            MASTERED_WRONG: "已攻克错题目前为空，先去攻克几道错题吧！",
+          };
+          showToast(emptyTips[values[0]] || "这组词目前为空，先换一组词再测吧！", "📕", 2600);
+          return;
+        }
+      }
+      const scopeSelect = document.getElementById("quiz-scope-select");
+      if (flashBankMulti.length > 0) {
+        quizBankMulti = values;
+        if (Array.from(scopeSelect.options).some(o => o.value === values[0])) scopeSelect.value = values[0];
+      } else {
+        quizBankMulti = [];
+        scopeSelect.value = values[0];
+        if (scopeSelect.value !== values[0]) { // 动态选项已被清掉（如该天错题清零）
+          showToast("这组词目前为空，先换一组词再测吧！", "📕", 2600);
+          syncFlashToQuizButton();
+          return;
+        }
+      }
+      syncBankButtonLabel("quiz");
+      const hadQuestions = quizState.questions.length > 0;
+      jumpToTab("tab-quiz");
+      if (hadQuestions) startNewQuiz(); // 没题时 switchTab 已按新题库自动开轮，不重复开
     }
 
     function toggleBlindMode() {
@@ -6638,6 +6705,8 @@
 
     // v1.46：单值筛选逻辑抽出来——多选时几个词库并起来（满足任一个就行），单选时走原来的一个值
     function flashValueMatches(item, filterVal) {
+      // v2.27：错题本主栏全部（与测验 STUBBORN 同口径）
+      if (filterVal === "STUBBORN" && !stubbornSet().has(item.id)) return false;
       if (filterVal === "UNMASTERED" && masteredSet().has(item.id)) return false;
       if (filterVal === "MASTERED" && !masteredSet().has(item.id)) return false;
       // v2.15：已攻克错题（错过后已掌握）——与「仅看已掌握」不同：从未错过的已掌握词不算，在主栏的也不算
@@ -7074,6 +7143,7 @@
     }
 
     function renderFlashCards() {
+      syncFlashToQuizButton(); // v2.27：橙色按钮文案/词数随当前词库与掌握/错题变化同步
       let list = getFilteredFlashWords();
       setTextIfChanged(document.getElementById("flash-count"), list.length);
 
@@ -7575,7 +7645,15 @@
 
     // v1.46：单题库出题池抽出来——多选时几个题库并起来（满足任一个就行）要复用同一份逻辑
     function quizScopePool(scope) {
-      if (scope === "STUBBORN") {
+      if (scope === "UNMASTERED") {
+        // v2.27：尚未掌握——与闪卡同口径（不在已掌握名单里）
+        const mSetU = masteredSet();
+        return VOCAB_DATA.filter(w => !mSetU.has(w.id));
+      } else if (scope === "MASTERED") {
+        // v2.27：已掌握（含从未错过）——与闪卡同口径
+        const mSetM = masteredSet();
+        return VOCAB_DATA.filter(w => mSetM.has(w.id));
+      } else if (scope === "STUBBORN") {
         const sbSet3 = stubbornSet();
         return VOCAB_DATA.filter(w => sbSet3.has(w.id));
       } else if (scope === "MASTERED_WRONG") {
@@ -8749,7 +8827,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.26";
+    const WEB_VERSION = "2.27";
     let changelogLoaded = false;
 
     function isInAppShell() {

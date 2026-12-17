@@ -5,7 +5,7 @@
   "apkVersionCode": 22,
   "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.26：新增返回顶部按钮——发音闪卡等长页面往下滚过一段距离后，右下角淡入一个小圆形玻璃「↑」按钮，点一下平滑滚回最顶端，回到顶端附近自动消失；滚动中稍变淡、停下恢复，不挡卡片。单列/双列、错题本、打卡计划、指南等长页面共用；测验「下一题」/多选确认底部胶囊出现时按钮自动上移避让，弹窗打开时隐藏。网页-only 热更新，不打新 APK（apk 字段仍 2.01/22，壳 2.06 待 Release 发布后宣告）。",
+  "releaseNotes": "v2.27：发音闪卡页橙色按钮「用这组词进行反应测验」常显——此前只有下拉选某一天（如 Day 3）时才有，选错词本等其他词库按钮就没了。现在选任何词库（某一天、每日错题、已攻克错题、尚未掌握、已掌握、全部、多选）同一个按钮都在、文案随所选词库变并带词数，读完点一下就用当前这组词进行反应测验；测验题库补上「尚未掌握/已掌握」两项与闪卡同口径，空组点按只提示不跳页。网页-only 热更新，不打新 APK（apk 字段仍 2.01/22，壳 2.06 待 Release 发布后宣告）。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "648bcbfddd7d4a611a0297b6a63a664b689af17f731e6ade029f617e95a2cae5",
-  "webVersion": "2.26"
+  "webSha256": "6cf2da9ffea8a2d43b7cc7c49e4a57ed8934161d03d22a46fe413a52a65cfe24",
+  "webVersion": "2.27"
 }
