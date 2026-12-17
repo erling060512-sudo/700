@@ -395,6 +395,41 @@
     html.dark .quiz-opt-speak:hover .quiz-opt-speak-circle { background: #1e3a8a; }
     html.dark .quiz-opt-speak:active .quiz-opt-speak-circle { background: #1d4ed8; }
 
+    /* v2.28（泰英 2026-12-17：深色模式反应力测验模糊与选项视觉不好；
+       悬停选项时浅色只是边框亮起来、底色不发雾，深色要跟浅色一样）：
+       只调深色呈现，浅色与判定逻辑不动。根源三处——①模糊遮罩 bg-white/30
+       没做深色映射，深底上盖一层白雾成奶灰大块；②选项 hover:bg-blue-50/50
+       的深色映射只写了 bg-blue-50/50 本体、没覆盖 hover 变体，悬停时
+       rgba(239,246,255,.5) 浅蓝白半透明直接盖上、底色发雾，hover 边框
+       #1e3a8a 在深底上又几乎看不见；③揭示后选项底透明、边框 #334155
+       太淡、字母徽章底 #1e293b 与卡片同色隐形，答完其余选项不压暗。
+       改法：模糊遮罩换深色半透明、模糊层降亮降饱和压住白字光晕（blur
+       半径 8px 不变、遮挡强度不减）；选项给干净深底+看得见的边框+徽章
+       底色，悬停只亮边框（#60a5fa）+ 一层干净的深蓝 tint，与浅色同一套
+       表现；答完其余选项压暗，选对绿/选错红只加一点同色光晕不改色相。 */
+    html.dark #quiz-options-blur-cover { background: rgba(15, 23, 42, 0.45); }
+    html.dark #quiz-options-blur-cover > span {
+      background: rgba(30, 41, 59, 0.92); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 4px 16px rgba(2, 6, 23, 0.5);
+    }
+    html.dark .quiz-options-blurred { filter: blur(8px) saturate(0.7) brightness(0.85); }
+    html.dark #quiz-options-list > .border-slate-200 {
+      background: linear-gradient(180deg, #243349, #1e293b);
+      border-color: rgba(100, 116, 139, 0.55);
+    }
+    html.dark #quiz-options-list > .border-slate-200:hover {
+      border-color: #60a5fa;
+      background: linear-gradient(180deg, #27395a, #22314e);
+    }
+    html.dark #quiz-options-list .bg-slate-100 { background-color: #334155; }
+    html.dark .quiz-opt-main:hover { background: rgba(59, 130, 246, 0.14); }
+    html.dark .quiz-opt-main:active { background: rgba(59, 130, 246, 0.22); }
+    html.dark .quiz-opt-speak-circle { background: #1e3a5f; border-color: #31517f; }
+    html.dark #quiz-options-list > .border-slate-100 { opacity: 0.55; }
+    html.dark #quiz-options-list > .border-emerald-500 { box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35), 0 4px 18px rgba(16, 185, 129, 0.12); }
+    html.dark #quiz-options-list > .border-rose-500 { box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.35), 0 4px 18px rgba(244, 63, 94, 0.12); }
+
     /* ============================================================
        v1.78：顶栏 = 灵动岛之前原版布局（对照提交 f354111 / v1.61）
        + 玻璃质感（v1.77 那套）。仅 <1024px 生效，电脑端原样。
@@ -8827,7 +8862,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.27";
+    const WEB_VERSION = "2.28";
     let changelogLoaded = false;
 
     function isInAppShell() {

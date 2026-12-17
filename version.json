@@ -5,7 +5,7 @@
   "apkVersionCode": 22,
   "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.27：发音闪卡页橙色按钮「用这组词进行反应测验」常显——此前只有下拉选某一天（如 Day 3）时才有，选错词本等其他词库按钮就没了。现在选任何词库（某一天、每日错题、已攻克错题、尚未掌握、已掌握、全部、多选）同一个按钮都在、文案随所选词库变并带词数，读完点一下就用当前这组词进行反应测验；测验题库补上「尚未掌握/已掌握」两项与闪卡同口径，空组点按只提示不跳页。网页-only 热更新，不打新 APK（apk 字段仍 2.01/22，壳 2.06 待 Release 发布后宣告）。",
+  "releaseNotes": "v2.28：深色模式反应力测验模糊与选项视觉改善——模糊遮罩不再是奶灰白雾块，悬停选项只亮边框、底色干净不发雾（与浅色同一套表现），揭示后选项底色/边框/字母徽章看得清，答完其余选项压暗。只调深色呈现，浅色与判定逻辑不动。网页-only 热更新，不打新 APK（apk 字段仍 2.01/22）。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "6cf2da9ffea8a2d43b7cc7c49e4a57ed8934161d03d22a46fe413a52a65cfe24",
-  "webVersion": "2.27"
+  "webSha256": "6af64a8ada8ce7042994398ee5da25f0009b067fff18d80a23ca01854e362720",
+  "webVersion": "2.28"
 }
