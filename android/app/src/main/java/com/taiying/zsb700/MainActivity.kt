@@ -97,6 +97,12 @@ import java.net.URL
  *    下载后按 version.json 的 webSha256 校验指纹（旧配置缺该字段时只走白名单，
  *    不让老用户更新断掉），先写临时文件校验通过再原子替换，替换前把旧网页
  *    备份为上一版，启动时当前网页损坏自动回退上一版（再不行回内置页）。
+ *  - v2.21 导航拦截 + WebView 设置收窄：只有本应用页面（内置 assets 页、
+ *    热更新页、about:blank、页面自己生成的 blob:）能在 WebView 内打开，
+ *    http/https 外链一律跳系统浏览器、其它 scheme 直接拦下，外部网站因此
+ *    进不了 WebView、也调不到 ZSB700Bridge / ZSB700App 原生桥接；同时关掉
+ *    universal file access 与 file 页读其它 file 的权限，混合内容从全开
+ *    收窄到兼容模式（见 onCreate 里 settings 处的逐项理由）。
  *  - APK 包体更新：Releases 直链 https://github.com/erling060512-sudo/700/releases/download/apk-v<版本>/ZSB700.apk
  *    （version.json 里写具体 tag 的直链，不再走 latest/download 多跳一次重定向），
  *    系统 DownloadManager 下载（切后台、锁屏、来电话照样下；主链 GitHub 直链 +
@@ -267,12 +273,32 @@ class MainActivity : AppCompatActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
+            // v2.21 设置收窄，逐项理由：
+            // allowFileAccess 必须保留：热更新页是 filesDir 里的 file:// 文件，
+            // 关掉它热更新页就加载不了（只有 file:///android_asset 内置页
+            // 不受此开关影响）；导航拦截已把能打开的 file 路径收窄到内置页
+            // 与热更新目录，保留这个开关不等于能读任意文件。
             allowFileAccess = true
+            // 备份导入走 <input type=file> + 系统文件选择器，保留 content 访问，
+            // 免得选好的备份文件读不进来；本批不动这一项。
             allowContentAccess = true
-            // 内置页与更新后的页都是 file://，要允许它们拉在线的发音与样式
-            allowFileAccessFromFileURLs = true
-            allowUniversalAccessFromFileURLs = true
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            // 关掉 file 页读其它 file:// 的权限：页面是单文件，本地不 fetch
+            // 任何 file 子资源（语音包走 shouldInterceptRequest 喂本地文件、
+            // 不经 file URL），关掉不影响发音与存档。
+            allowFileAccessFromFileURLs = false
+            // 关掉 universal access：以前 file 页能绕过同源策略读任意来源；
+            // 现在页面 fetch 的 version.json / CHANGELOG 都是 https 且服务端
+            // 带 Access-Control-Allow-Origin: *，有道/百度发音是 <audio>
+            // 媒体加载、Tailwind 脚本走本地拦截，都不依赖 universal access，
+            // 关掉后照常工作，但页面再也读不到任意跨源内容。
+            allowUniversalAccessFromFileURLs = false
+            // 混合内容从全开收窄到兼容模式，不用 NEVER_ALLOW：页面自己的
+            // 发音/样式/fetch 全是 https（有道 dict.youdao.com、百度
+            // fanyi.baidu.com 都是 https，没有 http 降级路写在页面里），
+            // 但发音服务端若重定向到 http 音频，NEVER_ALLOW 会把音频拦掉、
+            // 发音直接坏；兼容模式拦 http 的脚本/iframe/fetch 等可执行
+            // 混合内容，仍放行音频/图片这类可选拦截内容，发音降级路不断。
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             // 顺序连读要自动出声，不能等用户手势
             mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_DEFAULT
@@ -302,6 +328,61 @@ class MainActivity : AppCompatActivity() {
         // v1.60：注入到网页顶栏的那三个按钮（检查更新 / 更新日志 / 关于）走这个桥接调原生逻辑
         webView.addJavascriptInterface(AppBridge(), "ZSB700App")
         webView.webViewClient = object : WebViewClient() {
+            // v2.21 导航拦截：只有本应用页面能留在 WebView 里——内置
+            // assets 页、热更新目录里的页、about:blank、页面自己生成的
+            // blob:（备份导出 a[download] 的兜底路径，blob 的来源就是
+            // 本页面本身）。http/https 外链跳系统浏览器打开，不在
+            // WebView 内加载，外部网站因此调不到 ZSB700Bridge /
+            // ZSB700App 原生桥接（桥接只暴露给当前 WebView 里的页面）；
+            // 没有用户手势的外跳（脚本偷偷 location 到站外）直接拦下，
+            // 不弹浏览器打扰人；子框架（iframe）外跳同样只拦不弹。
+            // intent:/javascript: 等其它 scheme 一律拦下。
+            // 注意：这里只管页面导航，发音音频、Tailwind 脚本、fetch
+            // 等子资源请求不走 shouldOverrideUrlLoading，走下面的
+            // shouldInterceptRequest / 网络，发音链不受影响。
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): Boolean {
+                val uri = request?.url ?: return true
+                when (uri.scheme?.lowercase()) {
+                    "file" -> {
+                        val path = uri.path ?: return true
+                        val hotUpdateDir =
+                            File(filesDir, "zsb700").absolutePath + "/"
+                        val ownPage = path.startsWith("/android_asset/") ||
+                            path.startsWith("/android_res/") ||
+                            path.startsWith(hotUpdateDir)
+                        if (ownPage) return false
+                        if (request.isForMainFrame) {
+                            toast("已拦截非本应用页面")
+                        }
+                        return true
+                    }
+                    "about", "blob" -> return false
+                    "http", "https" -> {
+                        if (request.isForMainFrame && request.hasGesture()) {
+                            try {
+                                startActivity(
+                                    Intent(Intent.ACTION_VIEW, uri).apply {
+                                        addCategory(Intent.CATEGORY_BROWSABLE)
+                                    }
+                                )
+                            } catch (_: Exception) {
+                                toast("打不开系统浏览器")
+                            }
+                        }
+                        return true
+                    }
+                    else -> {
+                        if (request.isForMainFrame) {
+                            toast("已拦截外部链接")
+                        }
+                        return true
+                    }
+                }
+            }
+
             // 离线样式：Tailwind Play CDN 脚本走内置的同一份，页面本身不用改
             override fun shouldInterceptRequest(
                 view: WebView?,
