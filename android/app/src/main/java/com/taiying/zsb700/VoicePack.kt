@@ -78,6 +78,13 @@ class VoicePackManager(context: Context) {
         private val downloading = AtomicBoolean(false)
         private val importing = AtomicBoolean(false)
 
+        // v2.23：下载/导入/删除共用一把操作锁。此前三者只互相看对方的标志
+        // 再 CAS 自己的标志，两个操作同时进来可能都通过检查（都看到对方
+        // 没在跑），然后共用同一个暂存目录互相踩；删除更是只检查不占锁，
+        // 删一半时导入能启动、删除线程随后把新包/暂存目录一并删掉。现在
+        // 先 CAS 这把锁才算占位，下载/导入标志只作状态显示，删除也占锁。
+        private val operating = AtomicBoolean(false)
+
         /** sha1 文件名：SHA-1 hex of UTF-8 "<accent>\n<text>"，与打包端逐字一致。 */
         fun fileNameFor(accent: String, text: String): String {
             val digest = MessageDigest.getInstance("SHA-1")
@@ -217,14 +224,17 @@ class VoicePackManager(context: Context) {
      * version.json，最后用内置直链兜底。
      */
     fun startDownload(payloadJson: String) {
-        if (importing.get()) {
-            emitError("语音包正在导入，请稍后再下载")
+        if (!operating.compareAndSet(false, true)) { // v2.23：与导入/删除互斥
+            emitError(
+                when {
+                    importing.get() -> "语音包正在导入，请稍后再下载"
+                    downloading.get() -> "语音包正在下载中"
+                    else -> "语音包正在删除，请稍后再下载"
+                }
+            )
             return
         }
-        if (!downloading.compareAndSet(false, true)) {
-            emitError("语音包正在下载中")
-            return
-        }
+        downloading.set(true)
         Thread {
             try {
                 downloadWholePack(payloadJson)
@@ -232,6 +242,7 @@ class VoicePackManager(context: Context) {
                 emitError("语音资源包下载失败：${e.message ?: "未知错误"}，可点「在线下载」重试")
             } finally {
                 downloading.set(false)
+                operating.set(false)
             }
         }.apply { isDaemon = true }.start()
     }
@@ -430,14 +441,17 @@ class VoicePackManager(context: Context) {
      * audio/<40位hex>.mp3，且解出路径必须落在暂存目录内。
      */
     fun importFromUri(uri: Uri) {
-        if (downloading.get()) {
-            emitError("语音包正在下载中，请下完再导入")
+        if (!operating.compareAndSet(false, true)) { // v2.23：与下载/删除互斥
+            emitError(
+                when {
+                    downloading.get() -> "语音包正在下载中，请下完再导入"
+                    importing.get() -> "语音包正在导入中"
+                    else -> "语音包正在删除，请稍后再导入"
+                }
+            )
             return
         }
-        if (!importing.compareAndSet(false, true)) {
-            emitError("语音包正在导入中")
-            return
-        }
+        importing.set(true)
         Thread {
             try {
                 val result = installFromZip(
@@ -457,6 +471,7 @@ class VoicePackManager(context: Context) {
                 emitError("语音包导入失败：${e.message ?: "未知错误"}")
             } finally {
                 importing.set(false)
+                operating.set(false)
             }
         }.apply { isDaemon = true }.start()
     }
@@ -510,7 +525,9 @@ class VoicePackManager(context: Context) {
         }
         if (referenced.isEmpty()) throw IllegalStateException("资源包里没有可用的音频文件")
         val countsTotal = manifest.optJSONObject("counts")?.optInt("total", -1) ?: -1
-        if (expectedConfig != null && countsTotal > 0 && countsTotal != entries.length()) {
+        // v2.23：手动导入与在线整包同口径校验（此前 counts/齐全/大小只查
+        // 在线整包，手动导入一个残包也能替换掉已装好的完整包）
+        if (countsTotal > 0 && countsTotal != entries.length()) {
             throw IllegalStateException("资源包清单条数对不上")
         }
 
@@ -569,17 +586,17 @@ class VoicePackManager(context: Context) {
             staging.deleteRecursively()
             throw IllegalStateException("资源包里没有可用的音频文件")
         }
-        if (expectedConfig != null) {
-            // 在线整包必须与 manifest 逐条对齐，缺一条都不替换现有包。
-            if (extracted.keys != referenced.keys) {
+        // v2.23：手动导入与在线整包同口径——必须与 manifest 逐条对齐
+        // （文件齐全、大小对得上、MP3 头已在解包时逐个验过），缺一条/
+        // 坏一条都整包拒绝、删暂存目录，现有包原样保留，不被残包冲掉。
+        if (extracted.keys != referenced.keys) {
+            staging.deleteRecursively()
+            throw IllegalStateException("资源包文件不齐全，已保留原资源包")
+        }
+        for ((file, size) in referenced) {
+            if (size > 0L && extracted[file] != size) {
                 staging.deleteRecursively()
-                throw IllegalStateException("资源包文件不齐全")
-            }
-            for ((file, size) in referenced) {
-                if (size > 0L && extracted[file] != size) {
-                    staging.deleteRecursively()
-                    throw IllegalStateException("资源包文件大小对不上")
-                }
+                throw IllegalStateException("资源包文件大小对不上，已保留原资源包")
             }
         }
         if (emitUnpackProgress) {
@@ -603,7 +620,9 @@ class VoicePackManager(context: Context) {
                 ?.substringAfterLast('/') ?: continue
             if (file in extracted) represented++
         }
-        val missing = maxOf(entries.length() - represented, if (expectedConfig == null) skipped else 0)
+        // v2.23：严格校验后能走到这里的包必然齐全，missing 恒为 0；
+        // 字段保留给页面文案兼容。skipped 只作解包过程计数。
+        val missing = maxOf(entries.length() - represented, 0)
         return InstallResult(
             count = represented,
             bytes = extracted.values.sum(),
@@ -668,7 +687,7 @@ class VoicePackManager(context: Context) {
     // ---------- 删除 ----------
 
     fun deletePack() {
-        if (downloading.get() || importing.get()) {
+        if (!operating.compareAndSet(false, true)) { // v2.23：删除也占操作锁，与下载/导入互斥
             emitError("语音包正在下载/导入中，先等它结束再删除")
             return
         }
@@ -693,6 +712,8 @@ class VoicePackManager(context: Context) {
                 )
             } catch (e: Exception) {
                 emitError("删除语音包失败：${e.message ?: "未知错误"}")
+            } finally {
+                operating.set(false)
             }
         }.apply { isDaemon = true }.start()
     }

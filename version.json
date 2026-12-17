@@ -4,7 +4,7 @@
   "apkVersionCode": 22,
   "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.21：导航拦截 + WebView 设置收窄（安卓壳改动）——只有本应用页面能在 App 内打开，http/https 外链跳系统浏览器、外部网站调不到原生桥接；关掉 universal file access 与 file 页读其它 file 的权限，混合内容从全开收窄到兼容模式（发音降级路保留）；网页内容除版本号外不变。APK 2.03（含 v2.20 热更新安全改动）待 Release 发布成功后才在 version.json 宣告，当前 apk 字段仍 2.01/22，App 不会提前提示新 APK；现有 App 先热更新网页 v2.21。",
+  "releaseNotes": "v2.23：三个竞态修复——顺序连读加代次令牌（停止后立刻重开旧循环不再交错/误杀新一轮，新点按打断连读、连读打断三遍/短语双向一致）；停播即作废点读代次（取音中点停止，音频回来不出声、不降级本地声）；语音包导入先全校验后单事务替换（坏包/残包保留旧包），导入与删包互斥，壳侧手动导入同口径严格校验、下载/导入/删除共用操作锁（安卓壳改动）。APK 2.04（含 v2.20/v2.21 壳改动）待 Release 发布成功后才在 version.json 宣告，当前 apk 字段仍 2.01/22，App 不会提前提示新 APK；现有 App 先热更新网页 v2.23。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -12,6 +12,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "28542bd8034d9012a6338e236d551904f744a0191fdf1c2e29a00f103cf9a058",
-  "webVersion": "2.22"
+  "webSha256": "57c3008c7c719d9c73ae04af1694dffd3f531356083ed3901dc9787b18fe1c58",
+  "webVersion": "2.23"
 }

@@ -2810,6 +2810,7 @@
     let pendingSpeakResolve = null; // v1.38：正在等发音结束的 speakText 的 resolve，暂停/停止时先把它放行
     let speakGeneration = 0; // v1.91：点读代次——每次 speakText 入口递增；旧一次 speakText 的熔断/报错/结束回调凭它认出自己已过期，不再续取下一路、不再降级本地发声
     let tripleSeqToken = 0; // v1.91：连读三遍序列号——每次 speakTriple 入口递增；旧三遍循环凭它认出自己已被新点按取代，不再重读旧词
+    let batchSeqToken = 0; // v2.23：顺序连读代次令牌（与三遍/短语同款）——每轮连读入口递增、停止/被新点按打断时也递增；旧连读循环每词/每遍/暂停等待都核对，过期立刻退出，不再醒来续读、也不再在收尾时误杀新一轮（此前连读只看 batchController.abort，停止后立刻重开时控制器已被换成新一轮的 abort=false，旧循环醒来会跟新循环交错读、最后还把新一轮停掉）
     let ttsSpeakingNow = false;
     let speakingBtnEl = null, tripleBtnEl = null, batchActiveCardEl = null; // v2.10：高亮元素跟踪，摘类不再全文档 querySelectorAll（813 卡时每点一次扫数万节点） // v1.91：当前这一遍是不是在走本地 TTS 降级——是的话 currentAudioObj 是上一路停掉的旧音频，回来续播时不能再碰它
 
@@ -3511,11 +3512,31 @@
     let voicePackKeys = new Set(); // 已导入 key 集合 `${accent}|${text}`，启动加载、导入/删除后更新
     let voicePackMeta = null; // {packVersion, counts, totalBytes, importedAt, imported}
     let voicePackDbPromise = null;
-    let voicePackBusy = false; // 浏览器端导入进行中，防重复点
+    let voicePackBusy = false; // v2.23：资源包操作互斥锁——浏览器导入/删除、壳在线下载/导入/删除共用，进行中禁用其余操作按钮，防导入与删包交错把包写坏/删一半又被导入覆盖
+    function setVoicePackBusy(busy) {
+      voicePackBusy = !!busy;
+      ["btn-voice-pack-import", "btn-voice-pack-delete", "btn-voice-pack-download"].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.disabled = voicePackBusy;
+        btn.style.opacity = voicePackBusy ? "0.55" : "";
+        btn.style.pointerEvents = voicePackBusy ? "none" : "";
+      });
+    }
     let currentVoicePackObjectUrl = null; // 正在播的本地 Blob URL，停播时回收
     // v2.16：本地包 Blob 内存预取缓存——测验当前/接下来几题选项词提前从 IDB
     // 取进内存，点对瞬间同步播，不等 IDB 异步查询。只缓存小音频 Blob，上限 64 条。
     const voicePackBlobCache = new Map(); // key -> {blob, audio, url} 已备好可播元素
+    // v2.23：包替换/删除后清掉预取 Blob 缓存，免得点读还播旧包/已删包的
+    // 预取音频；正在播的那条 URL 不回收，免得把当前声音掐断。
+    function clearVoicePackBlobCache() {
+      for (const entry of voicePackBlobCache.values()) {
+        if (entry && entry.url && entry.url !== currentVoicePackObjectUrl) {
+          try { URL.revokeObjectURL(entry.url); } catch (e) {}
+        }
+      }
+      voicePackBlobCache.clear();
+    }
     function prefetchVoicePackBlob(text) {
       const key = voicePackLocalKey(text);
       if (!key || voicePackBlobCache.has(key)) return;
@@ -3636,12 +3657,15 @@
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error || new Error("indexedDB transaction failed"));
         tx.onabort = () => reject(tx.error || new Error("indexedDB transaction aborted"));
-        fn(tx);
+        // v2.23：fn 里同步抛错就 abort 整事务——导入替换是单事务
+        // （清旧 + 写新 + 写 meta），abort 时 IndexedDB 回滚，旧包原样保留
+        try { fn(tx); } catch (e) { try { tx.abort(); } catch (e2) {} reject(e); }
       });
     }
     // 启动时把已导入 key 集合 + meta 读进内存，点读判命中只查内存、不等 IDB
     function initVoicePackLocal() {
       openVoicePackDb().then(async (db) => {
+        if (voicePackBusy) return; // v2.23：导入/删除进行中，迟到的状态刷新不覆盖内存里的新状态
         const tx = db.transaction(["audio", "meta"], "readonly");
         const keys = await voicePackIdbRequest(tx.objectStore("audio").getAllKeys());
         const meta = await voicePackIdbRequest(tx.objectStore("meta").get("pack"));
@@ -3917,19 +3941,24 @@
 
     async function voicePackOnlineDownload() {
       if (!hasVoicePackBridge()) return;
+      if (voicePackBusy) { setVoicePackProgress("资源包操作进行中，请等它结束再试。"); return; } // v2.23：与导入/删包互斥
+      setVoicePackBusy(true); // 壳 done/error 回调里解除（见 __voicePackEvent）
       setVoicePackProgress("正在准备下载…");
       try {
         const cfg = await fetchVoicePackConfig();
         window.ZSB700App.downloadVoicePack(JSON.stringify({ voicePack: cfg }));
       } catch (e) {
+        setVoicePackBusy(false);
         setVoicePackProgress("在线下载启动失败：" + (e && e.message ? e.message : e));
       }
     }
     function voicePackImportClick() {
+      if (voicePackBusy) { setVoicePackProgress("资源包操作进行中，请等它结束再导入。"); return; } // v2.23：与删包/下载互斥
       if (hasVoicePackBridge()) {
+        setVoicePackBusy(true); // 壳 done/error（含取消选择）回调里解除
         setVoicePackProgress("请选择资源包文件…");
         try { window.ZSB700App.importVoicePack(); }
-        catch (e) { setVoicePackProgress("导入启动失败：" + (e && e.message ? e.message : e)); }
+        catch (e) { setVoicePackBusy(false); setVoicePackProgress("导入启动失败：" + (e && e.message ? e.message : e)); }
         return;
       }
       const input = document.getElementById("voice-pack-file-input");
@@ -3937,6 +3966,7 @@
     }
     // v2.06：点删除先弹确认窗，确定才删、取消不删；没装包直接提示。
     function voicePackDeleteClick() {
+      if (voicePackBusy) { setVoicePackProgress("资源包导入/下载进行中，请等它结束再删除。"); return; } // v2.23：导入与删包互斥
       if (installedVoicePackVersion() === null) {
         setVoicePackProgress("还没安装资源包，不用删除。");
         return;
@@ -3950,12 +3980,14 @@
     }
     function confirmVoicePackDelete() {
       cancelVoicePackDelete();
+      if (voicePackBusy) { setVoicePackProgress("资源包导入/下载进行中，请等它结束再删除。"); return; } // v2.23：确认窗开着期间导入开始了也不删
       highlightVoicePackCheckUpdate(false);
       setVoicePackUpdateResult("");
       if (hasVoicePackBridge()) {
+        setVoicePackBusy(true); // 壳 done/error 回调里解除
         setVoicePackProgress("正在删除资源包…");
         try { window.ZSB700App.deleteVoicePack(); }
-        catch (e) { setVoicePackProgress("删除失败：" + (e && e.message ? e.message : e)); }
+        catch (e) { setVoicePackBusy(false); setVoicePackProgress("删除失败：" + (e && e.message ? e.message : e)); }
         return;
       }
       deleteVoicePackLocal();
@@ -3978,6 +4010,8 @@
           setVoicePackProgress("正在下载… " + (ev.done || 0) + "/" + (ev.total || 0) + "（" + pct + "%）· " + formatVoicePackBytes(ev.bytes));
         }
       } else if (ev.type === "done" && ev.deleted) {
+        setVoicePackBusy(false); // v2.23：壳操作结束，解除互斥
+        clearVoicePackBlobCache(); // v2.23：预取的旧包音频一并清掉
         voicePackBridgeFull = false; // v2.09：包删了，预热门控解除
         reobserveVoicePreloadCards(); // v2.10：预加载观察恢复
         // v2.06 修串话：壳删除完成也发 type=done（带 deleted:true），
@@ -3986,21 +4020,40 @@
         renderVoicePackStatus();
         showToast("语音资源包已删除", "✅", 3000);
       } else if (ev.type === "done") {
+        setVoicePackBusy(false); // v2.23：壳操作结束，解除互斥
+        clearVoicePackBlobCache(); // v2.23：换了新包，预取缓存里的旧音频作废
         setVoicePackProgress("完成：共 " + (ev.count || 0) + " 条 · " + formatVoicePackBytes(ev.bytes) +
           (ev.missing ? "，缺 " + ev.missing + " 条（缺的仍走在线发音）" : ""));
         refreshVoicePackBridgeCoverage(); // v2.09：下载/导入完成，确认全覆盖就停在线预热
         renderVoicePackStatus();
         showToast("语音资源包已就绪，离线可听真人发音", "✅", 3500);
       } else if (ev.type === "error") {
+        setVoicePackBusy(false); // v2.23：壳操作失败/取消，解除互斥
         setVoicePackProgress("失败：" + (ev.message || "未知错误"));
         renderVoicePackStatus();
         showToast("语音资源包操作失败", "⚠️", 3500);
       }
     };
 
+    // v2.23：MP3 头校验（与壳 VoicePack.isValidMp3 同口径）：ID3 标签或帧同步 0xFFEx
+    function isVoicePackMp3(buf) {
+      if (!buf || buf.byteLength < 3) return false;
+      const b = new Uint8Array(buf, 0, 3);
+      if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return true; // "ID3"
+      return b[0] === 0xff && (b[1] & 0xe0) === 0xe0;
+    }
+    // v2.23：导入先全校验、后替换——此前只数了缺文件个数就清旧包：清单
+    // 条目全无效（过滤后 0 条）、缺大半文件、音频是坏数据、写入中途失败
+    // （如空间不足）都会把已装好的包冲掉只剩残包。现在顺序是：解析 ZIP →
+    // 校验 manifest 格式/条数 → 逐条校验条目字段、文件齐全、非空、MP3 头、
+    // manifest 标了 size 就对大小、标了 sha256 且环境支持就对哈希、key 不
+    // 重复 → 全部通过才用单个 IndexedDB 事务清旧写新（事务失败自动回滚，
+    // 旧包原样保留）；内存 key/meta 也等事务成功才换。校验/写入任一步
+    // 失败都报错并保留旧包。与删包互斥（voicePackBusy，进行中按钮禁用）。
     async function importVoicePackFile(file) {
       if (voicePackBusy || !file) return;
-      voicePackBusy = true;
+      setVoicePackBusy(true);
+      let replaced = false;
       try {
         setVoicePackProgress("正在解析资源包…");
         const buf = await file.arrayBuffer();
@@ -4011,60 +4064,75 @@
         if (!manifest || manifest.format !== "zsb700-voice-pack" || !Array.isArray(manifest.entries)) {
           throw new Error("manifest 格式不对，不是语音资源包");
         }
-        const entries = manifest.entries.filter((e) => e && e.text && (e.accent === "US" || e.accent === "UK") && e.file);
-        const db = await openVoicePackDb();
-        // 先校验文件齐不齐再清旧包，坏包不把已导入的冲掉
-        let missing = 0;
-        for (const e of entries) if (!files.has(e.file)) missing++;
-        await voicePackIdbTx(db, ["audio", "meta"], "readwrite", (tx) => {
-          tx.objectStore("audio").clear();
-          tx.objectStore("meta").clear();
-        });
-        voicePackKeys = new Set();
-        voicePackMeta = null;
-        let done = 0, totalBytes = 0;
-        const BATCH = 100;
-        for (let i = 0; i < entries.length; i += BATCH) {
-          const slice = entries.slice(i, i + BATCH);
-          await voicePackIdbTx(db, ["audio"], "readwrite", (tx) => {
-            const store = tx.objectStore("audio");
-            for (const e of slice) {
-              const data = files.get(e.file);
-              if (!data) continue;
-              store.put(new Blob([data], { type: "audio/mpeg" }), e.accent + "|" + e.text);
-            }
-          });
-          for (const e of slice) {
-            const data = files.get(e.file);
-            if (!data) continue;
-            voicePackKeys.add(e.accent + "|" + e.text);
-            totalBytes += data.byteLength;
-            done++;
-          }
-          setVoicePackProgress("正在导入… " + Math.min(i + BATCH, entries.length) + "/" + entries.length +
-            "（" + (entries.length ? Math.floor(Math.min(i + BATCH, entries.length) * 100 / entries.length) : 100) + "%）");
+        const entries = manifest.entries;
+        if (entries.length === 0) throw new Error("资源包清单是空的，不是完整的语音资源包");
+        const countsTotal = manifest.counts && Number(manifest.counts.total);
+        if (countsTotal > 0 && countsTotal !== entries.length) {
+          throw new Error("资源包清单条数对不上（清单 " + entries.length + " 条，标注 " + countsTotal + " 条）");
         }
-        voicePackMeta = {
+        setVoicePackProgress("正在校验资源包…共 " + entries.length + " 条");
+        const seenKeys = new Set();
+        let totalBytes = 0;
+        for (const e of entries) {
+          if (!e || typeof e.text !== "string" || !e.text ||
+              (e.accent !== "US" && e.accent !== "UK") ||
+              typeof e.file !== "string" || !e.file) {
+            throw new Error("资源包清单有无效条目，不是完整的语音资源包");
+          }
+          const key = e.accent + "|" + e.text;
+          if (seenKeys.has(key)) throw new Error("资源包清单有重复条目：" + e.text);
+          seenKeys.add(key);
+          const data = files.get(e.file);
+          if (!data) throw new Error("资源包缺文件：" + e.file + "（共 " + entries.length + " 条）");
+          if (!isVoicePackMp3(data)) throw new Error("资源包音频损坏：" + e.file);
+          const declaredSize = Number(e.size);
+          if (declaredSize > 0 && declaredSize !== data.byteLength) {
+            throw new Error("资源包文件大小对不上：" + e.file);
+          }
+          const declaredSha = typeof e.sha256 === "string" ? e.sha256.toLowerCase() : "";
+          if (/^[0-9a-f]{64}$/.test(declaredSha) &&
+              typeof crypto !== "undefined" && crypto.subtle && crypto.subtle.digest) {
+            const digest = await crypto.subtle.digest("SHA-256", data);
+            const hex = [...new Uint8Array(digest)].map((x) => x.toString(16).padStart(2, "0")).join("");
+            if (hex !== declaredSha) throw new Error("资源包文件校验和对不上：" + e.file);
+          }
+          totalBytes += data.byteLength;
+        }
+        // 校验全过才动旧包：单事务清旧 + 写新 + 写 meta，失败自动回滚
+        setVoicePackProgress("校验通过，正在导入…共 " + entries.length + " 条");
+        const db = await openVoicePackDb();
+        const newMeta = {
           packVersion: manifest.packVersion || null,
           counts: manifest.counts || null,
           totalBytes,
-          imported: done,
+          imported: entries.length,
           importedAt: new Date().toISOString(),
         };
-        await voicePackIdbTx(db, ["meta"], "readwrite", (tx) => {
-          tx.objectStore("meta").put(voicePackMeta, "pack");
+        await voicePackIdbTx(db, ["audio", "meta"], "readwrite", (tx) => {
+          const audioStore = tx.objectStore("audio");
+          const metaStore = tx.objectStore("meta");
+          audioStore.clear();
+          metaStore.clear();
+          for (const e of entries) {
+            audioStore.put(new Blob([files.get(e.file)], { type: "audio/mpeg" }), e.accent + "|" + e.text);
+          }
+          metaStore.put(newMeta, "pack");
         });
+        replaced = true;
+        voicePackKeys = seenKeys;
+        voicePackMeta = newMeta;
+        clearVoicePackBlobCache(); // v2.23：预取缓存里的旧包音频作废
         if (voicePackFullCoverage()) purgePreloadsCoveredByPack(); // v2.09：导入完成即停在线预热
-        setVoicePackProgress("导入完成：共 " + done + " 条 · " + formatVoicePackBytes(totalBytes) +
-          (missing ? "，缺 " + missing + " 条（缺的仍走在线发音）" : ""));
+        setVoicePackProgress("导入完成：共 " + entries.length + " 条 · " + formatVoicePackBytes(totalBytes));
         renderVoicePackStatus();
         showToast("语音资源包导入完成，离线可听真人发音", "✅", 3500);
       } catch (e) {
-        setVoicePackProgress("导入失败：" + (e && e.message ? e.message : e));
+        setVoicePackProgress("导入失败：" + (e && e.message ? e.message : e) +
+          (replaced ? "" : "。原资源包未受影响，照常可用。"));
         showToast("语音资源包导入失败", "⚠️", 3500);
         renderVoicePackStatus();
       } finally {
-        voicePackBusy = false;
+        setVoicePackBusy(false);
       }
     }
     function handleVoicePackFileSelect(event) {
@@ -4073,6 +4141,8 @@
       if (file) importVoicePackFile(file);
     }
     async function deleteVoicePackLocal() {
+      if (voicePackBusy) { setVoicePackProgress("资源包导入进行中，请等它结束再删除。"); return; } // v2.23：与导入互斥
+      setVoicePackBusy(true);
       try {
         const db = await openVoicePackDb();
         await voicePackIdbTx(db, ["audio", "meta"], "readwrite", (tx) => {
@@ -4081,12 +4151,15 @@
         });
         voicePackKeys = new Set();
         voicePackMeta = null;
+        clearVoicePackBlobCache(); // v2.23：预取的已删包音频一并清掉
         reobserveVoicePreloadCards(); // v2.10：预加载观察恢复
         setVoicePackProgress("资源包已删除，点读回到在线发音。");
         renderVoicePackStatus();
         showToast("语音资源包已删除", "✅", 3000);
       } catch (e) {
         setVoicePackProgress("删除失败：" + (e && e.message ? e.message : e));
+      } finally {
+        setVoicePackBusy(false);
       }
     }
     initVoicePackLocal();
@@ -4094,6 +4167,12 @@
 
 
     function stopAllAudio() {
+      // v2.23：停播即作废当前点读代次——此前纯点停止/暂停不作废代次，本地
+      // 资源包还在取音频（IDB 异步）时点停止，音频回来照样播；在线取音被停
+      // 后熔断/报错回调还会降级本地机器声。作废后过期回调凭代次守卫自认
+      // 过期：不出声、不续取下一路、不降级。speakText 入口先停旧的再领新
+      // 代次（见 speakText），不会把自己作废。
+      speakGeneration++;
       if (currentVoicePackObjectUrl) { try { URL.revokeObjectURL(currentVoicePackObjectUrl); } catch (e) {} currentVoicePackObjectUrl = null; }
       ttsSpeakingNow = false; // v1.91：停掉一切时本地 TTS 也取消了，不再算“在播”
       // v1.38：先把正在等发音结束的 speakText 放行——暂停/停止时 audio 只是被 pause 掉，不会触发 onended，speakText 的 Promise 永远等不到 resolve，顺序连读就卡在当前词、点“继续”也没用；放行后循环走到 paused 等待处，点“继续”就能接上
@@ -4134,9 +4213,14 @@
         : "bg-emerald-500/25 text-emerald-100 border border-emerald-300/30 text-xs font-semibold px-2.5 py-0.5 rounded-full";
     }
 
-    // v1.91：owner 说明这次点读是谁发起的——"triple"（连读三遍循环里的一遍）、"phrase"（短语顺序朗读里的一段），不传就是单次读/慢速跟读/连读/测验自动读等。
+    // v1.91：owner 说明这次点读是谁发起的——"triple"（连读三遍循环里的一遍）、"phrase"（短语顺序朗读里的一段），不传就是单次读/慢速跟读/测验自动读等。
     // 不是三遍循环里的一遍，就让旧三遍循环停下来（tripleSeqToken++）；不是短语序列里的一段，就让旧短语序列停下来（phraseSeqToken++）——
     // 新点按只播新点的，旧循环醒来看到序列号变了就退出，不再重读旧词。
+    // v2.23：顺序连读补同款令牌——连读每词传 owner="batch"；不是连读的点按
+    // （单次读/三遍/短语/测验）若连读正在进行，先整轮停掉连读（stopBatchSequence
+    // 作废 batchSeqToken + 收连读条 + 停当前音频），旧连读循环醒来凭令牌退出，
+    // 不再睡完间隔续读下一词盖掉新点按；反过来连读每词的 owner="batch" 不是
+    // triple/phrase，照样作废旧三遍/短语序列，v1.91 打断语义双向一致。
     function speakText(text, isSlow = false, btnEl = null, owner = null) {
       return new Promise((resolve) => {
         const cleanText = (text || "").trim();
@@ -4144,10 +4228,11 @@
           resolve();
           return;
         }
-        const myGen = ++speakGeneration; // v1.91：这一遍点读的代次，旧遍的异步回调凭它自认过期
         if (owner !== "triple") tripleSeqToken++;
         if (owner !== "phrase") phraseSeqToken++;
-        stopAllAudio();
+        if (owner !== "batch" && batchController.active) stopBatchSequence(); // v2.23：新点按打断顺序连读（内部 stopAllAudio 停当前词并作废旧代次）
+        else stopAllAudio();
+        const myGen = ++speakGeneration; // v1.91/v2.23：停掉旧的之后再领这一遍的代次，旧遍的异步回调凭它自认过期；停播作废代次也不会误伤自己
         const localVoiceKey = voicePackLocalKey(cleanText); // v2.00：本地资源包命中就不走网络、也不打断预加载
         if (!localVoiceKey) {
           abortPendingPreloads(cleanText);
@@ -4539,8 +4624,11 @@
               if (settled) return;
               settled = true;
               cleanup();
+              // v2.23：已被停止/新点按取代的过期回调不出声、不降级在线，
+              // 也不把这条本地 key 误删（停播引起的 play() 中断不是音频坏了）
+              if (myGen !== speakGeneration) return;
               voicePackKeys.delete(localVoiceKey); // 本地这条播不了，本次会话不再命中它
-              if (myGen === speakGeneration) tryRung(0);
+              tryRung(0);
             };
             audio.onended = () => { if (!settled) { settled = true; cleanup(); finish(); } };
             audio.onerror = failToOnline;
@@ -4607,6 +4695,7 @@
       });
     }
     async function speakPhraseSequence(texts, isSlow, btnEl) {
+      if (batchController.active) stopBatchSequence(); // v2.23：短语序列开始就打断顺序连读（与 speakTriple 同口径）
       const token = ++phraseSeqToken;
       for (const t of texts) {
         if (token !== phraseSeqToken) return;
@@ -5532,6 +5621,13 @@
         return;
       }
       stopBatchSequence();
+      // v2.23：本轮连读的代次令牌——停止后立刻重开时旧循环凭它认出自己
+      // 已过期并退出，不与新一轮交错、收尾也不误杀新一轮；连读开始同时
+      // 作废旧三遍/短语序列（与新点按打断连读互为反向，语义一致）。
+      const batchToken = ++batchSeqToken;
+      tripleSeqToken++;
+      phraseSeqToken++;
+      const batchAlive = () => batchToken === batchSeqToken && !batchController.abort;
       batchController = { active: true, paused: false, abort: false, source };
 
       // v2.10：不再同步刷完剩余分批卡（大列表一次建几百张是长任务）——分批在后台
@@ -5560,11 +5656,11 @@
       updateBatchTriggerButtons();
 
       for (let i = 0; i < list.length; i++) {
-        if (batchController.abort) break;
-        while (batchController.paused && !batchController.abort) {
+        if (!batchAlive()) break; // v2.23：每词核对令牌，过期（已停止/重开/被打断）立刻退出
+        while (batchController.paused && batchAlive()) {
           await sleep(200);
         }
-        if (batchController.abort) break;
+        if (!batchAlive()) break;
 
         const item = list[i];
         // v2.19：推进到新词就重新钉卡——上一词期间手动滑开只松开当前词，
@@ -5619,23 +5715,27 @@
         // 在每遍前后都查，暂停时停在当前遍之后、继续时读下一遍，不叠播不串音
         const repeatTimes = appState.batchReadRepeat === 3 ? 3 : 1;
         for (let rep = 0; rep < repeatTimes; rep++) {
-          while (batchController.paused && !batchController.abort) {
+          while (batchController.paused && batchAlive()) {
             await sleep(200);
           }
-          if (batchController.abort) break;
-          await speakText(item.word, false);
-          if (batchController.abort) break;
+          if (!batchAlive()) break; // v2.23：每遍核对令牌
+          await speakText(item.word, false, null, "batch"); // v2.23：标明连读发起，不打断自己；同时作废旧三遍/短语序列
+          if (!batchAlive()) break;
           if (rep < repeatTimes - 1) await sleep(batchReadGap());
         }
 
-        if (batchController.abort) break;
+        if (!batchAlive()) break;
         await sleep(batchReadGap());
       }
 
-      if (!batchController.abort) {
-        showToast("本组单词顺序连读已完成！", "🎉");
+      // v2.23：只有仍是当前轮次的循环才收尾（完成提示 + 收连读条）；
+      // 已被停止/重开/新点按取代的旧循环静默退出，绝不误杀新一轮。
+      if (batchToken === batchSeqToken) {
+        if (!batchController.abort) {
+          showToast("本组单词顺序连读已完成！", "🎉");
+        }
+        stopBatchSequence();
       }
-      stopBatchSequence();
     }
 
     function toggleBatchPause() {
@@ -5657,6 +5757,7 @@
       // 收垫高块引起的滚动锚定微调也在末尾钉回停止瞬间的滚动位
       const stopScrollY = batchController.active ? window.scrollY : null;
       if (stopScrollY !== null) window.scrollTo({ top: stopScrollY, behavior: "auto" });
+      batchSeqToken++; // v2.23：停止即作废本轮令牌，旧循环醒来（暂停等待/词间间隔/发音返回）凭它退出；随后立刻重开领新令牌，旧循环不会续跑也不会误杀新一轮
       batchController.abort = true;
       batchController.active = false;
       batchController.paused = false;
@@ -8607,7 +8708,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.22";
+    const WEB_VERSION = "2.23";
     let changelogLoaded = false;
 
     function isInAppShell() {
