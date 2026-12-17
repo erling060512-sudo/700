@@ -61,6 +61,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -92,6 +93,10 @@ import java.net.URL
  * 应用内更新（全部走静态文件直链，不走 GitHub API，不怕限流）：
  *  - 查新版：GET version.json（Pages → raw → jsDelivr 三选一）。
  *  - 网页内容更新：拉 raw index.html，校验通过后存到 App 内部存储，下次打开就是新版，不用重装 APK。
+ *    v2.20 热更新安全：下载地址只接受本仓库 raw 直链白名单（重定向逐跳核对），
+ *    下载后按 version.json 的 webSha256 校验指纹（旧配置缺该字段时只走白名单，
+ *    不让老用户更新断掉），先写临时文件校验通过再原子替换，替换前把旧网页
+ *    备份为上一版，启动时当前网页损坏自动回退上一版（再不行回内置页）。
  *  - APK 包体更新：Releases 直链 https://github.com/erling060512-sudo/700/releases/download/apk-v<版本>/ZSB700.apk
  *    （version.json 里写具体 tag 的直链，不再走 latest/download 多跳一次重定向），
  *    系统 DownloadManager 下载（切后台、锁屏、来电话照样下；主链 GitHub 直链 +
@@ -117,6 +122,11 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_THEME = "zsb700_theme"
         private const val PREFS = "zsb700_app"
         private const val PREF_WEB_VERSION = "web_version"
+        private const val PREF_WEB_VERSION_PREV = "web_version_prev"
+        // v2.20 热更新安全：网页与更新日志只接受本仓库 raw 直链，
+        // version.json 被改或配错时不合规地址一律拒绝下载、保留现有网页。
+        private const val ALLOWED_RAW_PREFIX =
+            "https://raw.githubusercontent.com/erling060512-sudo/700/"
         private const val PREF_DISMISSED_UPDATE = "dismissed_update"
         private const val PREF_APK_DOWNLOAD_ID = "apk_download_id"
         private const val PREF_APK_DOWNLOAD_FILE = "apk_download_file"
@@ -434,13 +444,104 @@ class MainActivity : AppCompatActivity() {
 
     private fun updatedWebFile(): File = File(File(filesDir, "zsb700"), "index.html")
 
+    // v2.20：上一版网页备份，当前网页损坏时启动自动回退到它。
+    private fun previousWebFile(): File = File(File(filesDir, "zsb700"), "index.html.prev")
+
+    private fun isAllowedRawUrl(url: String): Boolean = url.startsWith(ALLOWED_RAW_PREFIX)
+
+    // 网页完整性口径与下载校验一致：必需关键词都在、且有 </html> 收尾
+    // （截断的残缺页通常先丢收尾或关键词）。
+    private fun isValidWebHtml(text: String): Boolean =
+        text.contains(KEY_PROGRESS) && text.contains("专升本700词") &&
+            text.contains("</html>")
+
+    private fun isValidWebFile(file: File): Boolean = try {
+        file.length() > 0 && isValidWebHtml(String(file.readBytes(), Charsets.UTF_8))
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+
+    // 先把内容完整写进同目录临时文件并落盘（fsync），校验通过后再
+    // replaceAtomically 替换目标；写一半断电只会留下临时文件，
+    // 现有网页原样不动，不留残缺页。
+    private fun writeTempFile(tmp: File, bytes: ByteArray): Boolean = try {
+        tmp.parentFile?.mkdirs()
+        FileOutputStream(tmp).use { out ->
+            out.write(bytes)
+            out.flush()
+            out.fd.sync()
+        }
+        true
+    } catch (_: Exception) {
+        try { tmp.delete() } catch (_: Exception) {}
+        false
+    }
+
+    // 同目录 rename 替换（同一文件系统，rename 本身原子）；
+    // 极少数设备 rename 不覆盖已有文件时才退到删旧再改名，
+    // 那时上一版备份还在，启动校验仍能回退。
+    private fun replaceAtomically(tmp: File, target: File): Boolean {
+        if (tmp.renameTo(target)) return true
+        return try {
+            if (target.exists() && !target.delete()) {
+                false
+            } else {
+                tmp.renameTo(target)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun loadWeb() {
         val updated = updatedWebFile()
-        if (updated.exists()) {
-            webView.loadUrl("file://" + updated.absolutePath)
-        } else {
+        if (!updated.exists()) {
             webView.loadUrl("file:///android_asset/index.html")
+            return
         }
+        if (isValidWebFile(updated)) {
+            webView.loadUrl("file://" + updated.absolutePath)
+            return
+        }
+        // v2.20：当前网页损坏（缺必需关键词/被截断）→ 自动回退上一版；
+        // 上一版文件保留不动，反复损坏仍可恢复。版本号一并退回上一版，
+        // 这样下次检查更新还能重新拉到新版，不会误以为已是最新。
+        val prev = previousWebFile()
+        if (prev.exists() && isValidWebFile(prev)) {
+            try {
+                val bytes = prev.readBytes()
+                val tmp = File(prev.parentFile, "index.html.rollback.tmp")
+                if (writeTempFile(tmp, bytes) && isValidWebFile(tmp) &&
+                    replaceAtomically(tmp, updated)
+                ) {
+                    val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+                    val prevVersion = prefs.getString(PREF_WEB_VERSION_PREV, null)
+                    val editor = prefs.edit()
+                    if (prevVersion != null) {
+                        editor.putString(PREF_WEB_VERSION, prevVersion)
+                    } else {
+                        editor.remove(PREF_WEB_VERSION)
+                    }
+                    editor.commit()
+                    toast("检测到网页文件损坏，已回退到上一版")
+                    webView.loadUrl("file://" + updated.absolutePath)
+                    return
+                }
+                try { tmp.delete() } catch (_: Exception) {}
+            } catch (_: Exception) {
+            }
+        }
+        // 上一版也不可用：删掉损坏文件、清掉热更新版本号，回内置页，
+        // 不把用户关在残缺页里。
+        try { updated.delete() } catch (_: Exception) {}
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .remove(PREF_WEB_VERSION).commit()
+        toast("检测到网页文件损坏，已恢复内置版")
+        webView.loadUrl("file:///android_asset/index.html")
     }
 
     // ---------- v1.60：启动页 / 全屏 / 融入网页顶栏 ----------
@@ -912,16 +1013,31 @@ class MainActivity : AppCompatActivity() {
         return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
 
-    private fun fetchBytes(urlStr: String): ByteArray? {
-        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8000
-            readTimeout = 30000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "ZSB700-Android/${BuildConfig.VERSION_NAME}")
-            requestMethod = "GET"
+    // v2.20 热更新下载：只接受白名单地址，重定向逐跳核对——
+    // 初始地址合规、被重定向到站外同样拒绝，不跟随。
+    private fun fetchBytesAllowed(urlStr: String): ByteArray? {
+        var current = urlStr
+        repeat(5) {
+            if (!isAllowedRawUrl(current)) return null
+            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8000
+                readTimeout = 30000
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "ZSB700-Android/${BuildConfig.VERSION_NAME}")
+                requestMethod = "GET"
+            }
+            val code = conn.responseCode
+            if (code in 300..399) {
+                val location = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (location.isNullOrEmpty()) return null
+                current = URL(URL(current), location).toString()
+                return@repeat
+            }
+            if (code !in 200..299) return null
+            return conn.inputStream.use { it.readBytes() }
         }
-        if (conn.responseCode !in 200..299) return null
-        return conn.inputStream.use { it.readBytes() }
+        return null
     }
 
     private fun compareVersion(a: String, b: String): Int {
@@ -1098,14 +1214,34 @@ class MainActivity : AppCompatActivity() {
         val apkNewer = version.optInt("apkVersionCode", BuildConfig.VERSION_CODE) > BuildConfig.VERSION_CODE
         val webVersion = version.optString("webVersion", "")
         val url = version.optString("webDownloadUrl", "")
+        val changelogUrl = version.optString("changelogUrl", "")
+        // v2.20 网页指纹：version.json 的 webSha256 是当前 index.html 的
+        // SHA-256，下载后必须对上才落盘。旧配置没有这个字段时为空，
+        // 过渡口径是只走下面的地址白名单 + 关键词校验、照常更新，
+        // 不能让老用户更新断掉；字段一旦出现就严格校验，格式不对也拒绝。
+        val expectedSha256 = version.optString("webSha256", "").trim().lowercase()
         if (webVersion.isEmpty() || url.isEmpty()) {
             toast("更新信息不完整，请稍后再试")
+            return
+        }
+        // v2.20 地址白名单：webDownloadUrl 与 changelogUrl（若配置了）
+        // 都只接受本仓库 raw 直链，不合规拒绝下载、保留现有网页。
+        if (!isAllowedRawUrl(url) ||
+            (changelogUrl.isNotEmpty() && !isAllowedRawUrl(changelogUrl))
+        ) {
+            toast("更新地址不合规，已拒绝下载，保留现有网页")
+            return
+        }
+        if (expectedSha256.isNotEmpty() &&
+            !expectedSha256.matches(Regex("[0-9a-f]{64}"))
+        ) {
+            toast("更新校验信息不合规，已拒绝下载，保留现有网页")
             return
         }
         toast("正在下载网页新版 v$webVersion…")
         Thread {
             val bytes = try {
-                fetchBytes(url)
+                fetchBytesAllowed(url)
             } catch (_: Exception) {
                 null
             }
@@ -1120,8 +1256,14 @@ class MainActivity : AppCompatActivity() {
                     toast("下载的文件不是有效文本")
                     return@runOnUiThread
                 }
-                if (!text.contains(KEY_PROGRESS) || !text.contains("专升本700词")) {
+                if (!isValidWebHtml(text)) {
                     toast("下载的文件校验没通过（不是 700 词页面），未更新")
+                    return@runOnUiThread
+                }
+                // v2.20 指纹校验：配置带 webSha256 就必须对上，
+                // 对不上拒绝落盘、保留现有网页。
+                if (expectedSha256.isNotEmpty() && sha256Hex(bytes) != expectedSha256) {
+                    toast("下载的网页指纹校验没通过，未更新，保留现有网页")
                     return@runOnUiThread
                 }
                 // 先把当前进度读出来，换页后要是新页里没有就补写回去
@@ -1137,19 +1279,76 @@ class MainActivity : AppCompatActivity() {
                         }
                     } catch (_: Exception) {
                     }
-                    applyWebUpdate(bytes, webVersion, apkNewer)
+                    applyWebUpdate(bytes, webVersion, apkNewer, expectedSha256)
                 }
             }
         }.start()
     }
 
-    private fun applyWebUpdate(bytes: ByteArray, webVersion: String, recheckApk: Boolean = false) {
+    // v2.20 原子写入 + 上一版备份：先写临时文件、读回校验（关键词 +
+    // 指纹）通过，再把旧网页备份为上一版，最后 rename 原子替换；
+    // 版本号在替换成功后才记录。任一步失败都保留现有网页不动。
+    private fun applyWebUpdate(
+        bytes: ByteArray,
+        webVersion: String,
+        recheckApk: Boolean = false,
+        expectedSha256: String = ""
+    ) {
+        val file = updatedWebFile()
+        val dir = file.parentFile
+        val tmp = File(dir, "index.html.tmp")
         try {
-            val file = updatedWebFile()
-            file.parentFile?.mkdirs()
-            FileOutputStream(file).use { it.write(bytes) }
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putString(PREF_WEB_VERSION, webVersion).apply()
+            dir?.mkdirs()
+            if (!isValidWebHtml(String(bytes, Charsets.UTF_8)) ||
+                (expectedSha256.isNotEmpty() && sha256Hex(bytes) != expectedSha256)
+            ) {
+                toast("下载的网页校验没通过，未更新，保留现有网页")
+                return
+            }
+            if (!writeTempFile(tmp, bytes)) {
+                toast("保存新版网页失败，保留现有网页")
+                return
+            }
+            val tmpBytes = tmp.readBytes()
+            if (!isValidWebHtml(String(tmpBytes, Charsets.UTF_8)) ||
+                (expectedSha256.isNotEmpty() && sha256Hex(tmpBytes) != expectedSha256)
+            ) {
+                try { tmp.delete() } catch (_: Exception) {}
+                toast("保存的新版网页校验没通过，未更新，保留现有网页")
+                return
+            }
+            // 替换前备份旧网页为上一版：已有热更新文件就备份它，
+            // 还没有就备份内置页，启动损坏时都有得回退。
+            val oldVersion = currentWebVersion()
+            val oldBytes = try {
+                if (file.exists()) file.readBytes()
+                else assets.open("index.html").use { it.readBytes() }
+            } catch (_: Exception) {
+                null
+            }
+            var backedUp = false
+            if (oldBytes != null && isValidWebHtml(String(oldBytes, Charsets.UTF_8))) {
+                val prevTmp = File(dir, "index.html.prev.tmp")
+                backedUp = writeTempFile(prevTmp, oldBytes) &&
+                    replaceAtomically(prevTmp, previousWebFile())
+                if (!backedUp) {
+                    // 旧网页完好却备份失败：宁可这次不更新，也不丢回退路。
+                    try { prevTmp.delete() } catch (_: Exception) {}
+                    try { tmp.delete() } catch (_: Exception) {}
+                    toast("备份上一版网页失败，未更新，保留现有网页")
+                    return
+                }
+            }
+            if (!replaceAtomically(tmp, file)) {
+                try { tmp.delete() } catch (_: Exception) {}
+                toast("保存新版网页失败，保留现有网页")
+                return
+            }
+            // 替换成功后才记录版本号（上一版版本号同批记录，供回退时退回）。
+            val editor = getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(PREF_WEB_VERSION, webVersion)
+            if (backedUp) editor.putString(PREF_WEB_VERSION_PREV, oldVersion)
+            editor.commit()
             pendingRestore = true
             loadWeb()
             if (recheckApk) {
@@ -1158,6 +1357,7 @@ class MainActivity : AppCompatActivity() {
             }
             toast("网页已更新到 v$webVersion，正在载入新版…")
         } catch (e: Exception) {
+            try { tmp.delete() } catch (_: Exception) {}
             toast("保存新版网页失败：${e.message}")
         }
     }
@@ -1840,11 +2040,17 @@ class MainActivity : AppCompatActivity() {
         Thread {
             var online = false
             var text = try {
-                fetchText(
-                    CHANGELOG_URL,
-                    connectTimeoutMs = 5000,
-                    readTimeoutMs = 8000
-                )?.also { online = true }
+                // v2.20：更新日志同样只走白名单地址（此处为内置直链，
+                // 核对不过就当离线、显示内置那份）。
+                if (isAllowedRawUrl(CHANGELOG_URL)) {
+                    fetchText(
+                        CHANGELOG_URL,
+                        connectTimeoutMs = 5000,
+                        readTimeoutMs = 8000
+                    )?.also { online = true }
+                } else {
+                    null
+                }
             } catch (_: Exception) {
                 null
             }

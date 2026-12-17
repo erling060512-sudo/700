@@ -4,7 +4,7 @@
   "apkVersionCode": 22,
   "apkVersionName": "2.01",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.19：顺序连读每切换到新单词，卡片最上端都贴页面最上端——手动滑开只松开当前词不抢滚动，推进到下一个词自动重新钉卡顶齐（双列下半段不再底部贴底）；读1遍/读3遍、单张/双列、闪卡/错题本同口径，暂停/停止不钉。APK 仍 2.01/22，App 内网页热更新。",
+  "releaseNotes": "v2.20：热更新安全加固（安卓壳改动）——网页下载只接受本仓库 raw 直链、下载后校验 SHA-256 指纹、原子写入并保留上一版可回退；网页内容除版本号外不变。APK 2.02 待 Release 发布成功后才在 version.json 宣告，当前 apk 字段仍 2.01/22，App 不会提前提示新 APK；现有 App 先热更新网页 v2.20。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -12,5 +12,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webVersion": "2.19"
+  "webSha256": "3b1e715b7f9783bd03ae8f96b256ae72903ad7c8d43dadebc966a354485629a6",
+  "webVersion": "2.20"
 }
