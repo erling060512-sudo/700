@@ -2770,7 +2770,7 @@
       abort: false,
       source: null
     };
-    let batchPinTop = false; // v1.39：顺序连读时是否把当前卡片顶端钉在屏幕顶端（像测验那样）；用户手动滚轮/滑动就松开，点切换快慢后重新钉住
+    let batchPinTop = false; // v1.39/v2.19：顺序连读时是否把当前卡片顶端钉在屏幕顶端；当前词期间用户手动滚轮/滑动就松开不抢，推进到下一个词时自动重新钉住顶齐（泰英 2026-12-17），点切换快慢也重新钉住
     let currentAudioObj = null;
     let currentAudioCacheKey = null; // 当前播放的 audio 是否来自预加载缓存（是则停时只暂停、不清 src）
 
@@ -5567,6 +5567,10 @@
         if (batchController.abort) break;
 
         const item = list[i];
+        // v2.19：推进到新词就重新钉卡——上一词期间手动滑开只松开当前词，
+        // 不再一路松到底；新词卡片重新顶到页面最上方。暂停中不推进到这里，
+        // 停止后循环退出，都不会误钉；读3遍的同一词重复不走这里、不重钉。
+        batchPinTop = true;
         barMode.textContent = `连读进行中 · 读${appState.batchReadRepeat === 3 ? 3 : 1}遍`;
         barProg.textContent = `(${i + 1}/${list.length})`;
         barWord.textContent = `${item.word}  ${item.meaning}`;
@@ -5591,7 +5595,8 @@
         batchActiveCardEl = cardEl || null;
         if (cardEl) {
           cardEl.classList.add("card-active-reading");
-          // v1.39：钉住时卡片顶端贴屏幕顶端（block: "start"），松开后（用户手动滚过）只保证看得见（"nearest"）
+          // v1.39/v2.19：每词开始都重新钉住，卡片顶端贴屏幕顶端（block: "start"）；
+          // 当前词期间手动滑开后 verifyBatchPin 退出不抢，直到下一词再顶齐
           // v1.46：先把垫高块加到够长，短卡也能顶到顶端
           // v1.47：对齐空间 pinCardToTop + 420ms 实测补钉（短卡缺口大就多垫，顶端贴到页面顶端为止）
           ensureBatchSpacerFor(cardEl);
@@ -5638,6 +5643,8 @@
       batchController.paused = !batchController.paused;
       const pauseBtn = document.getElementById("btn-batch-pause");
       if (batchController.paused) {
+        // v2.19：暂停掐断未走完的钉卡平滑滚动，停在原地不继续滑
+        window.scrollTo({ top: window.scrollY, behavior: "auto" });
         stopAllAudio();
         pauseBtn.textContent = "▶️ 继续";
       } else {
@@ -5646,6 +5653,10 @@
     }
 
     function stopBatchSequence() {
+      // v2.19：停止掐断未走完的钉卡平滑滚动，停止后不再继续滑向卡顶；
+      // 收垫高块引起的滚动锚定微调也在末尾钉回停止瞬间的滚动位
+      const stopScrollY = batchController.active ? window.scrollY : null;
+      if (stopScrollY !== null) window.scrollTo({ top: stopScrollY, behavior: "auto" });
       batchController.abort = true;
       batchController.active = false;
       batchController.paused = false;
@@ -5658,9 +5669,14 @@
       if (batchActiveCardEl) { batchActiveCardEl.classList.remove("card-active-reading"); batchActiveCardEl = null; }
       updateBatchTriggerButtons();
       updateManualSingleSpacer(); // v1.50：连读结束，垫高块交还给手动单张模式（还在单张就留着，否则收回）
+      if (stopScrollY !== null && Math.abs(window.scrollY - stopScrollY) > 1) {
+        window.scrollTo({ top: stopScrollY, behavior: "auto" });
+      }
     }
 
-    // v1.39：用户手动滚动（鼠标滚轮 / 手机手指滑动）就松开钉住——他要滚去点切换快慢之类的；程序自己滚卡片（scrollIntoView）不会触发 wheel/touchmove，所以不会误松开
+    // v1.39/v2.19：用户手动滚动（鼠标滚轮 / 手机手指滑动）就松开当前词的钉住——
+    // 当前词期间不跟他抢；推进到下一个词时循环里把 batchPinTop 恢复 true 重新顶齐。
+    // 程序自己滚卡片（scrollIntoView）不会触发 wheel/touchmove，所以不会误松开
     ["wheel", "touchmove"].forEach((evt) => {
       window.addEventListener(evt, () => {
         if (batchController.active && batchPinTop) batchPinTop = false;
@@ -8591,7 +8607,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.18";
+    const WEB_VERSION = "2.19";
     let changelogLoaded = false;
 
     function isInAppShell() {
