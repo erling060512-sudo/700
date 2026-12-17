@@ -14,8 +14,8 @@ android {
         // APK 版本：跟着 CHANGELOG 的版本号走，v1.61 起步。
         // 每次发新 APK：versionCode +1，versionName 改成新版本号，
         // 并同步改仓库根目录 version.json 里的 apkVersionCode / apkVersionName。
-        versionCode 26
-        versionName "2.05"
+        versionCode 27
+        versionName "2.06"
     }
 
     buildFeatures {
@@ -60,9 +60,10 @@ android {
 }
 
 // 构建前先把网页资源组装进 assets/（见 tools/prepare-web-assets.py）。
-// index.html、tailwind.js 太大推不进仓库，所以构建时从仓库根目录原文件现组装。
+// index.html 太大推不进仓库，所以构建时从仓库根目录原文件现组装。
+// v2.25：样式已预编译内嵌进 index.html，不再组装/下载 tailwind.js。
 tasks.register("prepareWebAssets", Exec) {
-    description = "Assemble web assets (index.html, CHANGELOG.md, version.txt, tailwind.js) into assets/."
+    description = "Assemble web assets (index.html, CHANGELOG.md, version.txt) into assets/."
     inputs.file("${rootDir}/../index.html")
     inputs.file("${rootDir}/../CHANGELOG.md")
     inputs.file("${rootDir}/../version.json")

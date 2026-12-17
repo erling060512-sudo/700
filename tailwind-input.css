@@ -1,0 +1,5 @@
+/* 专升本700词 · Tailwind 预编译输入（v2.25 入仓，青灵）
+   生成命令见 tailwind.config.js 顶部注释与 README「样式预编译」。 */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

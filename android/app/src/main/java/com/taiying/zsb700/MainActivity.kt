@@ -86,9 +86,10 @@ import java.net.URL
  * 注入不上时右下角会出现一个“菜单”按钮当兜底，功能不丢。
  *
  *
- * 离线优先：内置 assets/index.html（v1.58 网页），离线打开直接用。
- * 样式不依赖在线 Tailwind CDN：WebView 拦截 cdn.tailwindcss.com 的请求，
- * 用 assets/tailwind.js（同一份 Play CDN 脚本）本地返回，index.html 本身一字未改。
+ * 离线优先：内置 assets/index.html（构建时取仓库根目录最新版），离线打开直接用。
+ * 样式不依赖在线 Tailwind CDN：v2.10 起 Tailwind v3.4.17 预编译静态 CSS
+ * 直接内嵌在 index.html 里，v2.25 起删掉旧的 cdn.tailwindcss.com 拦截与
+ * assets/tailwind.js（页面早已不引用 CDN，拦截永远不会命中）。
  * 发音离线时走页面已有的本地语音兜底，在线时走有道真人声（页面自己的发音链）。
  *
  * 应用内更新（全部走静态文件直链，不走 GitHub API，不怕限流）：
@@ -302,7 +303,7 @@ class MainActivity : AppCompatActivity() {
             // 关掉 universal access：以前 file 页能绕过同源策略读任意来源；
             // 现在页面 fetch 的 version.json / CHANGELOG 都是 https 且服务端
             // 带 Access-Control-Allow-Origin: *，有道/百度发音是 <audio>
-            // 媒体加载、Tailwind 脚本走本地拦截，都不依赖 universal access，
+            // 媒体加载、样式已预编译内嵌，都不依赖 universal access，
             // 关掉后照常工作，但页面再也读不到任意跨源内容。
             allowUniversalAccessFromFileURLs = false
             // 混合内容从全开收窄到兼容模式，不用 NEVER_ALLOW：页面自己的
@@ -350,7 +351,7 @@ class MainActivity : AppCompatActivity() {
             // 没有用户手势的外跳（脚本偷偷 location 到站外）直接拦下，
             // 不弹浏览器打扰人；子框架（iframe）外跳同样只拦不弹。
             // intent:/javascript: 等其它 scheme 一律拦下。
-            // 注意：这里只管页面导航，发音音频、Tailwind 脚本、fetch
+            // 注意：这里只管页面导航，发音音频、fetch
             // 等子资源请求不走 shouldOverrideUrlLoading，走下面的
             // shouldInterceptRequest / 网络，发音链不受影响。
             override fun shouldOverrideUrlLoading(
@@ -396,7 +397,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // 离线样式：Tailwind Play CDN 脚本走内置的同一份，页面本身不用改
+            // 子资源拦截：只剩语音资源包本地喂文件（样式已预编译内嵌，
+            // v2.25 删掉旧 Tailwind CDN 拦截，页面不引用 CDN、永不命中）
             override fun shouldInterceptRequest(
                 view: WebView?,
                 request: WebResourceRequest?
@@ -404,18 +406,6 @@ class MainActivity : AppCompatActivity() {
                 // v2.00 语音资源包：在线发音请求命中本地包就喂本地文件，
                 // 未命中返回 null 放行网络，页面发音逻辑不动。
                 voicePack.intercept(request?.url)?.let { return it }
-                val url = request?.url?.toString() ?: return null
-                if (url.startsWith("https://cdn.tailwindcss.com")) {
-                    return try {
-                        WebResourceResponse(
-                            "application/javascript",
-                            "UTF-8",
-                            assets.open("tailwind.js")
-                        )
-                    } catch (e: Exception) {
-                        null
-                    }
-                }
                 return null
             }
 

@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 联网：查更新/热更新/APK 与语音包下载、在线发音 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- v1.65：震动反馈用（原生单次脉冲，对齐小说阅读器） -->
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Android 8+ 安装未知来源 APK 需要此权限，装时会弹系统授权页 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- 只在 Android 9 及以下导出备份到公共 Downloads 目录时用 -->
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
 
     <application
         android:allowBackup="true"
