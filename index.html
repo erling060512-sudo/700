@@ -8862,7 +8862,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.29";
+    const WEB_VERSION = "2.30";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -8912,20 +8912,54 @@
       loadChangelog(false);
     }
 
+    // v2.30：每次打开都重新拉（此前一个页面会话只拉一次，长开的标签页
+    // 重开弹窗永远看旧日志）；no-store + 缓存戳绕浏览器与 CDN 的 5 分钟
+    // 缓存；Pages/raw/jsDelivr 三源依次试，顶部版本不低于当前网页版的
+    // 第一份就用，三源都旧则显示其中最新的一份，以后更新自动跟上。
+    function changelogTopVersion(md) {
+      const m = String(md || "").match(/^##\s*v([0-9]+(?:\.[0-9]+)*)/m);
+      return m ? m[1] : "0";
+    }
     function loadChangelog(force) {
       const box = document.getElementById("changelog-body");
-      if (!box || (changelogLoaded && !force)) return;
-      box.innerHTML = '<div class="text-slate-500 font-bold">正在加载更新日志…</div>';
-      fetch("https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md?t=" + Date.now())
-        .then((res) => { if (!res.ok) throw new Error("HTTP " + res.status); return res.text(); })
-        .then((md) => {
-          box.innerHTML = renderChangelogMarkdown(md);
-          changelogLoaded = true;
-        })
-        .catch(() => {
-          box.innerHTML = '<div class="space-y-2"><div class="font-bold text-rose-600">更新日志加载失败，请联网后再试。</div>' +
-            '<button onclick="loadChangelog(true)" class="px-3.5 py-2 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition">重试</button></div>';
-        });
+      if (!box) return;
+      if (!changelogLoaded) {
+        box.innerHTML = '<div class="text-slate-500 font-bold">正在加载更新日志…</div>';
+      }
+      const sources = [
+        "https://erling060512-sudo.github.io/700/CHANGELOG.md",
+        "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
+        "https://cdn.jsdelivr.net/gh/erling060512-sudo/700@main/CHANGELOG.md"
+      ];
+      let best = null;
+      const trySource = (i) => {
+        if (i >= sources.length) {
+          if (best) {
+            box.innerHTML = renderChangelogMarkdown(best);
+            changelogLoaded = true;
+          } else if (!changelogLoaded) {
+            box.innerHTML = '<div class="space-y-2"><div class="font-bold text-rose-600">更新日志加载失败，请联网后再试。</div>' +
+              '<button onclick="loadChangelog(true)" class="px-3.5 py-2 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition">重试</button></div>';
+          }
+          return;
+        }
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+        fetch(sources[i] + "?t=" + Date.now(), { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+          .then((res) => { if (!res.ok) throw new Error("HTTP " + res.status); return res.text(); })
+          .then((md) => {
+            if (timer) clearTimeout(timer);
+            if (!best || compareWebVersions(changelogTopVersion(md), changelogTopVersion(best)) > 0) best = md;
+            if (compareWebVersions(changelogTopVersion(md), WEB_VERSION) >= 0) {
+              box.innerHTML = renderChangelogMarkdown(md);
+              changelogLoaded = true;
+              return;
+            }
+            trySource(i + 1);
+          })
+          .catch(() => { if (timer) clearTimeout(timer); trySource(i + 1); });
+      };
+      trySource(0);
     }
 
     function escapeAboutHtml(text) {
