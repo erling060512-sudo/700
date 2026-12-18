@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.28：深色模式反应力测验模糊与选项视觉改善——模糊遮罩不再是奶灰白雾块，悬停选项只亮边框、底色干净不发雾（与浅色同一套表现），揭示后选项底色/边框/字母徽章看得清，答完其余选项压暗。只调深色呈现，浅色与判定逻辑不动。网页-only 热更新，不打新 APK（apk 字段仍 2.01/22）。",
+  "releaseNotes": "v2.29：连读3遍遍间间隔跟快/中/慢档走（快约0.7秒/中约1.3秒/慢约2秒），此前固定320ms三档听不出区别；顺序连读间隔原本就跟档。网页-only 热更新，apk 字段保持 2.06/27 不动。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "6af64a8ada8ce7042994398ee5da25f0009b067fff18d80a23ca01854e362720",
-  "webVersion": "2.28"
+  "webSha256": "252e7394b918675a7a8a35b1897ec0e80d036962959abbc7ce18ca0312e5e783",
+  "webVersion": "2.29"
 }

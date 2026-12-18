@@ -309,7 +309,7 @@
     }
 
     /* v1.54：读三遍专用的强化发音状态——只用于“连读3遍”按钮（speakTriple），比 .speaking-now 更醒目：
-       更深的蓝 + 更大的呼吸光圈 + 更快一点的脉冲；整个三遍过程中一直亮着，遍与遍之间的 320ms 间隔也不熄。
+       更深的蓝 + 更大的呼吸光圈 + 更快一点的脉冲；整个三遍过程中一直亮着，遍与遍之间的间隔（跟快/中/慢档）也不熄。
        定义在 .speaking-now 之后，同级选择器后出现的规则赢，所以三遍进行中它压过 .speaking-now。
        朗读短语按钮只走 .speaking-now，这里一点不动；不加“第几遍”计数文字；单词本身不动。 */
     @keyframes pulseRingStrong {
@@ -4773,7 +4773,7 @@
     // 要立刻把强化 class 补回来，不然三遍读的时候根本亮不起来。
     // v1.91：打断修——旧三遍循环醒来凭 token 认出自己已被取代就退出，不再重读旧词。
     // 根因：旧循环只 await speakText 的 Promise；新点按经 stopAllAudio 把旧 Promise
-    // 放行后，旧循环睡完 320ms 间隔就接着调 speakText(旧词)，把新点的词又停掉，
+    // 放行后，旧循环睡完遍间间隔就接着调 speakText(旧词)，把新点的词又停掉，
     // 两边循环你停我、我停你，来回切。修法：speakTriple 入口递增 tripleSeqToken，
     // 每遍开始、每遍播完、间隔睡完都核对一次；单次读/慢速跟读/连读/测验自动读
     // 走 speakText 时（owner 不是 "triple"）也会递增这个号，旧循环同样退出。
@@ -4790,7 +4790,7 @@
           if (btnEl) { tripleBtnEl = btnEl; btnEl.classList.add("speaking-triple"); }
           await p;
           if (token !== tripleSeqToken) return;
-          if (i < 2) await sleep(320);
+          if (i < 2) await sleep(batchReadGap()); // v2.29：遍间间隔跟快/中/慢档（700/1300/2000ms），此前固定 320ms 三档听不出区别
           if (token !== tripleSeqToken) return;
         }
       } finally {
@@ -5605,7 +5605,7 @@
       appState.batchReadSpeed = ["fast", "medium", "slow"].includes(speed) ? speed : "medium";
       saveState();
       updateBatchReadSpeedUI();
-      const label = appState.batchReadSpeed === "fast" ? "快（词间停顿最短）" : appState.batchReadSpeed === "slow" ? "慢（词间停顿最长，慢慢想意思）" : "中（词间停顿约1.3秒）";
+      const label = appState.batchReadSpeed === "fast" ? "快（停顿约0.7秒）" : appState.batchReadSpeed === "slow" ? "慢（停顿约2秒，慢慢想意思）" : "中（停顿约1.3秒）";
       showToast("连读速度：" + label, "🎧", 2000);
       // v1.39：点了切换快慢，就重新把当前卡片顶端钉回屏幕顶端
       if (batchController.active) {
@@ -8862,7 +8862,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.28";
+    const WEB_VERSION = "2.29";
     let changelogLoaded = false;
 
     function isInAppShell() {
