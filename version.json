@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.30：更新日志每次打开重新拉最新（此前一个页面会话只拉一次，长开标签页重开弹窗看旧日志），三源兜底绕缓存。网页-only 热更新，apk 字段保持 2.06/27 不动。",
+  "releaseNotes": "v2.30：更新日志每次打开重新拉最新（三源兜底+no-store绕缓存）；快/中/慢三档全局总设置，第一次默认快档、改后记住、换词库跟随。网页-only 热更新，apk 字段保持 2.06/27 不动。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "3c51f660b9bfbce6c7c58f870c1634cb250d5fb86feca50b67a0bbea6407af57",
+  "webSha256": "02b4779284e2c4902b5b824a4d859c095317f65bf7779f3bf3b79947d586df2d",
   "webVersion": "2.30"
 }

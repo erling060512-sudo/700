@@ -321,7 +321,7 @@ if (api) {
     JSON.stringify({ masteredIds: ["ZZ-999", "notaword", "A-1"] }), (r) =>
       r.masteredIds.length === 1 && has(r.masteredIds, "A-1") &&
       r.accent === "US" && r.quizSeconds === 5 && r.batchReadRepeat === 1 &&
-      r.batchReadSpeed === "medium" && r.quizAutoSpeak === true);
+      r.batchReadSpeed === "fast" && r.quizAutoSpeak === true);
   // 前后带转发文字的 JSON 仍可截取解析
   expectParse("带前后缀文字的 JSON 截取解析",
     "这是我的备份：" + JSON.stringify({ masteredIds: ["A-1"] }) + "（完）",
