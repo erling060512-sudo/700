@@ -1,3 +1,7 @@
+## v2.31 — 2026-12-18
+
+- **补 embarrassing 主释义「adj. 令人尴尬/难堪的」，卡片不再只显示「adj. .」（泰英 2026-12-18 截图反馈；网页-only 热更新，不打 APK）。** 此前 embarrassing（Day 11 · 字母E 8d）主释义字段只有「.」、中文「令人尴尬/难堪的」漏在拓展栏里，与 PDF 原文「embarrassing [ɪmˈbærəsɪŋ] adj. 令人尴尬/难堪的」不一致。现主释义补齐为「令人尴尬/难堪的」、词性补点为 adj.，拓展改为与 embarrassment/embarrassed 两卡同口径的「拓展考点：embarrassed 修饰人，意为“感到尴尬的”；embarrassing 修饰物，意为“令人尴尬的”」，不与主释义重复错位；embarrass/embarrassment/embarrassed 三卡同根词引用里的 embarrassing 释义同步补齐，点开弹窗不再是「.」。词数据 index.html 内嵌与 zsb700-813words.json 同步改；发音文本仍是 embarrassing 一词、拓展可点词仍是 embarrassed/embarrassing，语音包覆盖文本不变、无需重打包。APK 方面：纯网页数据改动，version.json 只升 webVersion 到 2.31 并重算 webSha256，apk 字段保持 2.06/27 不动，现有 App 热更新网页即生效。只改 GitHub，空间版同步规格另备。
+
 ## v2.30 — 2026-12-18
 
 - **更新日志每次打开都重新拉最新，不再看旧日志（泰英 2026-12-18 反馈网页端更新日志没到最新；网页-only 热更新，不打 APK）。** 根源两处：①此前一个页面会话只拉一次更新日志（changelogLoaded 标记），标签页长开着时重开弹窗永远显示第一次拉到的旧日志，新版推上去也看不到；②刚推送的几分钟里 raw 源带 5 分钟缓存（Cache-Control max-age=300），单源拉取可能拿到推送前的旧文件。改法：每次打开弹窗都重新拉取（已有内容先保留显示、拉到新内容再替换，不闪空白），请求带 no-store + 缓存戳绕浏览器与 CDN 缓存；Pages/raw/jsDelivr 三源依次试，顶部版本不低于当前网页版的第一份就用，三源都旧则显示其中最新的一份，单源 6 秒超时自动试下一源，以后每次更新日志自动跟上。APK 方面：纯网页改动，version.json 只升 webVersion 到 2.30 并重算 webSha256，apk 字段保持 2.06/27 不动，现有 App 热更新网页即生效（App 内原生更新日志走壳自己的拉取，不在本批）。验证：真 Chromium 桩 fetch——首源返回旧版自动试下一源显示新版、重开弹窗重新拉取、请求均带 no-store 与缓存戳，探针 5/5。只改 GitHub，空间版同步规格另备。
