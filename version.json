@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.31：补 embarrassing 主释义「adj. 令人尴尬/难堪的」（此前只显示 adj. .，中文漏在拓展里），同根词引用同步补齐。网页-only 热更新，apk 字段保持 2.06/27 不动，语音包文本不变无需重打包。",
+  "releaseNotes": "v2.32：对照源头 PDF《统招专升本高频词汇》529 个编号词条逐条核对 813 词，修复释义截断/错位、短语变体丢失、重复短语、错拼并存、音标符号不规范等数十处（详见更新日志）。网页-only 热更新，apk 字段保持 2.06/27 不动，词条 id/顺序/天数与存档格式不变，语音包无需重打包。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "4b42350fb59b98b977ed5d4555d2ed191af28cad9f39386a47325c924897963a",
-  "webVersion": "2.31"
+  "webSha256": "468e454e8dd774e50d2fd4f4a0a0c5c62f4e359019fd0f3db09beb14fc2fe5ff",
+  "webVersion": "2.32"
 }
