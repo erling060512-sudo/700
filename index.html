@@ -138,6 +138,17 @@
     html.dark .hover\:bg-amber-100:hover { background-color: #451a03; }
     html.dark .hover\:bg-blue-100:hover { background-color: #172554; }
     html.dark .hover\:text-slate-900:hover { color: #f1f5f9; }
+    /* v2.33：补齐浅色悬停底的深色映射（此前只映射了上面几个）——深色下
+       悬停/点按粘住 hover 时浅蓝/浅绿/浅红/浅灰底直接盖上，浅色字压在
+       浅底上看不清，与连读高亮白底白字同款。闪卡“标为已掌握/加入生词本”
+       与测验“再听一遍发音”等按钮都在此列；色相不变、只压暗。 */
+    html.dark .hover\:bg-blue-50:hover { background-color: #172554; }
+    html.dark .hover\:bg-blue-50\/50:hover { background-color: rgba(23,37,84,0.5); }
+    html.dark .hover\:bg-blue-50\/60:hover { background-color: rgba(23,37,84,0.6); }
+    html.dark .hover\:bg-emerald-50:hover { background-color: #022c22; }
+    html.dark .hover\:bg-rose-100:hover { background-color: #4c0519; }
+    html.dark .hover\:bg-slate-200:hover { background-color: #334155; }
+    html.dark .hover\:text-emerald-700:hover { color: #6ee7b7; }
     html.dark input,
     html.dark select,
     html.dark textarea { background-color: #1e293b; color: #e2e8f0; border-color: #334155; }
@@ -341,6 +352,23 @@
       box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2) !important;
       background-color: #eff6ff !important;
     }
+    /* v2.33（泰英 2026-12-19 截图：深色模式顺序连读当前卡背景变浅白、
+       单词白字完全看不见）：上面高亮底 #eff6ff 是浅色专用、一直没有深色版，
+       深色下文字已被映射成浅色（单词 #f1f5f9、音标 #cbd5e1），底一变浅就
+       白底白字。深色改深蓝高亮底（比普通卡 #1e293b 亮一档、与浅色
+       “白卡→浅蓝底”同一突出程度）+ 亮蓝边框 + 更实的光圈，白字照常看得清；
+       浅色一字未动。错题本顺序连读共用同一类，一并生效。 */
+    html.dark .card-active-reading {
+      border-color: #60a5fa !important;
+      box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.38), 0 10px 28px rgba(37, 99, 235, 0.28) !important;
+      background: linear-gradient(180deg, #23406e, #1c3358) !important;
+    }
+    /* v2.33 同批：分段胶囊选中态（闪卡读1/3遍、快中慢、两列/单张、顺序/
+       打乱，测验英选中/中选英，错题本同款）浅色是白底浮在浅灰容器上，
+       深色映射后选中底 bg-white 与容器 bg-slate-100 同为 #1e293b，
+       选中哪段只剩字色区别、看不清。选中底提亮一档 #334155，
+       与浅色同一突出程度；未选中与浅色不动。 */
+    html.dark .bg-slate-100 > .bg-white { background-color: #334155; }
 
     /* 内容切换动画：只淡入，不从下面往上滑——之前是从 translateY(8px) 滑到 0，跳模块时看着就是从下往上跳了一小段 */
     @keyframes fadeSlide {
@@ -429,6 +457,25 @@
     html.dark #quiz-options-list > .border-slate-100 { opacity: 0.55; }
     html.dark #quiz-options-list > .border-emerald-500 { box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35), 0 4px 18px rgba(16, 185, 129, 0.12); }
     html.dark #quiz-options-list > .border-rose-500 { box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.35), 0 4px 18px rgba(244, 63, 94, 0.12); }
+    /* v2.33（泰英 2026-12-19：测验那边同款看不清、两边保持一致）：v2.28
+       只修了未答选项与模糊遮罩，答后状态还剩三处——①选对/选错选项底色
+       落回 bg-emerald-50/bg-rose-50 的深色映射（#022c22/#4c0519，几乎与
+       页面底同色），只剩边框和一圈淡光晕，突出程度远不如浅色（浅绿/浅红
+       底一眼分明）；改深绿/深红渐变底 + 提亮边框，与连读当前卡同一口径：
+       深色高亮底 + 浅色字。②其余选项压暗到 55% 时文字跟着发灰难认
+       （浅色其余选项文字并不压暗），提到 75%，仍明显弱于对错两项。
+       ③开始前遮罩 bg-white/50 没做深色映射（与 v2.28 修的模糊遮罩同款），
+       深底上盖白雾、浅字压浅雾；换深色半透明，遮挡强度不变。 */
+    html.dark #quiz-options-list > .border-emerald-500 {
+      background: linear-gradient(180deg, #065f46, #022c22);
+      border-color: #34d399;
+    }
+    html.dark #quiz-options-list > .border-rose-500 {
+      background: linear-gradient(180deg, #881337, #4c0519);
+      border-color: #fb7185;
+    }
+    html.dark #quiz-options-list > .border-slate-100 { opacity: 0.75; }
+    html.dark #quiz-stage .bg-white\/50 { background-color: rgba(15, 23, 42, 0.55); }
 
     /* ============================================================
        v1.78：顶栏 = 灵动岛之前原版布局（对照提交 f354111 / v1.61）
@@ -8862,7 +8909,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.32";
+    const WEB_VERSION = "2.33";
     let changelogLoaded = false;
 
     function isInAppShell() {
