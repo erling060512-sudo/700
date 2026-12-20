@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.44：新增「已掌握但不稳」统计（泰英口径：每天练到最后一遍全部过关才停，当天最后一轮必然100%不代表真掌握，错很多次反反复复的词过段时间容易再错）——已标掌握但累计错≥3次的词单独成块（大数字+清单含错次/最近对错/距上次答对天数+一键专练）、熟练度分层改六层不与牢固混、今日建议与到期回看优先不稳词且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天）、结论与导出汇总同步写清100%口径。UI沿v2.43克制风格深色适配，存档字段不变。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.45：测验答对自评三档真会/推出来/猜的（不点记未评，记入逐题日志g字段）+数据页自评图表（分布条/三率/14天走势/反应交叉/推猜多词榜）+自评弱已掌握词算已掌握但不稳优先回看间隔缩短+一句话总览辅助+导出原始数据全量保留附口径清单供其他AI分析。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "2297b02894a992347d4dbea2dee2b1dbcf287e45be30318c97ac235baa7a8dd9",
-  "webVersion": "2.44"
+  "webSha256": "3ded5763db44c5f127796cae5930a9d352acb827597dc70ef75f028fa4a82a03",
+  "webVersion": "2.45"
 }
