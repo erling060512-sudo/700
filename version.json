@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.34：新增学习数据记录——测验历史（按题库组合分组看走势、英选中/中选英同组合比差距）、每词最近对错时间与错题本最久没碰排序、26天掌握率进度条、每日掌握快照折线、今日建议复习卡片；存档只加可选字段（quizHistory/wordLastAnswer/dailySnapshots）并附结构化汇总 learningSummary，旧备份照常导入。网页-only 热更新，apk 字段保持 2.06/27 不动。",
+  "releaseNotes": "v2.35：修复错题本手机端视图/排序/练习方式控件排被挤压——文字逐字竖排、红色排序钮异常高；控件组改为分组换行、按钮文字横排完整不被压，闪卡页同类胶囊同口径防挤。网页-only 热更新，apk 字段保持 2.06/27 不动。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "a1bc2f968dc3c38725b27a4b772c46ed67de04c800152bbff73ab1192567ee17",
-  "webVersion": "2.34"
+  "webSha256": "ff7ee1be2c81ed8e495897870b8494279b16df292a4f5181c88627642ebf5aa8",
+  "webVersion": "2.35"
 }

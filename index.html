@@ -370,6 +370,21 @@
        与浅色同一突出程度；未选中与浅色不动。 */
     html.dark .bg-slate-100 > .bg-white { background-color: #334155; }
 
+    /* v2.35（泰英 2026-12-20 手机截图：错题本视图/排序/练习方式一排控件
+       被挤压、中文逐字竖排、红色排序钮异常高）：根因是错题本这排内层
+       容器只有 flex 没 flex-wrap，手机宽放不下 7 个控件时 flex 把每个
+       按钮硬压窄，中文没有空格就逐字断行。修法：控件组允许换行分组、
+       按钮文字不换行不被压（white-space:nowrap + flex-shrink:0），
+       放不下整组换到下一行，高度恢复正常一致。闪卡页同类胶囊
+       （两列/单张、顺序/打乱、读1/3遍、快中慢）同口径防挤。
+       只动布局呈现，排序/视图/打乱逻辑与选中态配色不动，深色沿用
+       既有映射（bg-slate-100/bg-white/bg-rose-600 均已有深色口径）。 */
+    .ctrl-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .ctrl-row > * { flex-shrink:0; }
+    .ctrl-row button { white-space:nowrap; flex-shrink:0; }
+    .ctrl-capsule { flex-shrink:0; }
+    .ctrl-capsule button { white-space:nowrap; flex-shrink:0; }
+
     /* v2.34：学习数据记录（测验历史 / 今日建议复习 / 掌握率 / 每日快照）。
        图文结合、关键数字放大、每块配一句话说明；配色只用站内已有的
        蓝/琥珀/绿/红与 slate，深色沿 v2.33 口径（深蓝底 #23406e→#1c3358、
@@ -1152,11 +1167,11 @@
 
         <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
           <div class="flex flex-wrap items-center gap-2.5">
-            <button onclick="toggleBlindMode()" id="btn-blind-toggle" class="px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-amber-500 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">
+            <button onclick="toggleBlindMode()" id="btn-blind-toggle" class="whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-amber-500 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">
               👁️ 开启“遮中文盲测”
             </button>
 
-            <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
+            <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
               <button onclick="setBatchReadRepeat(1)" id="flash-rrepeat-1" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                 🔈 读1遍
               </button>
@@ -1167,7 +1182,7 @@
 
             <div class="flex items-center gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold text-slate-700">速度：</span>
-              <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
+              <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
                 <button onclick="setBatchReadSpeed('fast')" id="flash-rspeed-fast" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   快
                 </button>
@@ -1180,12 +1195,12 @@
               </div>
             </div>
 
-            <button onclick="toggleFlashBatchPlay()" id="btn-flash-batch" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] hover:bg-blue-900 text-white transition shadow-sm">
+            <button onclick="toggleFlashBatchPlay()" id="btn-flash-batch" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] hover:bg-blue-900 text-white transition shadow-sm">
               ▶️ 顺序连读本组
             </button>
 
             <!-- v1.48：视图切换改成胶囊分段（跟空间一样：两列/单张并排，点哪个就是哪个；之前是单个切换按钮，点一下才换） -->
-            <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
+            <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
               <button onclick="setFlashViewMode('grid')" id="flash-view-grid" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                 🗂️ 两列视图
               </button>
@@ -1195,7 +1210,7 @@
             </div>
 
             <!-- v1.48：顺序/打乱改成胶囊分段（跟空间一样：顺序练习/随机打乱并排，点哪个就是哪个；之前是单个切换按钮） -->
-            <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
+            <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
               <button onclick="setFlashShuffle(false)" id="flash-shuffle-order" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                 🔢 顺序练习
               </button>
@@ -1206,7 +1221,7 @@
 
             <!-- v2.27：同一个橙色按钮常显——下拉选任何词库（某一天/每日错题/已攻克错题/
                  尚未掌握/已掌握/全部/多选）都在，文案随所选词库变，点它用当前这组词测验 -->
-            <button onclick="quizCurrentFlashSelection()" id="btn-flash-to-quiz" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm">
+            <button onclick="quizCurrentFlashSelection()" id="btn-flash-to-quiz" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm">
               ⚡ 用全部词库随机抽10题进行反应测验
             </button>
           </div>
@@ -1330,7 +1345,7 @@
           <div class="lg:col-span-6 bg-blue-50/70 border border-blue-200/80 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold text-[#1e3a8a]">听读训练：</span>
-              <div class="bg-white p-1 rounded-xl flex items-center border border-blue-200">
+              <div class="ctrl-capsule bg-white p-1 rounded-xl flex items-center border border-blue-200">
                 <button onclick="setBatchReadRepeat(1)" id="sb-rrepeat-1" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
                   🔈 读1遍
                 </button>
@@ -1341,7 +1356,7 @@
             </div>
             <div class="flex items-center gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold text-slate-700">速度：</span>
-              <div class="bg-white p-1 rounded-xl flex items-center border border-blue-200">
+              <div class="ctrl-capsule bg-white p-1 rounded-xl flex items-center border border-blue-200">
                 <button onclick="setBatchReadSpeed('fast')" id="sb-rspeed-fast" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   快
                 </button>
@@ -1353,7 +1368,7 @@
                 </button>
               </div>
             </div>
-            <button onclick="toggleStubbornBatchPlay()" id="btn-stubborn-batch" class="px-4 py-2 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+            <button onclick="toggleStubbornBatchPlay()" id="btn-stubborn-batch" class="whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
               ▶️ 连读全部错题
             </button>
           </div>
@@ -1361,7 +1376,7 @@
           <div class="lg:col-span-6 bg-rose-50/70 border border-rose-200/80 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold text-rose-900">反应时限：</span>
-              <div class="bg-white p-1 rounded-xl flex items-center border border-rose-200">
+              <div class="ctrl-capsule bg-white p-1 rounded-xl flex items-center border border-rose-200">
                 <button onclick="setQuizSeconds(5)" id="sb-qsec-5" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
                   ⏱️ 5秒
                 </button>
@@ -1375,7 +1390,7 @@
             </div>
             <!-- v2.15：快捷测验按钮跟随当前栏位——主栏测错题本主栏词库（🎯 错题本反应测验），
                  已掌握栏测已攻克错题词库（✅ 已攻克错题测验，0 词禁用）；文案带词数，见 renderStubbornCards -->
-            <button onclick="startStubbornQuiz()" id="btn-stubborn-quiz" class="px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+            <button onclick="startStubbornQuiz()" id="btn-stubborn-quiz" class="whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
               🎯 错题本主栏测验
             </button>
           </div>
@@ -1383,9 +1398,11 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span class="text-xs sm:text-sm text-slate-500">💡 提示：在错题测验中答对某个词后，可直接点击「彻底掌握，移出错题本」。</span>
-          <div class="flex items-center gap-2">
+          <!-- v2.35：手机端分组换行——视图胶囊、排序三钮、练习方式胶囊各成一组，
+               放不下整组换行，按钮文字横排完整、高度一致，不再挤成竖排 -->
+          <div class="ctrl-row">
             <!-- v1.48：视图切换改成胶囊分段（跟空间一样：两列/单张并排，点哪个就是哪个；之前是单个切换按钮；错题本默认两列） -->
-            <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+            <div class="ctrl-capsule bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
               <button onclick="setStubbornViewMode('grid')" id="sb-view-grid" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                 🗂️ 两列视图
               </button>
@@ -1403,7 +1420,7 @@
               🕰️ 最久没碰
             </button>
             <!-- v1.48：顺序/打乱改成胶囊分段（跟空间闪卡一样：顺序练习/随机打乱并排，点哪个就是哪个；之前是单个切换按钮；排序按钮保持原样，跟空间一样是独立按钮） -->
-            <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+            <div class="ctrl-capsule bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
               <button onclick="setStubbornShuffle(false)" id="sb-shuffle-order" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                 🔢 顺序练习
               </button>
@@ -1415,10 +1432,10 @@
         </div>
         <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
           <div class="bg-white p-1 rounded-xl flex items-center border border-slate-200">
-            <button onclick="setStubbornSubTab('main')" id="sb-subtab-main" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
+            <button onclick="setStubbornSubTab('main')" id="sb-subtab-main" class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
               📕 错题本 (<span id="sb-subtab-main-count">0</span>)
             </button>
-            <button onclick="setStubbornSubTab('mastered')" id="sb-subtab-mastered" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+            <button onclick="setStubbornSubTab('mastered')" id="sb-subtab-mastered" class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
               ✅ 已掌握 (<span id="sb-subtab-mastered-count">0</span>)
             </button>
           </div>
@@ -9808,7 +9825,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.34";
+    const WEB_VERSION = "2.35";
     let changelogLoaded = false;
 
     function isInAppShell() {
