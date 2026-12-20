@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.36：学习数据后台记录放宽上限——测验历史 200→5000 轮、每日快照 180→3650 天（每条体积很小，正常用几年到不了，大上限只防异常膨胀），存档兼容口径不变。网页-only 热更新，apk 字段保持 2.06/27 不动。",
+  "releaseNotes": "v2.37：新开「📊 6.学习数据」页签——今日建议复习、测验走势、英选中/中选英差距、26天掌握率、已掌握量曲线从测验页/历史弹窗搬到独立页签，测验页只留小入口；主页介绍加功能卡片快捷入口。网页-only 热更新，apk 字段保持 2.06/27 不动。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "3427ad6cc1e11285866feaeedc02cca28776c46dd80aff6deae2afb36d0ced3e",
-  "webVersion": "2.36"
+  "webSha256": "42481003291cf9c269dfec4f935495d34239d67b401ac9114427a8c82fc79731",
+  "webVersion": "2.37"
 }

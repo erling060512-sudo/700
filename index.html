@@ -465,6 +465,30 @@
     html.dark .learn-stat-num { color:#6ee7b7; }
     html.dark .learn-stat-num.rose { color:#fda4af; }
     html.dark .learn-stat-num.amber { color:#fcd34d; }
+    /* v2.37：学习数据独立页签（泰英确认新开第 6 页签）——顶栏 6 页签手机
+       3 列×2 行排满整宽、不横滚不挤压，桌面 6 等分一行；按天掌握率
+       紧凑条、主页功能介绍卡片。配色沿用站内蓝/琥珀/绿/红与 slate，
+       深色沿 v2.33 口径。 */
+    #main-header .main-nav-tabs { display:grid; grid-template-columns:repeat(3,1fr); }
+    #main-header .main-nav-tabs .tab-btn { min-width:0; padding:10px 2px; font-size:11px; line-height:1.35; }
+    @media (min-width:640px) {
+      #main-header .main-nav-tabs { display:flex; }
+      #main-header .main-nav-tabs .tab-btn { flex:1 1 0; padding:12px 6px; font-size:14px; }
+    }
+    @media (min-width:768px) { #main-header .main-nav-tabs .tab-btn { font-size:16px; } }
+    .learn-day-grid { display:grid; grid-template-columns:1fr; gap:6px 18px; margin-top:10px; }
+    @media (min-width:640px) { .learn-day-grid { grid-template-columns:1fr 1fr; } }
+    .learn-day-row { display:flex; align-items:center; gap:10px; min-width:0; }
+    .learn-day-name { width:52px; flex-shrink:0; font-size:13px; font-weight:900; color:#334155; }
+    .learn-day-bar { flex:1 1 auto; min-width:0; height:10px; background:#e2e8f0; border-radius:999px; overflow:hidden; }
+    .learn-day-pct { width:86px; flex-shrink:0; text-align:right; font-size:13px; font-weight:900; color:#1e3a8a; }
+    .learn-day-row.weak .learn-day-pct { color:#be123c; }
+    html.dark .learn-day-name { color:#e2e8f0; }
+    html.dark .learn-day-bar { background:#334155; }
+    html.dark .learn-day-pct { color:#93c5fd; }
+    html.dark .learn-day-row.weak .learn-day-pct { color:#fda4af; }
+    .guide-feature-card { text-align:left; width:100%; cursor:pointer; }
+    .guide-feature-card:hover { filter:brightness(.985); }
 
     /* 内容切换动画：只淡入，不从下面往上滑——之前是从 translateY(8px) 滑到 0，跳模块时看着就是从下往上跳了一小段 */
     @keyframes fadeSlide {
@@ -941,9 +965,9 @@
       </div>
     </div>
 
-    <!-- 5大模块导航 -->
+    <!-- 6大模块导航（v2.37 新增第 6 页签学习数据） -->
     <nav class="bg-white">
-      <div class="max-w-6xl mx-auto px-2 sm:px-4 flex overflow-x-auto no-scrollbar">
+      <div class="main-nav-tabs max-w-6xl mx-auto px-1 sm:px-4">
         <button onclick="switchTab('tab-guide')" id="nav-tab-guide" class="tab-btn flex-1 min-w-[136px] py-3 px-2.5 text-xs sm:text-sm md:text-base font-extrabold border-b-4 border-[#1e3a8a] text-[#1e3a8a] whitespace-nowrap transition">
           📖 1.零基础背词法
         </button>
@@ -958,6 +982,9 @@
         </button>
         <button onclick="switchTab('tab-stubborn')" id="nav-tab-stubborn" class="tab-btn flex-1 min-w-[152px] py-3 px-2.5 text-xs sm:text-sm md:text-base font-semibold border-b-4 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap transition">
           📕 5.顽固生词本(<span id="nav-stubborn-count">0</span>)
+        </button>
+        <button onclick="switchTab('tab-data')" id="nav-tab-data" class="tab-btn flex-1 min-w-[136px] py-3 px-2.5 text-xs sm:text-sm md:text-base font-semibold border-b-4 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap transition">
+          📊 6.学习数据
         </button>
       </div>
     </nav>
@@ -1043,6 +1070,46 @@
               直接点<strong>「⚡ 测验本日单词」</strong>检验当天掌握度！记不住的自动收入【5.顽固生词本】，可单独进行<strong>错题连读</strong>和<strong>错题 4秒/5秒 反应测验</strong>直至清零。
             </p>
           </div>
+        </div>
+      </div>
+
+      <!-- v2.37：功能介绍与快捷入口（泰英补充：各种功能都在主页面介绍，
+           点卡片直接跳对应页签） -->
+      <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/90 space-y-5">
+        <h3 class="text-lg sm:text-2xl font-extrabold text-slate-900 border-b border-slate-100 pb-3.5">
+          🧭 每个功能是干什么的？点卡片直接去
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <button onclick="jumpToTab('tab-plan')" class="guide-feature-card rounded-2xl p-5 bg-blue-50/70 border border-blue-200/80 space-y-2">
+            <div class="text-lg font-extrabold text-slate-900">📅 2.26天打卡计划</div>
+            <p class="text-sm sm:text-base text-slate-700">26 天每天学哪批词、早中晚三段打卡；每张日卡有掌握率进度条，一眼看出哪天学得不扎实，点卡片里的按钮直接背/测那一天。</p>
+            <div class="text-sm font-extrabold text-[#1e3a8a]">去打卡计划 →</div>
+          </button>
+          <button onclick="jumpToTab('tab-flash')" class="guide-feature-card rounded-2xl p-5 bg-amber-50/80 border border-amber-200/80 space-y-2">
+            <div class="text-lg font-extrabold text-slate-900">🎧 3.发音闪卡背诵</div>
+            <p class="text-sm sm:text-base text-slate-700">听发音记词义的主战场：选词库（某天/错题本/多选组合）、顺序连读磨耳朵、遮中文盲测自检、短语朗读与拓展考点；读完点橙色按钮用这组词测验。</p>
+            <div class="text-sm font-extrabold text-amber-700">去发音闪卡 →</div>
+          </button>
+          <button onclick="jumpToTab('tab-quiz')" class="guide-feature-card rounded-2xl p-5 bg-rose-50/70 border border-rose-200/80 space-y-2">
+            <div class="text-lg font-extrabold text-slate-900">⚡ 4.反应力测验</div>
+            <p class="text-sm sm:text-base text-slate-700">限时选答案验真假会：英选中看词选义、中选英看义选词，可多选几天组合练；选错自动进错题本，每轮成绩自动记进学习数据。</p>
+            <div class="text-sm font-extrabold text-rose-700">去反应力测验 →</div>
+          </button>
+          <button onclick="jumpToTab('tab-stubborn')" class="guide-feature-card rounded-2xl p-5 bg-rose-50/70 border border-rose-200/80 space-y-2">
+            <div class="text-lg font-extrabold text-slate-900">📕 5.顽固生词本</div>
+            <p class="text-sm sm:text-base text-slate-700">没记住的词都在这：按错次、字母或「最久没碰」排序，错题连读 + 专项测验攻克；答对标掌握后移到已掌握栏，再答错自动回来。</p>
+            <div class="text-sm font-extrabold text-rose-700">去顽固生词本 →</div>
+          </button>
+          <button onclick="jumpToTab('tab-data')" class="guide-feature-card rounded-2xl p-5 bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+            <div class="text-lg font-extrabold text-slate-900">📊 6.学习数据</div>
+            <p class="text-sm sm:text-base text-slate-700">看清掌握情况：真掌握/还没记住/到期回看、今日建议复习、测验正确率走势、英选中与中选英差距（差大说明只是眼熟）、26 天掌握率与已掌握量曲线。</p>
+            <div class="text-sm font-extrabold text-emerald-700">去学习数据 →</div>
+          </button>
+          <button onclick="openBackupModal()" class="guide-feature-card rounded-2xl p-5 bg-blue-50/70 border border-blue-200/80 space-y-2">
+            <div class="text-lg font-extrabold text-slate-900">💾 备份 / 导入与语音包</div>
+            <p class="text-sm sm:text-base text-slate-700">进度存在本机：导出存档可跨手机电脑迁移、旧备份照常导入，导出还附一份结构化汇总方便分析；下载离线语音包后没网也能听发音。</p>
+            <div class="text-sm font-extrabold text-[#1e3a8a]">打开备份中心 →</div>
+          </button>
         </div>
       </div>
 
@@ -1259,8 +1326,8 @@
             <button onclick="toggleQuizAutoSpeak()" id="btn-quiz-autospeak" class="px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
               🔊 出题自动读音：开
             </button>
-            <button onclick="openQuizHistory()" class="px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
-              📈 历史记录
+            <button onclick="jumpToTab('tab-data')" class="px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
+              📊 学习数据
             </button>
             <button onclick="startNewQuiz()" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
               🔄 重新抽题
@@ -1312,9 +1379,6 @@
           </div>
         </div>
       </div>
-
-      <!-- v2.34：今日建议复习卡（有到期词才显示，renderTodayReviewCard 懒渲染） -->
-      <div id="today-review-card" class="hidden"></div>
 
       <div id="quiz-stage" class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/90">
         <!-- JS 动态渲染 -->
@@ -1448,6 +1512,30 @@
       </div>
     </section>
 
+
+    <!-- ========================================================================= -->
+    <!-- 模块 6：学习数据（v2.37 新开页签：统计与建议从测验页搬到这里）          -->
+    <!-- ========================================================================= -->
+    <section id="tab-data" class="tab-panel hidden max-w-3xl mx-auto space-y-5 panel-animate">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-3">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">📊 学习数据（看清掌握情况）</h2>
+        <p class="text-sm sm:text-base text-slate-600">
+          这里只回答一件事：<strong>哪些词真掌握了、哪些只是眼熟、哪些在遗忘、哪天不扎实</strong>。
+          今日建议复习、测验走势、两种模式差距、26 天掌握率和已掌握量曲线都在下面，测验数据只是手段。
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="jumpToTab('tab-quiz')" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">⚡ 去测一轮</button>
+          <button onclick="jumpToTab('tab-stubborn')" class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">📕 去攻错题本</button>
+        </div>
+      </div>
+
+      <!-- 今日建议复习卡（有到期词才显示，renderTodayReviewCard 懒渲染） -->
+      <div id="today-review-card" class="hidden"></div>
+
+      <!-- 掌握结论/走势/差距/按天掌握率/快照/明细（renderQuizHistory 渲染） -->
+      <div class="learn-card"><div id="quiz-history-body"></div></div>
+    </section>
+
     <!-- v1.47：顺序连读时用的底部垫高块——必须放在内容最下面（</main> 末尾），只往下撑页面、让短卡顶端也能滑到页面顶端；
          放在 body 顶部会把整页内容往下顶，第一张卡被顶到 1500px 开外、平滑滚动一路滑上去就是大幅弹跳。
          连读时显示出来（100vh 起步，不够再按缺口加高），连读结束就隐藏并恢复 100vh。
@@ -1544,20 +1632,6 @@
           ✅ 确认导入并还原学习进度
         </button>
       </div>
-    </div>
-  </div>
-
-  <!-- v2.34：测验历史记录弹窗（打开时才渲染，见 renderQuizHistory） -->
-  <div id="quiz-history-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeQuizHistory()">
-    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">📈 测验历史记录</h3>
-          <p class="text-xs text-slate-500 font-bold mt-0.5">看走势和两种模式的差距，不用盯着单个数字</p>
-        </div>
-        <button onclick="closeQuizHistory()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center">✕</button>
-      </div>
-      <div id="quiz-history-body"></div>
     </div>
   </div>
 
@@ -3402,24 +3476,61 @@
         renderTodayReviewCard();
         return;
       }
+      // v2.37：建议卡在学习数据页签——先跳测验页再开测（jumpToTab 收起
+      // 顶栏、落到测验页顶部；switchTab 里已有本轮时会先预热，随后整组
+      // 开测覆盖成本组，不受影响）
+      jumpToTab("tab-quiz");
       // 复用带组开测：整组词原样进一轮（打乱顺序，免得按卡片顺序背）
       startQuizFromWords(shuffleArray(list.map((x) => x.word)),
         { scopes: ["REVIEW_TODAY"] });
       const stage = document.getElementById("quiz-stage");
       if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    // ---- 测验历史弹窗（打开时才渲染，懒加载）----
-    function openQuizHistory() {
-      quizHistoryGroupKey = null; // 每次打开默认看最近一轮的题库组合
+    // ---- 学习数据页签（v2.37：统计与建议从测验页/历史弹窗搬到独立页签，
+    // 进页签才渲染；成绩页「看学习数据」走 openQuizHistory 跳过来）----
+    function renderLearningData() {
+      renderTodayReviewCard();
       renderQuizHistory();
-      document.getElementById("quiz-history-modal").classList.remove("hidden");
+    }
+    function openQuizHistory() {
+      quizHistoryGroupKey = null; // 每次进来默认看最近一轮的题库组合
+      jumpToTab("tab-data"); // switchTab 里 renderLearningData 渲染
     }
     function selectQuizHistoryGroup(key) {
       quizHistoryGroupKey = key;
       renderQuizHistory();
     }
-    function closeQuizHistory() {
-      document.getElementById("quiz-history-modal").classList.add("hidden");
+    // 按天掌握率（v2.37 搬进学习数据页签集中看；打卡日卡上的进度条保留）：
+    // 26 天逐天进度条，masteredIds 现算不多存，最不扎实的一天标红点名。
+    function learnDayMasteryHtml() {
+      const mSet = masteredSet(), sbSet = stubbornSet();
+      const dayStat = {};
+      VOCAB_DATA.forEach((w) => {
+        const ds = dayStat[w.day] || (dayStat[w.day] = { total: 0, mastered: 0, stubborn: 0 });
+        ds.total++;
+        if (mSet.has(w.id)) ds.mastered++;
+        if (sbSet.has(w.id)) ds.stubborn++;
+      });
+      const days = Object.keys(dayStat).map((d) => ({
+        day: Number(d), total: dayStat[d].total, mastered: dayStat[d].mastered,
+        stubborn: dayStat[d].stubborn,
+        pct: dayStat[d].total ? Math.round((dayStat[d].mastered / dayStat[d].total) * 100) : 0
+      })).sort((a, b) => a.day - b.day);
+      const weakest = [...days].sort((a, b) => (a.pct - b.pct) || (b.stubborn - a.stubborn) || (a.day - b.day))[0];
+      const rows = days.map((d) =>
+        '<div class="learn-day-row' + (weakest && d.day === weakest.day && d.pct < 100 ? " weak" : "") + '">' +
+          '<span class="learn-day-name">Day ' + d.day + '</span>' +
+          '<span class="learn-day-bar"><span class="learn-progress-fill plan" style="display:block;height:100%;width:' + d.pct + '%"></span></span>' +
+          '<span class="learn-day-pct">' + d.pct + '% · ' + d.mastered + '/' + d.total + '</span>' +
+        '</div>').join("");
+      const sentence = weakest && weakest.pct < 100
+        ? "条越满这一天越扎实。Day " + weakest.day + " 最不扎实（掌握率 " + weakest.pct + "%" +
+          (weakest.stubborn ? "、错题本里有 " + weakest.stubborn + " 词" : "") +
+          "），先补这一天最划算——去打卡计划点那天的「背诵/测验本日单词」。"
+        : "26 天都已全部标掌握，条全满了，剩下就是偶尔回测防遗忘。";
+      return '<div class="learn-section"><div class="learn-section-title">📅 26 天掌握率（哪天不扎实）</div>' +
+        '<div class="learn-day-grid">' + rows + '</div>' +
+        '<p class="learn-note">' + sentence + '</p></div>';
     }
     function learnSnapshotHtml() {
       const snaps = [...appState.dailySnapshots]
@@ -3635,7 +3746,7 @@
           '<div class="learn-section-title">还没有测验记录</div>' +
           '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率走势，' +
           '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
-          learnMasteryHtml() + learnSnapshotHtml() + capNote;
+          learnMasteryHtml() + learnDayMasteryHtml() + learnSnapshotHtml() + capNote;
         return;
       }
       const latest = hist[hist.length - 1];
@@ -3746,7 +3857,7 @@
           '<span><span class="learn-dot zh"></span>中选英</span>' +
           '<span style="margin-left:auto">左旧 → 右新</span></div>' +
           '<p class="learn-note">' + trendSentence + '</p></div>' +
-        learnSnapshotHtml() +
+        learnDayMasteryHtml() + learnSnapshotHtml() +
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」最近 ' + recent.length + ' 轮明细</div>' +
           rows + '</div>' + capNote;
     }
@@ -4824,7 +4935,6 @@
         closeVoicePackModal();
         return true;
       }
-      if (visible("quiz-history-modal")) { closeQuizHistory(); return true; }
       if (visible("backup-modal")) { requestCloseBackupModal(); return true; } // v2.13：导入框有内容时先确认，防误丢存档码
       if (visible("changelog-modal")) { closeChangelogModal(); return true; }
       if (visible("about-modal")) { closeAboutModal(); return true; }
@@ -4849,7 +4959,7 @@
     // 恢复原滚动位置；弹窗内部可滚区不受影响，overscroll-behavior:
     // contain 截断滚动链。监听 7 个弹窗的 class 变化统一同步，各开/关
     // 函数不用逐个改；叠开（删除确认压在资源包弹窗上）只锁一次。
-    const MODAL_IDS = ["word-popup-modal", "backup-modal", "changelog-modal", "quiz-history-modal",
+    const MODAL_IDS = ["word-popup-modal", "backup-modal", "changelog-modal",
       "about-modal", "update-modal", "voice-pack-modal", "voice-pack-delete-confirm"];
     window.__modalScrollLockY = null;
     function syncModalScrollLock() {
@@ -6947,7 +7057,8 @@
       if (tabId === "tab-flash") populateDailyWrongFlashOptions();
       if (tabId === "tab-flash" || tabId === "tab-quiz") populateConqueredBankOptions(); // v2.15
       if (tabId === "tab-flash") { renderFlashCards(); warmupVisibleFlashWords(); } // v1.92：切回闪卡页，当前页的词再预热一遍（去重挡已取好的，不重复取）
-      if (tabId === "tab-quiz") { populateDailyWrongQuizOptions(); renderTodayReviewCard(); }
+      if (tabId === "tab-quiz") { populateDailyWrongQuizOptions(); }
+      if (tabId === "tab-data") renderLearningData(); // v2.37：进学习数据页签才渲染统计与建议
       if (tabId === "tab-quiz" && quizState.questions.length === 0) startNewQuiz();
       else if (tabId === "tab-quiz") warmupQuizAudio(); // v1.89：已有本轮时回测验页，把还没答的题再预热一遍（startNewQuiz 只在没题时才开新轮）
       if (tabId === "tab-stubborn") renderStubbornCards();
@@ -9293,7 +9404,7 @@
               📕 去顽固生词本攻克错题 (${appState.stubbornIds.length})
             </button>
             <button onclick="openQuizHistory()" class="px-6 py-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 text-sm sm:text-base font-extrabold transition">
-              📈 看历史记录
+              📊 看学习数据
             </button>
           </div>
         </div>
@@ -9776,7 +9887,7 @@
       populateDailyWrongFlashOptions();
       populateConqueredBankOptions(); // v2.15
       updatePlanWrongCounts();
-      renderTodayReviewCard(); // v2.34：导入后建议复习组跟着新数据走
+      if (currentTab === "tab-data") renderLearningData(); else renderTodayReviewCard(); // v2.37：导入后学习数据/建议复习组跟着新数据走
 
       const s = parsed.summary;
       closeBackupModal();
@@ -9825,7 +9936,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.36";
+    const WEB_VERSION = "2.37";
     let changelogLoaded = false;
 
     function isInAppShell() {
