@@ -508,6 +508,43 @@
     html.dark .learn-round-chip.consolidation { color:#cbd5e1; background:#334155; }
     .guide-feature-card { text-align:left; width:100%; cursor:pointer; }
     .guide-feature-card:hover { filter:brightness(.985); }
+    /* v2.39：错题本「直接移除（不标已掌握）」中性按钮——与绿色「彻底攻克，
+       标为已掌握并移出」明确区分：灰底描边、不带庆祝色；深色同口径。 */
+    .stubborn-dismiss-btn { width:100%; padding:10px 16px; border-radius:12px; background:#f8fafc; border:1px solid #cbd5e1; color:#475569; font-size:12px; font-weight:800; cursor:pointer; transition:background .15s; }
+    .stubborn-dismiss-btn:hover { background:#f1f5f9; color:#334155; }
+    @media (min-width:640px) { .stubborn-dismiss-btn { padding:12px 20px; font-size:14px; } }
+    html.dark .stubborn-dismiss-btn { background:#0f172a; border-color:#475569; color:#cbd5e1; }
+    html.dark .stubborn-dismiss-btn:hover { background:#1e293b; color:#f1f5f9; }
+    /* v2.39：电脑端第 6 页学习数据整体字号放大（泰英反馈电脑端偏小）——
+       只在桌面宽屏（≥1024px）放大，手机/平板保持原样；容器同步放宽一档，
+       深色只改字号不改配色，沿 v2.33 深色口径。 */
+    @media (min-width:1024px) {
+      #tab-data { max-width:56rem; }
+      #tab-data h2 { font-size:30px; }
+      #tab-data > div:first-child p { font-size:17px; line-height:1.7; }
+      #tab-data .learn-card { padding:26px; }
+      #tab-data .learn-title { font-size:21px; }
+      #tab-data .learn-big { font-size:36px; }
+      #tab-data .learn-note { font-size:15px; }
+      #tab-data .learn-primary-btn { font-size:16px; padding:14px 22px; }
+      #tab-data .learn-text-btn { font-size:15px; }
+      #tab-data .learn-chip-word { font-size:17px; }
+      #tab-data .learn-chip-reason { font-size:13px; }
+      #tab-data .learn-section-title { font-size:19px; }
+      #tab-data .learn-mode-name { font-size:15px; }
+      #tab-data .learn-mode-pct { font-size:40px; }
+      #tab-data .learn-bar-label { font-size:11px; }
+      #tab-data .learn-legend { font-size:14px; }
+      #tab-data .learn-row-title { font-size:16px; }
+      #tab-data .learn-row-sub { font-size:14px; }
+      #tab-data .learn-row-pct { font-size:28px; }
+      #tab-data .learn-mode-chip, #tab-data .learn-round-chip { font-size:12px; }
+      #tab-data .learn-group-chip { font-size:15px; }
+      #tab-data .learn-stat-num { font-size:36px; }
+      #tab-data .learn-day-name, #tab-data .learn-day-pct { font-size:15px; }
+      #tab-data .learn-day-name { width:60px; }
+      #tab-data .learn-day-pct { width:96px; }
+    }
 
     /* 内容切换动画：只淡入，不从下面往上滑——之前是从 translateY(8px) 滑到 0，跳模块时看着就是从下往上跳了一小段 */
     @keyframes fadeSlide {
@@ -1518,7 +1555,7 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span class="text-xs sm:text-sm text-slate-500">💡 提示：在错题测验中答对某个词后，可直接点击「彻底掌握，移出错题本」。</span>
+          <span class="text-xs sm:text-sm text-slate-500">💡 提示：测验中把错题选对后点「彻底掌握并移出」= 移出且标已掌握；单独在错题本里点「直接移出错题本（不标已掌握）」= 只移出、回到普通状态（还没学到的词误进错题本时用这个），错次保留、以后真答错还会回来。</span>
           <!-- v2.35：手机端分组换行——视图胶囊、排序三钮、练习方式胶囊各成一组，
                放不下整组换行，按钮文字横排完整、高度一致，不再挤成竖排 -->
           <div class="ctrl-row">
@@ -3133,7 +3170,8 @@
       // v2.34 学习数据记录（只加可选字段，旧备份没有就默认空，见解析器 F 段）：
       quizHistory: [],        // 每轮测验汇总（不记每题流水）：[{t,mode,scopes,scope,scopeLabel,total,correct,accuracy,avgReactionSec,durationSec}]，上限最近 5000 轮（v2.36 放宽，见 QUIZ_HISTORY_LIMIT）
       wordLastAnswer: {},     // 每词最近答对/答错时间戳：{ "A-1": {lastCorrectAt,lastWrongAt} }
-      dailySnapshots: []      // 每天第一次打开的快照：[{date:"2026-12-20",mastered,stubborn}]，上限最近 3650 天（v2.36 放宽，见 DAILY_SNAPSHOT_LIMIT）
+      dailySnapshots: [],     // 每天第一次打开的快照：[{date:"2026-12-20",mastered,stubborn}]，上限最近 3650 天（v2.36 放宽，见 DAILY_SNAPSHOT_LIMIT）
+      stubbornDismissedAt: {} // v2.39：错题本直接移除（不标已掌握）的时间戳 { "A-1": 毫秒 }，可选字段旧备份默认空；错次保留，以后真答错自动回错题本并清掉此记录
     };
 
     let currentTab = "tab-guide";
@@ -3266,6 +3304,16 @@
       if (!Array.isArray(appState.quizHistory)) appState.quizHistory = [];
       if (!appState.wordLastAnswer || typeof appState.wordLastAnswer !== "object" || Array.isArray(appState.wordLastAnswer)) appState.wordLastAnswer = {};
       if (!Array.isArray(appState.dailySnapshots)) appState.dailySnapshots = [];
+      if (!appState.stubbornDismissedAt || typeof appState.stubbornDismissedAt !== "object" || Array.isArray(appState.stubbornDismissedAt)) appState.stubbornDismissedAt = {};
+    }
+    // v2.39：错题中性移除判定——单独在错题本点「直接移除」记时间戳，
+    // 词既不在错题本也不算已掌握；以后真答错（addWordToStubborn）或
+    // 标已掌握/彻底攻克时清掉记录，状态回到正常口径。
+    function isStubbornDismissed(wordId) {
+      return !!(appState.stubbornDismissedAt && appState.stubbornDismissedAt[wordId]);
+    }
+    function clearStubbornDismissal(wordId) {
+      if (appState.stubbornDismissedAt) delete appState.stubbornDismissedAt[wordId];
     }
     // 本地日期键（按用户所在时区的日历日，不是 UTC）
     function localDateKey(ts) {
@@ -3480,6 +3528,7 @@
         // v2.38：今天刚练过的词不推（见上方算法注释）
         const lastTouch = Math.max(rec.lastCorrectAt || 0, rec.lastWrongAt || 0);
         if (lastTouch && localDateKey(lastTouch) === localDateKey(now)) return;
+        if (isStubbornDismissed(w.id)) return; // v2.39：直接移除的词不推建议复习（不算错题不算已掌握）
         if (sbSet.has(w.id)) {
           const lastWrong = rec.lastWrongAt || 0;
           const lastCorrect = rec.lastCorrectAt || 0;
@@ -3737,6 +3786,12 @@
         }
       });
       wrongList.sort((a, b) => b["累计错次"] - a["累计错次"]);
+      // v2.39：直接移出错题本（不标已掌握）的词单列，不混进错题本/已掌握统计
+      const dismissedList = VOCAB_DATA.filter((w) => isStubbornDismissed(w.id)).map((w) => ({
+        "单词": w.word, "词条编号": w.id, "所属天": w.day,
+        "累计错次": appState.wrongCounts[w.id] || 0,
+        "移出错题本时间": iso(appState.stubbornDismissedAt[w.id])
+      }));
       const hist = [...appState.quizHistory].sort((a, b) => a.t - b.t);
       // 两种模式正确率按题库组合分开算，不混平均。
       // v2.38 学习方法口径：只算同日同组合同模式的第一轮（看真掌握），
@@ -3786,7 +3841,7 @@
           };
         });
       return {
-        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。",
+        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；测验中选对后点彻底掌握并移出才算掌握。",
         "生成时间": exportedAt || new Date().toISOString(),
         "总掌握情况": {
           "词库总词数": VOCAB_DATA.length,
@@ -3794,6 +3849,7 @@
           "真掌握率百分比": VOCAB_DATA.length ? Math.round((masteredOnly / VOCAB_DATA.length) * 100) : 0,
           "已标掌握词数": appState.masteredIds.length,
           "错题本词数": appState.stubbornIds.length,
+          "已直接移出错题本词数_未标记掌握": dismissedList.length,
           "高频错词数_错3次以上": wrongList.filter((x) => x["累计错次"] >= 3).length,
           "到期回看词数_已掌握但久没测": dueMastered
         },
@@ -3806,6 +3862,7 @@
         })).sort((a, b) => a["天"] - b["天"]),
         "测验模式对比_按题库组合": modeComparison,
         "错题本清单": wrongList,
+        "已直接移出错题本清单_未标记掌握": dismissedList,
         "高频错词清单_错3次以上": wrongList.filter((x) => x["累计错次"] >= 3),
         "今日建议复习词": computeTodayReviewWords().map((x) => ({
           "单词": x.word.word, "词条编号": x.word.id, "所属天": x.word.day,
@@ -4048,6 +4105,7 @@
       const explicitStubborn = new Set();
       const parsedWrongCounts = {};
       const parsedCheckedTasks = {};
+      const parsedStubbornDismissedAt = {}; // v2.39 可选字段，旧备份没有默认空
 
       // A. 解析已掌握单词（兼容 mastered / masteredIds / knownIds / learned）
       const masteredCandidates = root.masteredIds || root.mastered || root.knownIds || root.learned || [];
@@ -4115,6 +4173,10 @@
             if (entry.mastered) parsedMastered.add(cid);
             const wc = Number(entry.wrongCount) || 0;
             if (entry.stubborn) explicitStubborn.add(cid);
+            const dismissedAt = Number(entry.stubbornDismissedAt);
+            if (Number.isFinite(dismissedAt) && dismissedAt > 0) {
+              parsedStubbornDismissedAt[cid] = Math.max(parsedStubbornDismissedAt[cid] || 0, dismissedAt);
+            }
             if (entry.stubborn || wc > 0) {
               parsedStubborn.add(cid);
               parsedWrongCounts[cid] = Math.max(parsedWrongCounts[cid] || 0, wc || 1);
@@ -4225,6 +4287,17 @@
 
       const quizAutoSpeak = root.quizAutoSpeak !== false;
 
+      // F0. v2.39 错题直接移除记录（可选字段 stubbornDismissedAt：{id:毫秒}，旧备份默认空）
+      const rawDismissed = root.stubbornDismissedAt;
+      if (rawDismissed && typeof rawDismissed === "object" && !Array.isArray(rawDismissed)) {
+        Object.keys(rawDismissed).forEach((k) => {
+          const cid = resolveCanonicalWordId(k);
+          const ts = Number(rawDismissed[k]);
+          if (cid && Number.isFinite(ts) && ts > 0) {
+            parsedStubbornDismissedAt[cid] = Math.max(parsedStubbornDismissedAt[cid] || 0, ts);
+          }
+        });
+      }
       // F. 学习数据记录（v2.34 新增可选字段；旧备份没有就默认空，坏条目逐条丢弃不整包报错）
       // quizHistory：每轮汇总，上限最近 5000 轮（v2.36 放宽，与 QUIZ_HISTORY_LIMIT 一致）；scopes 是题库组合标识数组
       // （多选如 ["DAY_7","DAY_8","DAY_9","DAY_3"]），scopeLabel 是组合显示名。
@@ -4326,6 +4399,22 @@
         }
       });
 
+      // v2.39：直接移除口径——移除时间不早于最近答错时间时，词既不进
+      // 错题本也不算已掌握（错次保留）；移除之后又真答错过（最近答错
+      // 时间晚于移除时间）的，移除记录作废、词回错题本。
+      Object.keys(parsedStubbornDismissedAt).forEach(cid => {
+        const lastWrongAt = (parsedWordLastAnswer[cid] || {}).lastWrongAt || 0;
+        if (lastWrongAt > parsedStubbornDismissedAt[cid]) {
+          delete parsedStubbornDismissedAt[cid];
+          parsedStubborn.add(cid);
+          parsedMastered.delete(cid);
+          if (!parsedWrongCounts[cid]) parsedWrongCounts[cid] = 1;
+        } else {
+          parsedStubborn.delete(cid);
+          parsedMastered.delete(cid);
+        }
+      });
+
       return {
         masteredIds: Array.from(parsedMastered),
         stubbornIds: Array.from(parsedStubborn),
@@ -4339,6 +4428,7 @@
         quizHistory: parsedQuizHistory,
         wordLastAnswer: parsedWordLastAnswer,
         dailySnapshots: parsedDailySnapshots,
+        stubbornDismissedAt: parsedStubbornDismissedAt,
         summary: {
           daysTouched: activeDaySet.size,
           taskCheckCount: Object.values(parsedCheckedTasks).filter(Boolean).length,
@@ -4394,7 +4484,8 @@
             quizAutoSpeak: parsed.quizAutoSpeak,
             quizHistory: parsed.quizHistory,
             wordLastAnswer: parsed.wordLastAnswer,
-            dailySnapshots: parsed.dailySnapshots
+            dailySnapshots: parsed.dailySnapshots,
+            stubbornDismissedAt: parsed.stubbornDismissedAt || {}
           };
           saveState();
         }
@@ -7451,7 +7542,7 @@
       if (value === "MASTERED_WRONG") return conqueredWrongWords().length;
       if (value === "STUBBORN_HIGH_RISK") { const sb = stubbornSet(); return VOCAB_DATA.filter(w => sb.has(w.id) && (appState.wrongCounts[w.id] || 0) >= 3).length; }
       if (value === "MASTERED_HIGH_RISK") return conqueredWrongWords().filter(w => (appState.wrongCounts[w.id] || 0) >= 3).length;
-      if (value === "HIGH_RISK") return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 3).length;
+      if (value === "HIGH_RISK") return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 3 && !isStubbornDismissed(w.id)).length; // v2.39：直接移除的不进高频池
       if (value === "MASTERED") { const m = masteredSet(); return VOCAB_DATA.filter(w => m.has(w.id)).length; }
       if (value === "UNMASTERED") { const m = masteredSet(); return VOCAB_DATA.filter(w => !m.has(w.id)).length; }
       if (value.startsWith("DAYWRONG_")) {
@@ -7718,7 +7809,7 @@
     // 且不在错题本主栏（stubbornIds）的词，与错题本「已掌握」栏同一口径（getSortedMasteredWrongWords 共用）。
     // 同时在 masteredIds 和 stubbornIds 里的词算主栏，不算已攻克。反应力测验题库与闪卡筛选共用这一份判定。
     function isConqueredWrongWord(w, mSet, sbSet) {
-      return mSet.has(w.id) && (appState.wrongCounts[w.id] || 0) > 0 && !sbSet.has(w.id);
+      return mSet.has(w.id) && (appState.wrongCounts[w.id] || 0) > 0 && !sbSet.has(w.id) && !isStubbornDismissed(w.id); // v2.39：直接移除的不算已攻克
     }
     function conqueredWrongWords() {
       const mSet = masteredSet(), sbSet = stubbornSet();
@@ -7733,7 +7824,7 @@
       const conqueredHigh = conquered.filter(w => (appState.wrongCounts[w.id] || 0) >= 3);
       const sbSetH = stubbornSet();
       const stubbornHigh = VOCAB_DATA.filter(w => sbSetH.has(w.id) && (appState.wrongCounts[w.id] || 0) >= 3);
-      const highRiskCount = VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 3).length;
+      const highRiskCount = VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 3 && !isStubbornDismissed(w.id)).length; // v2.39 同上
       // 签名含会变的词数：已攻克/已攻克高频/未攻克高频/主栏/全部历史高频，任一变了才重建面板
       const sig = [conquered.length, conqueredHigh.length, stubbornHigh.length, appState.stubbornIds.length, highRiskCount].join(",");
       if (sig === conqueredBankSig) return;
@@ -7948,6 +8039,7 @@
       const idx = appState.masteredIds.indexOf(wordId);
       if (idx === -1) {
         appState.masteredIds.push(wordId);
+        clearStubbornDismissal(wordId); // v2.39：标已掌握后直接移除记录作废
         showToast("已标记为「已掌握」！", "✅", 1600);
       } else {
         appState.masteredIds.splice(idx, 1);
@@ -7960,6 +8052,7 @@
     }
 
     function addWordToStubborn(wordId, silent = false) {
+      clearStubbornDismissal(wordId); // v2.39：真答错/再加入错题本，直接移除记录作废、词回错题本
       if (!appState.stubbornIds.includes(wordId)) {
         appState.stubbornIds.push(wordId);
       }
@@ -7979,7 +8072,9 @@
       if (currentTab === "tab-stubborn") renderStubbornCards();
     }
 
+    // 测验中选对后点「彻底掌握并移出」走这里：移出错题本 + 标已掌握（现有口径保留）。
     function removeWordFromStubborn(wordId) {
+      clearStubbornDismissal(wordId);
       const idx = appState.stubbornIds.indexOf(wordId);
       if (idx !== -1) appState.stubbornIds.splice(idx, 1);
       // v1.12：累计错次保留，不再删 wrongCounts——错 3 次后标掌握、再错一次，显示累计错 4 次。
@@ -7995,6 +8090,29 @@
       updatePlanWrongCounts();
       if (currentTab === "tab-stubborn") renderStubbornCards();
       if (currentTab === "tab-flash") renderFlashCards();
+    }
+
+    // v2.39：单独到错题本点「直接移出错题本（不标已掌握）」走这里——
+    // 只移出错题本、也不标已掌握，回到普通未碰状态（随机测全部词库误入
+    // 的后面天数错题现在不想学时用）。错次记录保留，以后真答错会回
+    // 错题本（addWordToStubborn 清掉移除记录）。与测验里选对后「彻底
+    // 掌握并移出」是两个入口、两种结果，文案明确区分。
+    function dismissWordFromStubborn(wordId) {
+      ensureLearningData();
+      const idx = appState.stubbornIds.indexOf(wordId);
+      if (idx !== -1) appState.stubbornIds.splice(idx, 1);
+      const mIdx = appState.masteredIds.indexOf(wordId);
+      if (mIdx !== -1) appState.masteredIds.splice(mIdx, 1);
+      appState.stubbornDismissedAt[wordId] = Date.now();
+      saveState();
+      showToast("已直接移出错题本，未标记已掌握（错次保留，以后答错还会回来）", "↩️", 2600);
+      populateDailyWrongQuizOptions();
+      populateDailyWrongFlashOptions();
+      populateConqueredBankOptions();
+      updatePlanWrongCounts();
+      if (currentTab === "tab-stubborn") renderStubbornCards();
+      if (currentTab === "tab-flash") renderFlashCards();
+      if (currentTab === "tab-data") renderLearningData();
     }
 
     // v1.10：短语栏按段渲染——每段英文是单独可点的按钮（只读这一段），中文按盲测规则遮住
@@ -8129,9 +8247,14 @@
         <!-- 底部操作栏 -->
         <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
           ${options.isStubbornView
-            ? `<button onclick="removeWordFromStubborn('${item.id}')" class="w-full py-2.5 px-4 sm:py-3 sm:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-base font-extrabold transition shadow-sm">
-                🎉 已彻底攻克，移出错题本
-              </button>`
+            ? `<div class="w-full space-y-2">
+                <button onclick="removeWordFromStubborn('${item.id}')" class="w-full py-2.5 px-4 sm:py-3 sm:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-base font-extrabold transition shadow-sm">
+                  🎉 已彻底攻克，标为已掌握并移出
+                </button>
+                <button onclick="dismissWordFromStubborn('${item.id}')" class="stubborn-dismiss-btn">
+                  ↩️ 直接移出错题本（不标已掌握）
+                </button>
+              </div>`
             : `<button onclick="addWordToStubborn('${item.id}')" class="w-full py-2.5 px-4 sm:py-3 sm:px-5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-base font-extrabold transition">
                 📕 有点模糊，加入顽固生词本 (+1错次)
               </button>`
@@ -8873,7 +8996,8 @@
         return conqueredWrongWords().filter(w => (appState.wrongCounts[w.id] || 0) >= 3);
       } else if (scope === "HIGH_RISK") {
         // v2.16：全部历史高频错题——错 ≥3 次全部（含已攻克与未攻克），沿用旧值 HIGH_RISK
-        return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 3);
+        // v2.39：直接移出错题本（不标已掌握）的词不进高频池，现在不想学的别又被捞回来
+        return VOCAB_DATA.filter(w => (appState.wrongCounts[w.id] || 0) >= 3 && !isStubbornDismissed(w.id));
       } else if (scope.startsWith("DAYWRONG_")) {
         // v1.16：每日错题——只测那天错题本里的词，有几个测几个，不足 10 题不补别的词
         const d = Number(scope.replace("DAYWRONG_", ""));
@@ -9386,6 +9510,7 @@
         // v2.16：中选英答对发声已移到 handleQuizAnswer 开头同步触发，这里不重复播。
         if (!appState.masteredIds.includes(target.id) && !isCurrentlyStubborn) {
           appState.masteredIds.push(target.id);
+          clearStubbornDismissal(target.id); // v2.39：答对标掌握后直接移除记录作废
           saveState();
           populateConqueredBankOptions(); // v2.15：错过的词答对标掌握后进已攻克题库，词数更新
         } else {
@@ -9411,7 +9536,7 @@
       const statusBanner = isCorrect
         ? `<div class="p-3.5 rounded-2xl bg-emerald-100/80 border border-emerald-300 text-emerald-950 font-extrabold text-sm sm:text-base flex flex-wrap items-center justify-between gap-2">
             <span>✅ 反应神速！用时 ${elapsedSec.toFixed(1)} 秒</span>
-            ${isCurrentlyStubborn ? `<button onclick="removeWordFromStubborn('${target.id}'); this.textContent='🎉 已移出错题本'; this.disabled=true;" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold shadow-sm">🎉 彻底掌握，移出错题本</button>` : ""}
+            ${isCurrentlyStubborn ? `<button onclick="removeWordFromStubborn('${target.id}'); this.textContent='🎉 已掌握并移出错题本'; this.disabled=true;" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold shadow-sm">🎉 选对了，彻底掌握并移出错题本</button>` : ""}
           </div>`
         : `<div class="p-3.5 rounded-2xl bg-rose-100/80 border border-rose-300 text-rose-950 font-extrabold text-sm sm:text-base">
             ❌ 选错啦！已自动收入顽固生词本（累计错 ${appState.wrongCounts[target.id]} 次）
@@ -9828,12 +9953,14 @@
         const isM = appState.masteredIds.includes(item.id);
         const wc = appState.wrongCounts[item.id] || 0;
         const isS = appState.stubbornIds.includes(item.id);
-        if (isM || isS || wc > 0) {
+        const dismissedAt = (appState.stubbornDismissedAt || {})[item.id] || 0;
+        if (isM || isS || wc > 0 || dismissedAt) {
           wordMap[item.word.toLowerCase()] = {
             id: item.id,
             mastered: isM,
             stubborn: isS,
-            wrongCount: wc
+            wrongCount: wc,
+            ...(dismissedAt ? { stubbornDismissedAt: dismissedAt } : {})
           };
         }
       });
@@ -9871,6 +9998,8 @@
         quizHistory: Array.isArray(appState.quizHistory) ? appState.quizHistory : [],
         wordLastAnswer: appState.wordLastAnswer || {},
         dailySnapshots: Array.isArray(appState.dailySnapshots) ? appState.dailySnapshots : [],
+        // v2.39：错题直接移除记录（可选字段，旧版导入忽略、新版照常恢复）
+        stubbornDismissedAt: appState.stubbornDismissedAt || {},
         // v2.34：结构化汇总（可选字段，导入忽略、旧版忽略未知字段照常导入）
         learningSummary: buildLearningSummary(exportedAt)
       };
@@ -9976,7 +10105,8 @@
           quizAutoSpeak: parsed.quizAutoSpeak,
           quizHistory: parsed.quizHistory,
           wordLastAnswer: parsed.wordLastAnswer,
-          dailySnapshots: parsed.dailySnapshots
+          dailySnapshots: parsed.dailySnapshots,
+          stubbornDismissedAt: parsed.stubbornDismissedAt || {}
         };
       } else {
         // 智能合并模式：保留当前浏览器已有记录并无损叠加导入数据
@@ -10005,6 +10135,28 @@
         appState.quizHistory = mergeQuizHistory(appState.quizHistory, parsed.quizHistory);
         appState.wordLastAnswer = mergeWordLastAnswer(appState.wordLastAnswer, parsed.wordLastAnswer);
         appState.dailySnapshots = mergeDailySnapshots(appState.dailySnapshots, parsed.dailySnapshots);
+        // v2.39 直接移除合并：两边移除记录逐词取最新时间；移除时间不早于
+        // 合并后最近答错时间的，词从合并结果里移出错题本且不算已掌握
+        // （旧备份里还在错题本、这边已直接移除的，以移除为准不弹回）；
+        // 移除之后又真答错过的，移除记录作废、词回错题本。
+        ensureLearningData();
+        const mergedDismissed = { ...(appState.stubbornDismissedAt || {}) };
+        Object.keys(parsed.stubbornDismissedAt || {}).forEach(cid => {
+          mergedDismissed[cid] = Math.max(mergedDismissed[cid] || 0, parsed.stubbornDismissedAt[cid] || 0);
+        });
+        Object.keys(mergedDismissed).forEach(cid => {
+          const lastWrongAt = (appState.wordLastAnswer[cid] || {}).lastWrongAt || 0;
+          if (lastWrongAt > mergedDismissed[cid]) {
+            delete mergedDismissed[cid];
+            if (!appState.stubbornIds.includes(cid)) appState.stubbornIds.push(cid);
+            appState.masteredIds = appState.masteredIds.filter(id => id !== cid);
+            if (!appState.wrongCounts[cid]) appState.wrongCounts[cid] = 1;
+          } else {
+            appState.stubbornIds = appState.stubbornIds.filter(id => id !== cid);
+            appState.masteredIds = appState.masteredIds.filter(id => id !== cid);
+          }
+        });
+        appState.stubbornDismissedAt = mergedDismissed;
         appState.accent = parsed.accent || appState.accent;
         appState.quizSeconds = parsed.quizSeconds !== undefined ? parsed.quizSeconds : appState.quizSeconds;
         appState.batchReadRepeat = parsed.batchReadRepeat || appState.batchReadRepeat;
@@ -10073,7 +10225,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.38";
+    const WEB_VERSION = "2.39";
     let changelogLoaded = false;
 
     function isInAppShell() {

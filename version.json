@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.38：把泰英的学习方法写进网页（读一轮→测一轮分流→组合复习前几天→错后重来一轮反复练熟，现在以英选中为主），学习记录按此解读——同日同组第一轮看真掌握、重练轮算巩固，今日建议跳过今天练过的词，中选英样本少差距仅供参考。网页-only 热更新，apk 字段保持 2.06/27 不动。",
+  "releaseNotes": "v2.39：错题本错题可直接移除、不标已掌握（与测验选对后彻底掌握并移出明确区分，错次保留、以后真答错回错题本），电脑端学习数据页字号放大（手机不变）。网页-only 热更新，apk 字段保持 2.06/27 不动。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "12d8ed2d039b7ce7d991a801f83056c670cec8e83eb714ac6298e577fb12d229",
-  "webVersion": "2.38"
+  "webSha256": "fa8a04a2caab447561b6865b515faa8b6207e230afd5359376fbfc2412edf79d",
+  "webVersion": "2.39"
 }
