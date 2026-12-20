@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.52：紧急修复导出存档与学习数据页报错（自评统计漏定义avg）+导航渲染隔离+存档完好备份与损坏恢复+逐题日志重建错题+错题本空栏说明已掌握栏。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.53：电脑端测验页适度收紧（舞台/题干/选项/反馈间距各收一档、两排自评桌面并排一行），答完不用滚滚轮就能点想起方式自评，底部下一题胶囊不再遮住自评；手机保持原上下两排，选项一列四行。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "a26b51bfaa58b64c1bc5694d5945e9b3cf84190c21504df4f3b8657adc3086aa",
-  "webVersion": "2.52"
+  "webSha256": "a29a88b0c628b129ef7f3910f25ffa786d56657d274ba43f9874d3c0ed320436",
+  "webVersion": "2.53"
 }

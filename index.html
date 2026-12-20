@@ -1372,6 +1372,30 @@
       #tab-guide .method-step-note { font-size: 13.5px; }
       /* A 顶栏徽章行桌面不再给胶囊留 126px */
       #main-header .header-badges { padding-right: 0; }
+      /* v2.53 泰英反馈：电脑端测验答完后想起方式自评被底部「下一题」
+         胶囊遮住、要滚滚轮才点得到。桌面适度收紧（不要特别紧凑）：
+         舞台内边距/题干/选项/反馈间距各收一档，两排自评并排一行，
+         一屏内点完自评再点下一题；手机保持原上下两排与原间距，
+         选项一列四行、深色口径不变。 */
+      #tab-quiz > * + * { margin-top: 16px; }
+      #quiz-stage { padding: 22px 30px; }
+      #quiz-stage .quiz-flow > * + * { margin-top: 16px; }
+      #quiz-stage .quiz-timer-block > * + * { margin-top: 6px; }
+      #quiz-stage .quiz-timer-block .quiz-timer-track { height: 6px; }
+      #quiz-stage .quiz-stem-card { padding: 14px 16px; }
+      #quiz-stage .quiz-stem-card > * + * { margin-top: 5px; }
+      #quiz-options-list { gap: 10px; }
+      #quiz-options-list > button { padding: 12px 16px; }
+      #quiz-options-list .quiz-opt-main { padding: 12px 16px; }
+      #quiz-options-list > button > span:first-child,
+      #quiz-options-list .quiz-opt-main > span:first-child { width: 30px; height: 30px; }
+      #quiz-feedback-area .quiz-feedback-inner > * + * { margin-top: 10px; }
+      #quiz-feedback-area .quiz-status-banner { padding: 11px 14px; }
+      #quiz-feedback-area .self-rate-groups { display: flex; flex-wrap: wrap; align-items: center; column-gap: 22px; row-gap: 8px; }
+      #quiz-feedback-area .self-rate-groups .self-rate-row { margin-top: 0; gap: 7px; }
+      #quiz-feedback-area .self-rate-groups .self-rate-btn { padding: 6px 13px; }
+      #quiz-next-bottom-bar { bottom: calc(0.75rem + env(safe-area-inset-bottom)) !important; }
+      #quiz-next-bottom-btn { padding-top: 12px; padding-bottom: 12px; }
     }
     @media (min-width:1280px) {
       /* A 错题本两训练框 1.55 : 1（听读训练控件多、给宽些） */
@@ -11668,19 +11692,19 @@
               </button>
             </div>`;
       stage.innerHTML = `
-        <div class="space-y-6">
-          <div class="space-y-2">
+        <div class="quiz-flow space-y-6">
+          <div class="quiz-timer-block space-y-2">
             <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold">
               <span class="text-slate-500">第 <strong class="text-[#1e3a8a] text-base">${quizState.index + 1}</strong> / ${quizState.questions.length} 题</span>
               <span id="quiz-timer-text" class="text-amber-700">${isPreStart ? "⏱️ 等待开始" : "⏱️ 准备中..."}</span>
             </div>
-            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="quiz-timer-track w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
               <div id="quiz-timer-bar" class="h-full bg-amber-500 transition-transform duration-100" style="width: 100%; transform-origin: left center"></div>
             </div>
           </div>
 
           ${isPreStart ? `<div class="relative"><div style="filter: blur(12px); pointer-events: none; user-select: none;" aria-hidden="true">` : ""}
-          <div class="relative text-center py-4 space-y-2 bg-slate-50/80 rounded-3xl border border-slate-200/80 px-4">
+          <div class="quiz-stem-card relative text-center py-4 space-y-2 bg-slate-50/80 rounded-3xl border border-slate-200/80 px-4">
             ${stemHtml}
           </div>
 
@@ -11838,9 +11862,10 @@
       const fbReadAllBtn = fbPhraseSegs.length > 0 ? `<button onclick="speakPhraseSequenceFor('${target.id}', false, this)" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition shadow-sm">🔊 读全部短语</button>` : "";
 
       const statusBanner = isCorrect
-        ? `<div class="p-3.5 rounded-2xl bg-emerald-100/80 border border-emerald-300 text-emerald-950 font-extrabold text-sm sm:text-base flex flex-wrap items-center justify-between gap-2">
+        ? `<div class="quiz-status-banner p-3.5 rounded-2xl bg-emerald-100/80 border border-emerald-300 text-emerald-950 font-extrabold text-sm sm:text-base flex flex-wrap items-center justify-between gap-2">
             <span>✅ 反应神速！用时 ${elapsedSec.toFixed(1)} 秒${isCurrentlyStubborn ? " · 已自动移出错题本并标已掌握" : " · 已自动标已掌握"}</span>
           </div>
+          <div class="self-rate-groups">
           <div class="self-rate-row" aria-label="这题答对自评">
             <span class="self-rate-label">这题是？</span>
             <button type="button" class="self-rate-btn" onclick="setSelfRating(2, this)">真会</button>
@@ -11853,19 +11878,22 @@
             <button type="button" class="self-rate-btn" onclick="setRecallRating(1, this)">先想起</button>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(0, this)">看选项想起</button>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(2, this)">看选项也没想起</button>
+          </div>
           </div>`
-        : `<div class="p-3.5 rounded-2xl bg-rose-100/80 border border-rose-300 text-rose-950 font-extrabold text-sm sm:text-base">
+        : `<div class="quiz-status-banner p-3.5 rounded-2xl bg-rose-100/80 border border-rose-300 text-rose-950 font-extrabold text-sm sm:text-base">
             ❌ 选错啦！已自动收入顽固生词本（累计错 ${appState.wrongCounts[target.id]} 次）
           </div>
+          <div class="self-rate-groups">
           <div class="self-rate-row recall-rate-row" aria-label="这题想起方式自评">
             <span class="self-rate-label">想起方式？</span>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(1, this)">先想起</button>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(0, this)">看选项想起</button>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(2, this)">看选项也没想起</button>
+          </div>
           </div>`;
 
       fb.innerHTML = `
-        <div class="space-y-3 pt-2 border-t border-slate-100">
+        <div class="quiz-feedback-inner space-y-3 pt-2 border-t border-slate-100">
           ${statusBanner}
           <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm space-y-1.5">
             ${quizState.mode === "zh" ? `<div class="font-extrabold text-amber-950 leading-snug"><span class="text-base sm:text-lg font-black">${target.word}</span> <span class="font-mono font-bold">${target.phonetic}</span> ${target.pos} ${target.meaning}</div>` : ""}
@@ -12558,7 +12586,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.52";
+    const WEB_VERSION = "2.53";
     let changelogLoaded = false;
 
     function isInAppShell() {
