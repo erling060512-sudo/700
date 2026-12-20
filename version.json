@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.48：反应力测验简化，选对直接自动标已掌握（错题选对自动移出错题本、无确认按钮）、选错直接自动进错题本；自评三档保留，错题本单独直接移除（不标掌握）入口保留，已掌握但不稳仍按错次/自评/回忆算。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.49：取消回忆优先模式（删开关按键和想起来了/没想起UI），恢复原选项模糊效果（悬停/点一下显示选项）；数据页回忆图表块与总览回忆率、导出汇总回忆段一并去掉，原始h/u/v字段兼容保留、新题不再记。自评三档与聪明干扰项保留。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "8e96093cfcb5ab8055dc6f8a841a975a5351e292ae198bbfe90cb2a2ac1ab5a0",
-  "webVersion": "2.48"
+  "webSha256": "5f446078d269ed45752009b6adc56b37482d4fd009d40a05c5d9235de3e45631",
+  "webVersion": "2.49"
 }
