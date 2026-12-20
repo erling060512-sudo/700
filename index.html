@@ -897,6 +897,38 @@
     html.dark .self-rate-btn.picked-know { background:#2563eb; color:#ffffff; }
     html.dark .self-rate-btn.picked-derived { background:#b97f22; color:#ffffff; }
     html.dark .self-rate-btn.picked-guess { background:#9f1239; color:#ffffff; }
+    /* v2.54 自评速查：入口小字不抢眼，弹窗/首页小卡共用克制样式 */
+    .self-rate-help { font-size:12px; font-weight:700; color:#64748b; background:none; border:none;
+      padding:2px 0; cursor:pointer; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
+    .self-rate-help:hover { color:#1d4ed8; }
+    html.dark .self-rate-help { color:#8fa3bd; }
+    html.dark .self-rate-help:hover { color:#93c5fd; }
+    .cheat-rule { background:#eef4fd; border:1px solid #dbeafe; border-radius:14px;
+      padding:12px 14px; font-size:13.5px; line-height:1.75; color:#1e3a5f; }
+    .cheat-table { width:100%; border-collapse:collapse; font-size:13.5px; line-height:1.6; }
+    .cheat-table th, .cheat-table td { padding:8px 6px; border-bottom:1px solid #e8eef6;
+      text-align:left; vertical-align:top; color:#334155; }
+    .cheat-table th { font-size:12px; color:#64748b; white-space:nowrap; }
+    .cheat-tag { display:inline-block; padding:1px 9px; border-radius:999px; font-weight:700;
+      font-size:12.5px; white-space:nowrap; }
+    .cheat-tag.know { background:#dbeafe; color:#1d4ed8; }
+    .cheat-tag.derived { background:#fef3c7; color:#92400e; }
+    .cheat-tag.guess { background:#ffe4e6; color:#9f1239; }
+    .cheat-tag.recall { background:#e0e7ff; color:#3730a3; }
+    .cheat-note { font-size:13px; line-height:1.75; color:#64748b; }
+    .cheat-home { background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px;
+      padding:14px 16px; space-y:0; }
+    .cheat-home summary { cursor:pointer; font-size:13.5px; font-weight:800; color:#475569; }
+    html.dark .cheat-rule { background:#1c2f4d; border-color:#2c4a73; color:#dbeafe; }
+    html.dark .cheat-table th, html.dark .cheat-table td { border-color:#26344a; color:#cbd5e1; }
+    html.dark .cheat-table th { color:#8fa3bd; }
+    html.dark .cheat-tag.know { background:#1e3a8a; color:#bfdbfe; }
+    html.dark .cheat-tag.derived { background:#713f12; color:#fde68a; }
+    html.dark .cheat-tag.guess { background:#881337; color:#fecdd3; }
+    html.dark .cheat-tag.recall { background:#312e81; color:#c7d2fe; }
+    html.dark .cheat-note { color:#8fa3bd; }
+    html.dark .cheat-home { background:#16233a; border-color:#26344a; }
+    html.dark .cheat-home summary { color:#a8b6c9; }
     #tab-data .learn-self-bar { display:flex; height:14px; gap:2px; margin-top:18px; }
     #tab-data .learn-self-seg { border-radius:999px; min-width:0; }
     #tab-data .learn-self-seg.know { background:#2563eb; }
@@ -1267,7 +1299,7 @@
     /* v2.13：弹窗打开时滚动不穿透到底下页面（滚轮/触摸滑动链截断，
        弹窗内部可滚区照常滚）；背景锁定见 syncModalScrollLock */
     #word-popup-modal, #backup-modal, #changelog-modal, #about-modal,
-    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm {
+    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm, #self-rate-cheat-modal {
       overscroll-behavior: contain;
     }
     @media (min-width: 1024px) {
@@ -1299,12 +1331,12 @@
     /* C 弹窗统一：最高 calc(100dvh-32px)、内部滚动、安全区内边距；
        更新日志去掉内层双滚（只外层滚） */
     #word-popup-modal, #backup-modal, #changelog-modal, #about-modal,
-    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm {
+    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm, #self-rate-cheat-modal {
       padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
     }
     #word-popup-modal > div, #backup-modal > div, #changelog-modal > div,
     #about-modal > div, #update-modal > div, #voice-pack-modal > div,
-    #voice-pack-delete-confirm > div {
+    #voice-pack-delete-confirm > div, #self-rate-cheat-modal > div {
       max-height: calc(100dvh - 32px); overflow-y: auto;
     }
     #changelog-body { max-height: none; overflow-y: visible; }
@@ -1696,6 +1728,24 @@
           学习数据也按这个方法记：<strong>同一天同一组词的第一轮</strong>最能看出真掌握多少，
           后面错后重练的高正确率算<strong>巩固</strong>、不冒充真掌握；今日建议复习不会把今天刚练过的词又推回来。
         </p>
+        <!-- v2.54 自评速查小卡：低调折叠，不喧宾夺主，展开照着点 -->
+        <details class="cheat-home">
+          <summary>自评怎么点 · 速查（答完顺手点两排，拿不准展开看）</summary>
+          <div class="cheat-rule" style="margin-top:12px">
+            第一排问「靠什么选对的」：直接知道＝<strong>真会</strong>，靠判断＝<strong>推出来</strong>，靠蒙＝<strong>猜的</strong>。<br>
+            第二排问「什么时候想起来的」：选项前＝<strong>先想起</strong>，看了选项才锁定＝<strong>看选项想起</strong>，看了也没想起＝<strong>看选项也没想起</strong>。
+          </div>
+          <table class="cheat-table" style="margin-top:6px">
+            <tr><th>情况</th><th>第一排</th><th>第二排</th></tr>
+            <tr><td>选项前就想起准确意思，一眼选对</td><td><span class="cheat-tag know">真会</span></td><td><span class="cheat-tag recall">先想起</span></td></tr>
+            <tr><td>先想的答案不在选项里，再靠选项判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
+            <tr><td>派生词靠词根关系＋后缀词性判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td>选项前想起大概意思→<span class="cheat-tag recall">先想起</span>；看到选项才锁定→<span class="cheat-tag recall">看选项想起</span></td></tr>
+            <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
+            <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
+            <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
+          </table>
+          <p class="cheat-note" style="margin-top:10px">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。</p>
+        </details>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="jumpToTab('tab-flash')" class="px-4 py-2.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">🎧 去读一轮</button>
           <button onclick="jumpToTab('tab-quiz')" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">去测一轮</button>
@@ -2297,6 +2347,31 @@
         <div>学习进度存在本机，卸载或清除数据前请先用页面内备份导出。</div>
       </div>
       <button onclick="closeAboutModal()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">好的</button>
+    </div>
+  </div>
+
+  <!-- v2.54：自评速查弹窗（测验答完小入口点开，内容与首页小卡一致） -->
+  <div id="self-rate-cheat-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeSelfRateCheat()">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">自评怎么点 · 速查</h3>
+        <button onclick="closeSelfRateCheat()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center">✕</button>
+      </div>
+      <div class="cheat-rule">
+        第一排问「靠什么选对的」：直接知道＝<strong>真会</strong>，靠判断＝<strong>推出来</strong>，靠蒙＝<strong>猜的</strong>。<br>
+        第二排问「什么时候想起来的」：选项前＝<strong>先想起</strong>，看了选项才锁定＝<strong>看选项想起</strong>，看了也没想起＝<strong>看选项也没想起</strong>。
+      </div>
+      <table class="cheat-table">
+        <tr><th>情况</th><th>第一排</th><th>第二排</th></tr>
+        <tr><td>选项前就想起准确意思，一眼选对</td><td><span class="cheat-tag know">真会</span></td><td><span class="cheat-tag recall">先想起</span></td></tr>
+        <tr><td>先想的答案不在选项里，再靠选项判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
+        <tr><td>派生词靠词根关系＋后缀词性判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td>选项前想起大概意思→<span class="cheat-tag recall">先想起</span>；看到选项才锁定→<span class="cheat-tag recall">看选项想起</span></td></tr>
+        <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
+        <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
+        <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
+      </table>
+      <p class="cheat-note">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。</p>
+      <button onclick="closeSelfRateCheat()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
     </div>
   </div>
 
@@ -7142,6 +7217,13 @@
     function closeVoicePackModal() {
       document.getElementById("voice-pack-modal").classList.add("hidden");
     }
+    // v2.54：自评速查弹窗（测验小入口/首页小卡同内容，滚动锁走 MODAL_IDS）
+    function openSelfRateCheat() {
+      document.getElementById("self-rate-cheat-modal").classList.remove("hidden");
+    }
+    function closeSelfRateCheat() {
+      document.getElementById("self-rate-cheat-modal").classList.add("hidden");
+    }
 
     // v2.07：返回键/Esc 关最上层浮层。手机 App 壳按返回键时调
     // __zsb700CloseTopOverlay()，关掉一层返回 true（壳就不退出 App），
@@ -7165,6 +7247,7 @@
       if (visible("backup-modal")) { requestCloseBackupModal(); return true; } // v2.13：导入框有内容时先确认，防误丢存档码
       if (visible("changelog-modal")) { closeChangelogModal(); return true; }
       if (visible("about-modal")) { closeAboutModal(); return true; }
+      if (visible("self-rate-cheat-modal")) { closeSelfRateCheat(); return true; }
       if (visible("update-modal")) { closeUpdateModal(); return true; }
       try {
         if (bankDropdownOpen) { closeBankDropdown(bankDropdownOpen); return true; }
@@ -7184,10 +7267,11 @@
     // 底下页面还上下滚）。任一弹窗打开就把 body 钉在原滚动位（position
     // fixed + top 负偏移，手机触摸滑动同样滚不动底下页面），全部关完
     // 恢复原滚动位置；弹窗内部可滚区不受影响，overscroll-behavior:
-    // contain 截断滚动链。监听 7 个弹窗的 class 变化统一同步，各开/关
+    // contain 截断滚动链。监听 8 个弹窗的 class 变化统一同步，各开/关
     // 函数不用逐个改；叠开（删除确认压在资源包弹窗上）只锁一次。
     const MODAL_IDS = ["word-popup-modal", "backup-modal", "changelog-modal",
-      "about-modal", "update-modal", "voice-pack-modal", "voice-pack-delete-confirm"];
+      "about-modal", "update-modal", "voice-pack-modal", "voice-pack-delete-confirm",
+      "self-rate-cheat-modal"];
     window.__modalScrollLockY = null;
     function syncModalScrollLock() {
       const anyOpen = MODAL_IDS.some((id) => {
@@ -11872,6 +11956,7 @@
             <button type="button" class="self-rate-btn" onclick="setSelfRating(1, this)">推出来</button>
             <button type="button" class="self-rate-btn" onclick="setSelfRating(0, this)">猜的</button>
             <span class="self-rate-hint">顺手点一下，不点也行</span>
+            <button type="button" class="self-rate-help" onclick="openSelfRateCheat()">自评速查</button>
           </div>
           <div class="self-rate-row recall-rate-row" aria-label="这题想起方式自评">
             <span class="self-rate-label">想起方式？</span>
@@ -11889,6 +11974,7 @@
             <button type="button" class="self-rate-btn" onclick="setRecallRating(1, this)">先想起</button>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(0, this)">看选项想起</button>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(2, this)">看选项也没想起</button>
+            <button type="button" class="self-rate-help" onclick="openSelfRateCheat()">自评速查</button>
           </div>
           </div>`;
 
@@ -12586,7 +12672,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.53";
+    const WEB_VERSION = "2.54";
     let changelogLoaded = false;
 
     function isInAppShell() {
