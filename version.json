@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.46：测验干扰项聪明随机补强（形状相近/意思相近/派生同族/同词性/同天相邻天/错过推猜过的弱词混合，每档限取不全同类）+防歧义收严（意思完全相同/高度重叠可互换不进同一题，保证唯一答案）+逐题日志d字段记干扰类型。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.47：新增回忆优先模式（测验页开关默认关，先看题干想意思、点想起来了/没想起才显示选项，悬停不揭示）+逐题日志h/u/v记选项前/后想起与分段用时+数据页回忆率/认读率图表与自评交叉+靠选项才想起多的已掌握词算不稳优先回看。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "8196e2c0e7f3e32068820844380c22d63bf7fc3d06afd428cbc4bb7414fe22c7",
-  "webVersion": "2.46"
+  "webSha256": "bf0dcca8f079e35d6767332393df81846a99b0e654d52887c3e48400ee1d0f1f",
+  "webVersion": "2.47"
 }
