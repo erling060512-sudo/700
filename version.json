@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.41：帧率/整体JS优化第二批（单卡原地更新、词库面板懒渲染+多选原地切换、切页签大面板跳淡入、连读钉卡贴齐跳过滚动校验、滚动缓存、帧率牌后台停、存档250ms合并落盘、返回顶部连读条避让与下拉隐藏等小修），测验选项按泰英要求改回一列四行（桌面手机都单列、不要2x2），闪卡/错题本卡片排法恢复原样（单张放宽回退）。网页-only 热更新，apk 字段保持 2.06/27 不动。",
+  "releaseNotes": "v2.42：学习数据新增熟练度分层大条、26天热力格（点格练那天）、未来7天到期回看、本周vs上周对比、顽固词榜Top10一键专练；加轻量逐题日志（上限50000条约4MB，旧备份兼容）算真保留率/错题攻克回流/每词反应慢榜，样本不足明说；浅蓝静态磨砂玻璃卡+深色适配，导出汇总同步。网页-only 热更新，apk 字段保持 2.06/27 不动。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "a114b71570d663b15f76164872a4f708a87c7273e538a901f6e3ad04364bdc43",
-  "webVersion": "2.41"
+  "webSha256": "9ccb5925756403ef60906612f45939f90b9510c9f9c41d01814274e562a98b62",
+  "webVersion": "2.42"
 }
