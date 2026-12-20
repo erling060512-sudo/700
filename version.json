@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.42：学习数据新增熟练度分层大条、26天热力格（点格练那天）、未来7天到期回看、本周vs上周对比、顽固词榜Top10一键专练；加轻量逐题日志（上限50000条约4MB，旧备份兼容）算真保留率/错题攻克回流/每词反应慢榜，样本不足明说；浅蓝静态磨砂玻璃卡+深色适配，导出汇总同步。网页-only 热更新，apk 字段保持 2.06/27 不动。",
+  "releaseNotes": "v2.43：学习数据页 UI 改版（泰英反馈太土，参考 Apple 健康/Fitness、Linear/Toss、Anki 统计的克制做法）——去掉每块标题 emoji 与彩虹渐变大条，全页只留浅蓝一个色阶、红/琥珀仅小面积语义提示；卡片去重边框去内高光改白色平面+发丝线，内层小卡改无框分栏不再卡套卡；数字近黑粗体等宽做主角、标签与说明退成小灰字，字阶拉开不再处处粗体；26 天格/走势柱/到期柱改平面单色阶。数据口径、功能、入口、开测逻辑全保留，只改视觉排列；深色同口径平面化，静态样式不用实时模糊不掉帧。网页-only 热更新，apk 保持 2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "9ccb5925756403ef60906612f45939f90b9510c9f9c41d01814274e562a98b62",
-  "webVersion": "2.42"
+  "webSha256": "b69741c7e086db28fa673aea5266c0c8c370c98e034793b09bd82af5650bcf26",
+  "webVersion": "2.43"
 }

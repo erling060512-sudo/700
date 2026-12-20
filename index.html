@@ -675,6 +675,226 @@
       #tab-data .learn-stubborn-word { font-size:20px; }
     }
 
+
+    /* v2.43：学习数据页 UI 改版（泰英：太土，看别人怎么设计的）。参考
+       Apple 健康/Fitness（大数字近黑、标签小灰字、卡片无边框靠留白分层）、
+       Linear/Toss（发丝线、克制单色、8px 间距）、Anki 统计（图表只用一
+       个色阶、图例退后）。做法：①去掉每块标题的 emoji 和彩虹渐变大条，
+       全页只留浅蓝一个色阶 + 红/琥珀仅作小面积语义提示；②卡片去重边框
+       去内高光，白色平面 + 发丝线 + 极淡阴影，内层小卡改无框分栏；
+       ③字阶拉开——数字近黑粗体等宽数字做主角，标签 12px 灰字，说明
+       13px 灰字，全页不再处处 900 粗。只改视觉：数据口径/功能/入口全
+       保留；静态平面不用 backdrop-filter 实时模糊，不掉帧（v1.86 口径）。 */
+    #tab-data { --ld-ink:#0f172a; --ld-sub:#64748b; --ld-faint:#8a99ad;
+      --ld-line:rgba(15,23,42,.07); --ld-accent:#2563eb; }
+    #tab-data > div:first-child, #tab-data .learn-review-card {
+      background:#ffffff; border:1px solid var(--ld-line); border-radius:20px;
+      box-shadow:0 1px 2px rgba(15,23,42,.03),0 12px 32px rgba(15,23,42,.04); }
+    #tab-data > div:first-child { padding:24px; }
+    #tab-data h2 { font-size:26px; font-weight:800; letter-spacing:-.02em; color:var(--ld-ink); }
+    #tab-data > div:first-child p { font-size:14.5px; line-height:1.75; color:#52637a; }
+    #tab-data > div:first-child button { border-radius:999px; font-weight:700;
+      box-shadow:none; padding:10px 20px; font-size:14px; }
+    #tab-data > div:first-child button:first-of-type { background:var(--ld-accent); color:#ffffff; }
+    #tab-data > div:first-child button:first-of-type:hover { background:#1d4ed8; }
+    #tab-data > div:first-child button:last-of-type { background:#eef4fb; color:#1e40af; }
+    #tab-data > div:first-child button:last-of-type:hover { background:#e0ebfa; }
+    /* 历史容器退成透明，每块统计自己成卡，不再卡套卡 */
+    #tab-data > .learn-card { background:transparent; border:0; box-shadow:none; padding:0; }
+    #tab-data .learn-section { background:#ffffff; border:1px solid var(--ld-line);
+      border-radius:20px; padding:22px; margin-top:14px;
+      box-shadow:0 1px 2px rgba(15,23,42,.03),0 12px 32px rgba(15,23,42,.04); }
+    #tab-data .learn-section:first-child { margin-top:0; }
+    #tab-data .learn-review-card { background:linear-gradient(180deg,#f8fbff,#ffffff);
+      border-color:var(--ld-line); padding:22px; }
+    #tab-data .learn-title { font-size:17px; font-weight:750; letter-spacing:-.01em; color:var(--ld-ink); }
+    #tab-data .learn-section-title { font-size:15.5px; font-weight:750;
+      letter-spacing:-.01em; color:var(--ld-ink); }
+    #tab-data .learn-section-title::before { content:""; display:inline-block; width:3px;
+      height:14px; border-radius:2px; background:var(--ld-accent);
+      margin-right:9px; vertical-align:-2px; }
+    #tab-data .learn-big, #tab-data .learn-stat-num, #tab-data .learn-mode-pct,
+    #tab-data .learn-week-num, #tab-data .learn-layer-num, #tab-data .learn-row-pct,
+    #tab-data .learn-due-num, #tab-data .learn-heat-pct {
+      color:var(--ld-ink); font-weight:800; letter-spacing:-.03em;
+      font-variant-numeric:tabular-nums; }
+    #tab-data .learn-big { font-size:34px; }
+    #tab-data .learn-note { font-size:13px; color:var(--ld-sub); line-height:1.65; }
+    #tab-data .learn-mode-name { font-size:12px; font-weight:650;
+      letter-spacing:.04em; color:var(--ld-faint); }
+    #tab-data .learn-primary-btn { background:var(--ld-accent); border-radius:999px;
+      font-weight:700; padding:11px 20px; box-shadow:none; }
+    #tab-data .learn-primary-btn:hover { background:#1d4ed8; }
+    #tab-data .learn-text-btn { color:var(--ld-accent); font-weight:700; }
+    #tab-data .learn-chip { background:#f7fafd; border:1px solid var(--ld-line);
+      border-radius:14px; padding:10px 12px; }
+    #tab-data .learn-chip-word { font-size:15px; font-weight:700; color:var(--ld-ink); }
+    #tab-data .learn-chip-reason { font-size:11.5px; color:var(--ld-faint); }
+    /* 内层小卡全部去框：靠留白和发丝线分栏 */
+    #tab-data .learn-stat-card, #tab-data .learn-mode-card, #tab-data .learn-week-card,
+    #tab-data .learn-layer-card { background:transparent; border:0; box-shadow:none;
+      border-radius:0; padding:2px 0; }
+    #tab-data .learn-stat-grid, #tab-data .learn-week-grid { gap:0; margin-top:16px; }
+    #tab-data .learn-stat-card + .learn-stat-card, #tab-data .learn-week-card + .learn-week-card {
+      border-left:1px solid #edf1f6; padding-left:16px; margin-left:16px; }
+    #tab-data .learn-mode-grid { gap:0; margin-top:16px; }
+    #tab-data .learn-mode-card + .learn-mode-card { border-left:1px solid #edf1f6;
+      padding-left:20px; margin-left:20px; }
+    #tab-data .learn-stat-num.rose { color:#be123c; }
+    #tab-data .learn-stat-num.amber { color:#b45309; }
+    #tab-data .learn-progress { height:6px; background:#e9eef5; margin-top:10px; }
+    #tab-data .learn-progress-fill { background:#2f6fed; }
+    #tab-data .learn-progress-fill.zh { background:#cf8a1d; }
+    #tab-data .learn-progress-fill.plan { background:#2f9e6e; }
+    /* 熟练度分层：细条 + 单色阶（灰→淡红→淡琥珀→浅蓝→深蓝），不再彩虹粗条 */
+    #tab-data .learn-layer-bar { height:14px; gap:2px; background:transparent;
+      border:0; box-shadow:none; margin-top:18px; }
+    #tab-data .learn-layer-seg { border-radius:999px; }
+    #tab-data .learn-layer-seg.unlearned { background:#e3e9f2; }
+    #tab-data .learn-layer-seg.familiar { background:#e8a7b4; }
+    #tab-data .learn-layer-seg.learning { background:#ecc27a; }
+    #tab-data .learn-layer-seg.mastered { background:#7fb0e6; }
+    #tab-data .learn-layer-seg.solid { background:#2563eb; }
+    #tab-data .learn-layer-dot { width:8px; height:8px; }
+    #tab-data .learn-layer-dot.unlearned { background:#c3cedd; }
+    #tab-data .learn-layer-dot.familiar { background:#dd8496; }
+    #tab-data .learn-layer-dot.learning { background:#dfa83e; }
+    #tab-data .learn-layer-dot.mastered { background:#5b93dd; }
+    #tab-data .learn-layer-dot.solid { background:#2563eb; }
+    #tab-data .learn-layer-grid { gap:14px; margin-top:18px; }
+    #tab-data .learn-layer-num { font-size:24px; margin-top:2px; }
+    #tab-data .learn-layer-num small { font-size:12px; font-weight:600; color:var(--ld-faint); }
+    /* 26 天格：单色蓝阶平面色块，无渐变无阴影无边框 */
+    #tab-data .learn-heat-grid { gap:6px; margin-top:16px; }
+    #tab-data .learn-heat-cell { border:0; box-shadow:none; border-radius:14px; padding:10px 2px 9px; }
+    #tab-data .learn-heat-cell:active { transform:scale(.98); }
+    #tab-data .learn-heat-day { font-size:10.5px; font-weight:600; opacity:.62; }
+    #tab-data .learn-heat-pct { font-size:18px; }
+    #tab-data .learn-heat-sub { font-size:10.5px; font-weight:600; opacity:.68; }
+    #tab-data .learn-heat-cell.heat-0 { background:#f1f5f9; color:#7c8aa0; }
+    #tab-data .learn-heat-cell.heat-1 { background:#e3edfb; color:#33527e; }
+    #tab-data .learn-heat-cell.heat-2 { background:#bcd4f6; color:#1e3a5f; }
+    #tab-data .learn-heat-cell.heat-3 { background:#5b8def; color:#ffffff; }
+    #tab-data .learn-heat-cell.heat-4 { background:#1d4ed8; color:#ffffff; }
+    #tab-data .learn-heat-dot { width:7px; height:7px; background:#e11d48;
+      box-shadow:0 0 0 2px rgba(255,255,255,.9); }
+    #tab-data .learn-heat-cell.weakest { outline:1.5px solid #e11d48; outline-offset:2px; }
+    /* 未来 7 天：柱子退成浅蓝，今天一根深蓝，峰值一根琥珀 */
+    #tab-data .learn-due-grid { background:transparent; border:0; border-radius:0;
+      padding:4px 0 0; margin-top:16px; }
+    #tab-data .learn-due-num { font-size:18px; }
+    #tab-data .learn-due-bar { background:#a9c6f2; border-radius:6px 6px 2px 2px; box-shadow:none; }
+    #tab-data .learn-due-bar.today { background:#2563eb; }
+    #tab-data .learn-due-bar.peak { background:#d99a2b; }
+    #tab-data .learn-due-label { font-size:11px; font-weight:600; color:var(--ld-faint); }
+    #tab-data .learn-delta { font-weight:700; }
+    /* 榜单：名次退成灰色小数字，徽章淡底 */
+    #tab-data .learn-rank { width:22px; height:auto; background:transparent; border:0;
+      color:#a3b1c4; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
+    #tab-data .learn-stubborn-word { font-size:16px; font-weight:700; color:var(--ld-ink); }
+    #tab-data .learn-wrong-badge { background:#fdf0f2; color:#be123c; font-size:12.5px;
+      font-weight:700; padding:3px 10px; }
+    /* 走势图：去容器框，只留底线；柱子平面单色，第一轮不再描边 */
+    #tab-data .learn-bars { background:transparent; border:0; border-radius:0;
+      border-bottom:1px solid #e6ecf3; padding:12px 2px 0; margin-top:16px; }
+    #tab-data .learn-bar { background:#2f6fed; border-radius:5px 5px 0 0; max-width:22px; }
+    #tab-data .learn-bar.zh { background:#d99a2b; }
+    #tab-data .learn-bar.first-round { box-shadow:none; }
+    #tab-data .learn-bar.consolidation { opacity:.22; }
+    #tab-data .learn-bar-label { font-size:10px; font-weight:600; color:var(--ld-faint);
+      font-variant-numeric:tabular-nums; }
+    #tab-data .learn-legend { font-size:11.5px; font-weight:600; color:var(--ld-faint); gap:12px; }
+    #tab-data .learn-dot { width:8px; height:8px; border-radius:2px; background:#2f6fed; }
+    #tab-data .learn-dot.zh { background:#d99a2b; }
+    #tab-data .learn-group-chip { background:#f1f5f9; border:0; color:#475569;
+      font-weight:650; padding:7px 14px; }
+    #tab-data .learn-group-chip.active { background:#0f172a; color:#ffffff; }
+    #tab-data .learn-mode-chip { background:#eef4fb; color:#2456a6; font-weight:650; }
+    #tab-data .learn-mode-chip.zh { background:#faf0dd; color:#92580a; }
+    #tab-data .learn-round-chip { background:#e8f5ee; color:#177245; font-weight:650; }
+    #tab-data .learn-round-chip.consolidation { background:#f1f5f9; color:#7c8aa0; }
+    #tab-data .learn-row { padding:12px 0; border-top:1px solid #eef2f7; }
+    #tab-data .learn-row-title { font-size:14px; font-weight:700; color:var(--ld-ink); }
+    #tab-data .learn-row-sub { font-size:12.5px; color:var(--ld-faint); }
+    #tab-data .learn-row-pct { font-size:20px; min-width:56px; }
+    #tab-data .learn-reaction-strong { color:var(--ld-ink); font-weight:750;
+      font-variant-numeric:tabular-nums; }
+    #tab-data .learn-snapshot-box { background:transparent; border:0; border-radius:0;
+      padding:6px 0 0; margin-top:12px; }
+    #tab-data .learn-snapshot-svg { height:96px; }
+    #tab-data .learn-line { stroke:#2f6fed; stroke-width:2.5; }
+    #tab-data .learn-line-dot { fill:#2563eb; }
+    #tab-data .learn-empty { padding:10px 4px 4px; text-align:left; }
+    /* 深色：深蓝灰平面卡 + 发丝线，数字近白，蓝阶整体压暗一档 */
+    html.dark #tab-data { --ld-ink:#f1f5f9; --ld-sub:#a8b6c9; --ld-faint:#7e8ea6;
+      --ld-line:rgba(148,163,184,.14); --ld-accent:#5b93dd; }
+    html.dark #tab-data > div:first-child, html.dark #tab-data .learn-section,
+    html.dark #tab-data .learn-review-card { background:#182234;
+      border-color:var(--ld-line); box-shadow:none; }
+    html.dark #tab-data .learn-review-card { background:linear-gradient(180deg,#1b2942,#182234); }
+    html.dark #tab-data > div:first-child p { color:#a8b6c9; }
+    html.dark #tab-data > div:first-child button:first-of-type { background:#2563eb; color:#ffffff; }
+    html.dark #tab-data > div:first-child button:last-of-type { background:#22314d; color:#bfdbfe; }
+    html.dark #tab-data .learn-chip { background:#1e2a3f; border-color:var(--ld-line); }
+    html.dark #tab-data .learn-stat-card + .learn-stat-card,
+    html.dark #tab-data .learn-week-card + .learn-week-card,
+    html.dark #tab-data .learn-mode-card + .learn-mode-card { border-left-color:#26334a; }
+    html.dark #tab-data .learn-stat-num.rose { color:#fda4af; }
+    html.dark #tab-data .learn-stat-num.amber { color:#fcd34d; }
+    html.dark #tab-data .learn-progress { background:#26334a; }
+    html.dark #tab-data .learn-progress-fill { background:#5b93dd; }
+    html.dark #tab-data .learn-layer-seg.unlearned { background:#2b3850; }
+    html.dark #tab-data .learn-layer-seg.familiar { background:#8c4a5a; }
+    html.dark #tab-data .learn-layer-seg.learning { background:#8a6d33; }
+    html.dark #tab-data .learn-layer-seg.mastered { background:#3d6cae; }
+    html.dark #tab-data .learn-layer-seg.solid { background:#5b93dd; }
+    html.dark #tab-data .learn-heat-cell.heat-0 { background:#1e2a3f; color:#7e8ea6; }
+    html.dark #tab-data .learn-heat-cell.heat-1 { background:#22365a; color:#c7dbfa; }
+    html.dark #tab-data .learn-heat-cell.heat-2 { background:#2c4f8a; color:#e6effe; }
+    html.dark #tab-data .learn-heat-cell.heat-3 { background:#3d6cae; color:#ffffff; }
+    html.dark #tab-data .learn-heat-cell.heat-4 { background:#5b93dd; color:#0b1526; }
+    html.dark #tab-data .learn-heat-dot { background:#fb7185; box-shadow:0 0 0 2px rgba(24,34,52,.9); }
+    html.dark #tab-data .learn-due-bar { background:#33507e; }
+    html.dark #tab-data .learn-due-bar.today { background:#5b93dd; }
+    html.dark #tab-data .learn-due-bar.peak { background:#b97f22; }
+    html.dark #tab-data .learn-rank { color:#5f7089; }
+    html.dark #tab-data .learn-wrong-badge { background:#3a2230; color:#fda4af; }
+    html.dark #tab-data .learn-bars { border-bottom-color:#26334a; }
+    html.dark #tab-data .learn-bar { background:#5b93dd; }
+    html.dark #tab-data .learn-bar.zh { background:#c08a2d; }
+    html.dark #tab-data .learn-dot { background:#5b93dd; }
+    html.dark #tab-data .learn-dot.zh { background:#c08a2d; }
+    html.dark #tab-data .learn-group-chip { background:#1e2a3f; color:#a8b6c9; }
+    html.dark #tab-data .learn-group-chip.active { background:#e2e8f0; color:#0f172a; }
+    html.dark #tab-data .learn-mode-chip { background:#22365a; color:#bfdbfe; }
+    html.dark #tab-data .learn-mode-chip.zh { background:#3d2f16; color:#fcd34d; }
+    html.dark #tab-data .learn-round-chip { background:#173528; color:#6ee7b7; }
+    html.dark #tab-data .learn-round-chip.consolidation { background:#26334a; color:#a8b6c9; }
+    html.dark #tab-data .learn-row { border-top-color:#222f47; }
+    html.dark #tab-data .learn-line { stroke:#5b93dd; }
+    html.dark #tab-data .learn-line-dot { fill:#93c5fd; }
+    html.dark #tab-data .learn-primary-btn { background:#2563eb; color:#ffffff; }
+    html.dark #tab-data .learn-text-btn { color:#93c5fd; }
+    /* 桌面：留白再放大一档，标题不跟着膨胀（v2.39 放大口径保留在数字上） */
+    @media (min-width:1024px) {
+      #tab-data > div:first-child { padding:30px; }
+      #tab-data h2 { font-size:30px; }
+      #tab-data > div:first-child p { font-size:15.5px; }
+      #tab-data .learn-section, #tab-data .learn-review-card { padding:28px; margin-top:18px; }
+      #tab-data .learn-section:first-child { margin-top:0; }
+      #tab-data .learn-section-title { font-size:17px; }
+      #tab-data .learn-title { font-size:19px; }
+      #tab-data .learn-note { font-size:14.5px; }
+      #tab-data .learn-layer-num { font-size:28px; }
+      #tab-data .learn-heat-pct { font-size:20px; }
+      #tab-data .learn-stubborn-word { font-size:18px; }
+    }
+    @media (max-width:400px) {
+      #tab-data .learn-section, #tab-data .learn-review-card { padding:18px; }
+      #tab-data .learn-stat-card + .learn-stat-card,
+      #tab-data .learn-week-card + .learn-week-card { padding-left:10px; margin-left:10px; }
+    }
+
     /* 内容切换动画：只淡入，不从下面往上滑——之前是从 translateY(8px) 滑到 0，跳模块时看着就是从下往上跳了一小段 */
     @keyframes fadeSlide {
       from { opacity: 0; }
@@ -1408,8 +1628,8 @@
         </p>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="jumpToTab('tab-flash')" class="px-4 py-2.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">🎧 去读一轮</button>
-          <button onclick="jumpToTab('tab-quiz')" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">⚡ 去测一轮</button>
-          <button onclick="jumpToTab('tab-stubborn')" class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">📕 去攻错题本</button>
+          <button onclick="jumpToTab('tab-quiz')" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">去测一轮</button>
+          <button onclick="jumpToTab('tab-stubborn')" class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">去攻错题本</button>
           <button onclick="jumpToTab('tab-data')" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">📊 看学习数据</button>
         </div>
       </div>
@@ -1859,7 +2079,7 @@
     <!-- ========================================================================= -->
     <section id="tab-data" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-3">
-        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">📊 学习数据（看清掌握情况）</h2>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">学习数据</h2>
         <p class="text-sm sm:text-base text-slate-600">
           这里只回答一件事：<strong>哪些词真掌握了、哪些只是眼熟、哪些在遗忘、哪天不扎实</strong>。
           今日建议复习、熟练度分层、26 天热力格、未来 7 天到期、本周对比、顽固词榜、测验走势和反应速度都在下面，测验数据只是手段。答对但反应慢说明还不熟练，反应变快才是真在变熟，所以正确率和反应一起看。
@@ -1870,8 +2090,8 @@
           现在以英选中为主，中选英样本少时差距只供参考、不施压。
         </p>
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="jumpToTab('tab-quiz')" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">⚡ 去测一轮</button>
-          <button onclick="jumpToTab('tab-stubborn')" class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">📕 去攻错题本</button>
+          <button onclick="jumpToTab('tab-quiz')" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">去测一轮</button>
+          <button onclick="jumpToTab('tab-stubborn')" class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">去攻错题本</button>
         </div>
       </div>
 
@@ -3929,11 +4149,11 @@
       el.className = "learn-card learn-review-card";
       el.innerHTML =
         '<div class="learn-head"><div>' +
-          '<div class="learn-title">🌿 今日建议复习 <span class="learn-big">' + list.length + '</span> 词</div>' +
+          '<div class="learn-title">今日建议复习 <span class="learn-big">' + list.length + '</span> 词</div>' +
           '<p class="learn-note">挑的是最久没碰的错词和到期该回看的已掌握词（错词 ' + wrongN +
             ' 个、已掌握回看 ' + masteredN + ' 个）。今天已经练过的词不会推回来。不用全做完，测一轮看看还记不记得就好。</p>' +
         '</div>' +
-        '<button class="learn-primary-btn" onclick="startTodayReviewQuiz()">⚡ 用这组词开测</button></div>' +
+        '<button class="learn-primary-btn" onclick="startTodayReviewQuiz()">用这组词开测</button></div>' +
         '<div class="learn-chip-grid">' + shown.map((x) =>
           '<div class="learn-chip"><div class="learn-chip-word">' + escapeHtml(x.word.word) + '</div>' +
           '<div class="learn-chip-reason">' + escapeHtml(x.reason) + '</div></div>'
@@ -3986,7 +4206,7 @@
       const snaps = [...appState.dailySnapshots]
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       if (!snaps.length) {
-        return '<div class="learn-section"><div class="learn-section-title">🌱 已掌握量随天数</div>' +
+        return '<div class="learn-section"><div class="learn-section-title">已掌握量随天数</div>' +
           '<p class="learn-note">从今天开始，每天第一次打开会记一笔已掌握数，明天打开就能连成一条线。</p></div>';
       }
       const first = snaps[0], latest = snaps[snaps.length - 1];
@@ -4008,7 +4228,7 @@
           "；错题本从 " + first.stubborn + " 词到 " + latest.stubborn + " 词" +
           (latest.stubborn < first.stubborn ? "，没记住的在变少。" :
            latest.stubborn > first.stubborn ? "，新错的词在增加，优先攻错题本。" : "。");
-      return '<div class="learn-section"><div class="learn-section-title">🌱 已掌握量随天数</div>' +
+      return '<div class="learn-section"><div class="learn-section-title">已掌握量随天数</div>' +
         '<div class="learn-snapshot-box">' +
           '<div><span class="learn-big">' + latest.mastered + '</span> <strong>个已掌握</strong>' +
           '<span class="learn-note"> · 错题本 ' + latest.stubborn + ' 词（' + formatLearnDate(latest.date) + '打开时）</span></div>' +
@@ -4147,7 +4367,7 @@
         '<div class="learn-layer-card"><div class="learn-mode-name"><span class="learn-layer-dot ' + l.key +
         '"></span>' + l.name + '</div><div class="learn-layer-num">' + l.count +
         ' <small>词 · ' + l.pct + '%</small></div></div>').join("");
-      return '<div class="learn-section learn-glass"><div class="learn-section-title">🌈 熟练度分层（813 词卡在哪一层）</div>' +
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">熟练度分层</div>' +
         '<div class="learn-layer-bar" role="img" aria-label="熟练度分层条">' + segs + '</div>' +
         '<div class="learn-layer-grid">' + cards + '</div>' +
         '<p class="learn-note">' + d.sentence +
@@ -4194,7 +4414,7 @@
         '<span class="learn-heat-pct">' + x.pct + '%</span>' +
         '<span class="learn-heat-sub">' + x.mastered + "/" + x.total +
         (x.stubborn ? " · 错" + x.stubborn : "") + '</span></button>').join("");
-      return '<div class="learn-section learn-glass"><div class="learn-section-title">🗓️ 26 天热力格（哪天不扎实，点格子练那天）</div>' +
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">26 天掌握情况</div>' +
         '<div class="learn-heat-grid">' + cells + '</div>' +
         '<p class="learn-note">' + d.sentence + '</p></div>';
     }
@@ -4249,7 +4469,7 @@
         (b.offset === 0 && b.count > 0 ? " today" : b.offset === d.peakOffset && b.count > 0 ? " peak" : "") +
         '" style="height:' + Math.max(4, Math.round((b.count / max) * 84)) + 'px"></div></div>' +
         '<div class="learn-due-label">' + b.label + '</div></div>').join("");
-      return '<div class="learn-section learn-glass"><div class="learn-section-title">🔮 未来 7 天到期回看（已掌握词哪天该回测）</div>' +
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">未来 7 天到期回看</div>' +
         '<div class="learn-due-grid">' + cols + '</div>' +
         '<p class="learn-note">' + d.sentence +
         '间隔口径：曾错≥3次隔 3 天、错过隔 5 天、没错过隔 7 天。</p></div>';
@@ -4332,7 +4552,7 @@
         ? d.thisWeek.accuracy - d.lastWeek.accuracy : null;
       const reactDelta = d.thisWeek.avgReaction !== null && d.lastWeek.avgReaction !== null
         ? Math.round((d.thisWeek.avgReaction - d.lastWeek.avgReaction) * 10) / 10 : null;
-      return '<div class="learn-section learn-glass"><div class="learn-section-title">📈 本周 vs 上周（最近 7 天 vs 再往前 7 天）</div>' +
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">本周与上周</div>' +
         '<div class="learn-week-grid">' +
           card("已掌握净增", d.gainThis === null ? "—" : "+" + d.gainThis,
             d.gainLast === null ? "—" : "+" + d.gainLast, deltaChip(gainDelta, " 个", false)) +
@@ -4379,9 +4599,9 @@
         (x.lastCorrectAt ? " · 最近答对 " + formatLearnDateTime(x.lastCorrectAt) : "") +
         '</div></div><span class="learn-wrong-badge">错 ' + x.wrongCount + ' 次</span></div>').join("");
       return '<div class="learn-section learn-glass"><div class="learn-head"><div>' +
-        '<div class="learn-section-title">🧱 顽固词榜 Top ' + (d.list.length || 10) + '（反复忘的词）</div>' +
+        '<div class="learn-section-title">顽固词榜 Top ' + (d.list.length || 10) + '（反复忘的词）</div>' +
         '<p class="learn-note">' + d.sentence + '</p></div>' +
-        (d.list.length ? '<button class="learn-primary-btn" onclick="startStubbornTopQuiz()">⚡ 专练这 ' +
+        (d.list.length ? '<button class="learn-primary-btn" onclick="startStubbornTopQuiz()">专练这 ' +
           d.list.length + ' 词</button>' : "") +
         '</div>' + rows + '</div>';
     }
@@ -4465,7 +4685,7 @@
     function learnAnswerLogHtml() {
       const d = computeAnswerLogStats();
       if (!d.logCount) {
-        return '<div class="learn-section learn-glass"><div class="learn-section-title">🔬 逐题深挖（真保留率 / 攻克回流 / 反应慢榜）</div>' +
+        return '<div class="learn-section learn-glass"><div class="learn-section-title">逐题深挖</div>' +
           '<p class="learn-note">从这一版开始，每道题都会记下来（词、对错、反应秒数、是不是当天第一轮）。' +
           '测几轮、隔几天再测，这里就能算出隔 1/3/7 天还记得多少、错题攻克后又忘多少、哪些词答对但反应最慢。' +
           '之前的答题没有逐题记录，所以现在样本不足、不装准。</p></div>';
@@ -4493,16 +4713,16 @@
         '<div class="learn-row-sub">答对 ' + x.count + ' 次 · 最近答对 ' +
         formatLearnDateTime(x.lastAt * 1000) + '</div></div>' +
         '<span class="learn-wrong-badge">平均 ' + x.avg + ' 秒</span></div>').join("");
-      return '<div class="learn-section learn-glass"><div class="learn-section-title">🔬 真保留率（上次答对，隔几天第一轮还对多少）</div>' +
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">真保留率</div>' +
         '<div class="learn-week-grid">' + bucketCards + '</div>' +
         '<p class="learn-note">' + retentionSentence + '只算当天第一轮，巩固轮不算。</p></div>' +
-        '<div class="learn-section learn-glass"><div class="learn-section-title">♻️ 错题攻克与回流</div>' +
+        '<div class="learn-section learn-glass"><div class="learn-section-title">错题攻克与回流</div>' +
         '<div class="learn-stat-grid">' +
           '<div class="learn-stat-card"><div class="learn-stat-num rose">' + d.everWrong + '</div><div class="learn-mode-name">日志里错过的词</div></div>' +
           '<div class="learn-stat-card"><div class="learn-stat-num">' + (d.conquerRate === null ? "—" : d.conquerRate + "%") + '</div><div class="learn-mode-name">后来攻克率</div></div>' +
           '<div class="learn-stat-card"><div class="learn-stat-num amber">' + (d.relapseRate === null ? "—" : d.relapseRate + "%") + '</div><div class="learn-mode-name">攻克后回流率</div></div>' +
         '</div><p class="learn-note">' + conquerSentence + '</p></div>' +
-        '<div class="learn-section learn-glass"><div class="learn-section-title">🐢 每词反应慢榜（答对但想得久，眼熟未熟练）</div>' +
+        '<div class="learn-section learn-glass"><div class="learn-section-title">每词反应慢榜</div>' +
         (d.slow.length ? slowRows +
           '<p class="learn-note">按答对平均反应从慢到快' +
           (d.slowMinCount === 1 ? "；样本还少，答对 1 次的也列了，仅供参考" : "（至少答对 2 次才上榜）") +
@@ -4763,7 +4983,7 @@
         ANSWER_LOG_LIMIT + ' 条（一条约 80 字节，满了约 4MB），超了自动滚掉最旧的。导出备份会一起带上。</p>';
       if (!hist.length) {
         body.innerHTML =
-          '<div class="learn-empty"><div style="font-size:40px">📈</div>' +
+          '<div class="learn-empty">' +
           '<div class="learn-section-title">还没有测验记录</div>' +
           '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率与反应速度走势，' +
           '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
@@ -4926,7 +5146,7 @@
           '<div class="learn-bar first-round' + (h.mode === "zh" ? " zh" : "") +
             '" style="height:' + (h.avgReactionSec ? Math.max(4, Math.min(72, h.avgReactionSec * 12)) : 4) + 'px"></div>' +
         '</div>').join("");
-      const reactionSectionHtml = '<div class="learn-section"><div class="learn-section-title">⚡ 「' +
+      const reactionSectionHtml = '<div class="learn-section"><div class="learn-section-title">「' +
         escapeHtml(groupLabel) + '」反应速度走势（只看当天第一轮' +
         (latestGroupFirst ? " · " + (latestGroupFirst.mode === "zh" ? "中选英" : "英选中") : "") + '）</div>' +
         (reactionRecent.length
@@ -11498,7 +11718,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.42";
+    const WEB_VERSION = "2.43";
     let changelogLoaded = false;
 
     function isInAppShell() {
