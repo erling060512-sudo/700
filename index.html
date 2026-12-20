@@ -370,6 +370,87 @@
        与浅色同一突出程度；未选中与浅色不动。 */
     html.dark .bg-slate-100 > .bg-white { background-color: #334155; }
 
+    /* v2.34：学习数据记录（测验历史 / 今日建议复习 / 掌握率 / 每日快照）。
+       图文结合、关键数字放大、每块配一句话说明；配色只用站内已有的
+       蓝/琥珀/绿/红与 slate，深色沿 v2.33 口径（深蓝底 #23406e→#1c3358、
+       亮蓝边 #60a5fa、胶囊选中 #334155）。新类走自定义 CSS，不依赖
+       Tailwind 预编译里有没有对应工具类；手机不横向滚动。 */
+    .learn-card { background:#ffffff; border:1px solid rgba(226,232,240,.9); border-radius:24px; padding:20px; box-shadow:0 1px 2px rgba(15,23,42,.05); }
+    .learn-review-card { background:linear-gradient(180deg,#eff6ff,#ffffff); border-color:#bfdbfe; }
+    .learn-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .learn-title { font-size:18px; font-weight:900; color:#0f172a; line-height:1.35; }
+    .learn-big { font-size:30px; font-weight:900; color:#1e3a8a; line-height:1; vertical-align:-3px; }
+    .learn-note { font-size:13px; color:#475569; line-height:1.6; margin-top:4px; }
+    .learn-primary-btn { background:#f59e0b; color:#ffffff; font-weight:900; font-size:14px; border:0; border-radius:16px; padding:12px 18px; cursor:pointer; box-shadow:0 1px 2px rgba(15,23,42,.12); }
+    .learn-primary-btn:hover { background:#d97706; }
+    .learn-text-btn { background:transparent; border:0; color:#1e3a8a; font-weight:900; font-size:13px; padding:8px 2px 0; cursor:pointer; }
+    .learn-chip-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:8px; margin-top:14px; }
+    .learn-chip { background:#ffffff; border:1px solid #dbeafe; border-radius:14px; padding:8px 10px; min-width:0; }
+    .learn-chip-word { font-weight:900; color:#0f172a; font-size:15px; overflow-wrap:anywhere; }
+    .learn-chip-reason { font-size:11px; color:#64748b; line-height:1.45; margin-top:2px; }
+    .learn-section { margin-top:20px; }
+    .learn-section:first-child { margin-top:0; }
+    .learn-section-title { font-size:16px; font-weight:900; color:#0f172a; }
+    .learn-mode-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .learn-mode-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; padding:14px; min-width:0; }
+    .learn-mode-name { font-size:13px; font-weight:900; color:#334155; }
+    .learn-mode-pct { font-size:34px; font-weight:900; line-height:1.1; color:#1e3a8a; }
+    .learn-mode-pct.zh { color:#b45309; }
+    .learn-progress { height:10px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-top:8px; }
+    .learn-progress-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#2563eb,#60a5fa); }
+    .learn-progress-fill.zh { background:linear-gradient(90deg,#d97706,#fbbf24); }
+    .learn-progress-fill.plan { background:linear-gradient(90deg,#059669,#34d399); }
+    .learn-bars { display:flex; align-items:flex-end; gap:4px; height:104px; margin-top:12px; padding:10px 8px 0; background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; }
+    .learn-bar-wrap { flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; }
+    .learn-bar { width:100%; max-width:26px; min-height:4px; border-radius:6px 6px 2px 2px; background:linear-gradient(180deg,#60a5fa,#2563eb); }
+    .learn-bar.zh { background:linear-gradient(180deg,#fbbf24,#d97706); }
+    .learn-bar-label { font-size:10px; font-weight:800; color:#64748b; line-height:1; }
+    .learn-legend { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; font-weight:800; color:#475569; margin-top:8px; }
+    .learn-dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; background:#2563eb; }
+    .learn-dot.zh { background:#d97706; }
+    .learn-row { display:flex; align-items:center; gap:12px; padding:11px 2px; border-top:1px solid #f1f5f9; }
+    .learn-row-main { flex:1 1 auto; min-width:0; }
+    .learn-row-title { font-size:14px; font-weight:900; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .learn-row-sub { font-size:12px; color:#64748b; line-height:1.55; }
+    .learn-row-pct { font-size:24px; font-weight:900; color:#1e3a8a; min-width:64px; text-align:right; }
+    .learn-mode-chip { display:inline-block; font-size:11px; font-weight:900; color:#1e3a8a; background:#dbeafe; border-radius:999px; padding:1px 8px; margin-right:6px; vertical-align:1px; }
+    .learn-mode-chip.zh { color:#92400e; background:#fef3c7; }
+    .learn-snapshot-box { background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; padding:14px; margin-top:10px; }
+    .learn-snapshot-svg { width:100%; height:110px; display:block; }
+    .learn-line { fill:none; stroke:#2563eb; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+    .learn-line-dot { fill:#2563eb; }
+    .learn-empty { text-align:center; padding:26px 12px; }
+    html.dark .learn-card { background:#1e293b; border-color:#334155; }
+    html.dark .learn-review-card { background:linear-gradient(180deg,#23406e,#1c3358); border-color:#60a5fa; }
+    html.dark .learn-title, html.dark .learn-section-title, html.dark .learn-chip-word, html.dark .learn-row-title { color:#f1f5f9; }
+    html.dark .learn-big, html.dark .learn-mode-pct, html.dark .learn-row-pct { color:#93c5fd; }
+    html.dark .learn-mode-pct.zh { color:#fcd34d; }
+    html.dark .learn-note, html.dark .learn-chip-reason, html.dark .learn-row-sub, html.dark .learn-legend, html.dark .learn-bar-label { color:#cbd5e1; }
+    html.dark .learn-chip { background:rgba(15,23,42,.45); border-color:rgba(96,165,250,.45); }
+    html.dark .learn-mode-card, html.dark .learn-bars, html.dark .learn-snapshot-box { background:#0f172a; border-color:#334155; }
+    html.dark .learn-mode-name { color:#e2e8f0; }
+    html.dark .learn-progress { background:#334155; }
+    html.dark .learn-row { border-top-color:#334155; }
+    html.dark .learn-mode-chip { color:#bfdbfe; background:#1e3a8a; }
+    html.dark .learn-mode-chip.zh { color:#fde68a; background:#78350f; }
+    html.dark .learn-text-btn { color:#93c5fd; }
+    html.dark .learn-line { stroke:#60a5fa; }
+    html.dark .learn-line-dot { fill:#60a5fa; }
+    .learn-group-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .learn-group-chip { border:1px solid #bfdbfe; background:#eff6ff; color:#1e3a8a; font-size:13px; font-weight:900; border-radius:999px; padding:7px 13px; cursor:pointer; max-width:100%; overflow-wrap:anywhere; text-align:left; }
+    .learn-group-chip.active { background:#1e3a8a; border-color:#1e3a8a; color:#ffffff; }
+    html.dark .learn-group-chip { background:#172554; border-color:#1e40af; color:#bfdbfe; }
+    html.dark .learn-group-chip.active { background:#334155; border-color:#60a5fa; color:#ffffff; }
+    .learn-stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
+    .learn-stat-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; padding:12px; min-width:0; }
+    .learn-stat-num { font-size:30px; font-weight:900; line-height:1.1; color:#047857; }
+    .learn-stat-num.rose { color:#be123c; }
+    .learn-stat-num.amber { color:#b45309; }
+    html.dark .learn-stat-card { background:#0f172a; border-color:#334155; }
+    html.dark .learn-stat-num { color:#6ee7b7; }
+    html.dark .learn-stat-num.rose { color:#fda4af; }
+    html.dark .learn-stat-num.amber { color:#fcd34d; }
+
     /* 内容切换动画：只淡入，不从下面往上滑——之前是从 translateY(8px) 滑到 0，跳模块时看着就是从下往上跳了一小段 */
     @keyframes fadeSlide {
       from { opacity: 0; }
@@ -1163,6 +1244,9 @@
             <button onclick="toggleQuizAutoSpeak()" id="btn-quiz-autospeak" class="px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
               🔊 出题自动读音：开
             </button>
+            <button onclick="openQuizHistory()" class="px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
+              📈 历史记录
+            </button>
             <button onclick="startNewQuiz()" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
               🔄 重新抽题
             </button>
@@ -1213,6 +1297,9 @@
           </div>
         </div>
       </div>
+
+      <!-- v2.34：今日建议复习卡（有到期词才显示，renderTodayReviewCard 懒渲染） -->
+      <div id="today-review-card" class="hidden"></div>
 
       <div id="quiz-stage" class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/90">
         <!-- JS 动态渲染 -->
@@ -1311,6 +1398,9 @@
             </button>
             <button onclick="setStubbornSort('alpha')" id="sort-sb-alpha" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               🔤 按字母表 A→Z
+            </button>
+            <button onclick="setStubbornSort('stale')" id="sort-sb-stale" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              🕰️ 最久没碰
             </button>
             <!-- v1.48：顺序/打乱改成胶囊分段（跟空间闪卡一样：顺序练习/随机打乱并排，点哪个就是哪个；之前是单个切换按钮；排序按钮保持原样，跟空间一样是独立按钮） -->
             <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
@@ -1437,6 +1527,20 @@
           ✅ 确认导入并还原学习进度
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- v2.34：测验历史记录弹窗（打开时才渲染，见 renderQuizHistory） -->
+  <div id="quiz-history-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeQuizHistory()">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">📈 测验历史记录</h3>
+          <p class="text-xs text-slate-500 font-bold mt-0.5">看走势和两种模式的差距，不用盯着单个数字</p>
+        </div>
+        <button onclick="closeQuizHistory()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center">✕</button>
+      </div>
+      <div id="quiz-history-body"></div>
     </div>
   </div>
 
@@ -2872,7 +2976,11 @@
       quizSeconds: 5,         // 5 | 4 | 0
       batchReadRepeat: 1,     // v2.11：连读遍数 1 | 3（原单词加短语模式取消，连读只读单词）
       batchReadSpeed: "fast", // v2.30：快/中/慢全局总设置，第一次默认快档，改后记住、换词库跟随
-      quizAutoSpeak: true
+      quizAutoSpeak: true,
+      // v2.34 学习数据记录（只加可选字段，旧备份没有就默认空，见解析器 F 段）：
+      quizHistory: [],        // 每轮测验汇总（不记每题流水）：[{t,mode,scopes,scope,scopeLabel,total,correct,accuracy,avgReactionSec,durationSec}]，上限最近 200 轮
+      wordLastAnswer: {},     // 每词最近答对/答错时间戳：{ "A-1": {lastCorrectAt,lastWrongAt} }
+      dailySnapshots: []      // 每天第一次打开的快照：[{date:"2026-12-20",mastered,stubborn}]，上限最近 180 天
     };
 
     let currentTab = "tab-guide";
@@ -2978,8 +3086,653 @@
       questionStartTs: 0,
       reactionTimes: [],
       roundWrongIds: [],
-      mode: "en"
+      mode: "en",
+      // v2.34：本轮题库标识/名称（开轮时捕获，历史记录用）、整轮计时与防重复记
+      scope: "ALL",
+      scopeLabel: "",
+      roundStartedAt: 0,
+      answeredCount: 0,
+      historyRecorded: false
     };
+
+    // =========================================================================
+    // 4.5 学习数据记录（v2.34）：测验历史 / 每词最近对错时间 / 每日快照 /
+    // 今日建议复习。只记轮次汇总，不记每题流水、不做学习时长统计；
+    // 写入挂在答题/完成处，不改判题逻辑；历史与建议卡打开/进页才渲染。
+    // 存档只加三个可选字段（quizHistory / wordLastAnswer / dailySnapshots），
+    // 旧备份没有就默认空；上限与合并口径见解析器 F 段和下面 merge 函数。
+    // =========================================================================
+    const QUIZ_HISTORY_LIMIT = 200;    // 测验历史最多保留最近 200 轮，超了滚掉最旧的
+    const DAILY_SNAPSHOT_LIMIT = 180;  // 每日快照最多保留最近 180 天
+    const TODAY_REVIEW_LIMIT = 20;     // 今日建议复习最多推 20 词
+    let todayReviewExpanded = false;
+    let quizHistoryGroupKey = null; // 历史弹窗当前看的题库组合（null=最近一轮的组合）
+    let learningSaveTimer = null;
+
+    function ensureLearningData() {
+      if (!Array.isArray(appState.quizHistory)) appState.quizHistory = [];
+      if (!appState.wordLastAnswer || typeof appState.wordLastAnswer !== "object" || Array.isArray(appState.wordLastAnswer)) appState.wordLastAnswer = {};
+      if (!Array.isArray(appState.dailySnapshots)) appState.dailySnapshots = [];
+    }
+    // 本地日期键（按用户所在时区的日历日，不是 UTC）
+    function localDateKey(ts) {
+      const d = new Date(ts || Date.now());
+      const pad = (n) => String(n).padStart(2, "0");
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+    function formatLearnDateTime(ts) {
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, "0");
+      return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+    function formatLearnDate(dateStr) {
+      const p = String(dateStr || "").split("-");
+      return p.length === 3 ? Number(p[1]) + "月" + Number(p[2]) + "日" : String(dateStr || "");
+    }
+    function formatLearnDuration(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      if (s < 60) return s + " 秒";
+      return Math.floor(s / 60) + " 分 " + (s % 60) + " 秒";
+    }
+    // 答题后延迟落盘（只用于原本不存档的那条路）：不阻塞答题动画，
+    // 250ms 内连答只存一次；整轮完成记历史时会立刻存并取消这个定时器。
+    function scheduleLearningSave() {
+      if (learningSaveTimer) return;
+      learningSaveTimer = setTimeout(() => { learningSaveTimer = null; saveState(); }, 250);
+    }
+    // 每词最近答对/答错时间戳。只改内存：答错走 addWordToStubborn 的存档、
+    // 答对新标掌握走原存档、其余答对走 scheduleLearningSave，不重复写盘。
+    function recordWordAnswer(wordId, isCorrect, ts) {
+      ensureLearningData();
+      const now = ts || Date.now();
+      const rec = appState.wordLastAnswer[wordId] || {};
+      if (isCorrect) rec.lastCorrectAt = Math.max(rec.lastCorrectAt || 0, now);
+      else rec.lastWrongAt = Math.max(rec.lastWrongAt || 0, now);
+      appState.wordLastAnswer[wordId] = rec;
+    }
+    function wordLastTouchAt(wordId) {
+      const rec = (appState.wordLastAnswer || {})[wordId] || {};
+      return Math.max(rec.lastCorrectAt || 0, rec.lastWrongAt || 0);
+    }
+    // 每日快照：每天第一次打开记一笔（已掌握数 + 错题本词数），同日不重复、
+    // 也不更新（记的是当天打开那一刻的量）。返回是否新增。
+    function recordDailySnapshot(nowTs) {
+      ensureLearningData();
+      const today = localDateKey(nowTs);
+      if (appState.dailySnapshots.some((s) => s && s.date === today)) return false;
+      appState.dailySnapshots.push({
+        date: today,
+        mastered: appState.masteredIds.length,
+        stubborn: appState.stubbornIds.length
+      });
+      appState.dailySnapshots.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      if (appState.dailySnapshots.length > DAILY_SNAPSHOT_LIMIT) {
+        appState.dailySnapshots = appState.dailySnapshots.slice(-DAILY_SNAPSHOT_LIMIT);
+      }
+      saveState();
+      return true;
+    }
+    // 题库组合显示名：如实写清选了哪几天/哪个错题库/全部，不用笼统名字。
+    // 多选含 ALL 时实际按全部随机抽 10 题出题，组合归一为 ["ALL"]。
+    function normalizeQuizScopes(scopes) {
+      const list = (Array.isArray(scopes) ? scopes : [scopes])
+        .map((x) => String(x || "")).filter((x) => /^[A-Za-z0-9_+-]+$/.test(x));
+      if (!list.length) return ["ALL"];
+      if (list.includes("ALL")) return ["ALL"];
+      return [...new Set(list)];
+    }
+    function quizScopeLabelFor(scopes) {
+      const list = normalizeQuizScopes(scopes);
+      const dayNums = list.filter((x) => /^DAY_\d+$/.test(x))
+        .map((x) => Number(x.slice(4))).sort((a, b) => a - b);
+      if (dayNums.length === list.length) {
+        if (dayNums.length === 26 && dayNums[0] === 1 && dayNums[25] === 26) return "Day 1–26（全部26天）";
+        return "Day " + dayNums.join("、") + (dayNums.length > 1 ? "（" + dayNums.length + "天组合）" : "");
+      }
+      const names = {
+        ALL: "全部词库（随机抽10题）", STUBBORN: "错题本主栏",
+        MASTERED_WRONG: "已攻克错题", STUBBORN_HIGH_RISK: "未攻克高频（错≥3次）",
+        MASTERED_HIGH_RISK: "已攻克高频（错≥3次）", HIGH_RISK: "全部历史高频错题（错≥3次）",
+        UNMASTERED: "尚未掌握", MASTERED: "已掌握",
+        REVIEW_TODAY: "今日建议复习", RETAKE_WRONG: "再测本轮错题"
+      };
+      return list.map((x) => {
+        if (names[x]) return names[x];
+        const dw = x.match(/^DAYWRONG_(\d+)$/);
+        if (dw) return "Day " + dw[1] + " 错题";
+        const d = x.match(/^DAY_(\d+)$/);
+        if (d) return "Day " + d[1];
+        return x;
+      }).join(" + ");
+    }
+    // 一条历史的题库组合（旧记录只有 scope 字符串时也能推出）与分组键：
+    // 组合排序后拼键，选的顺序不同但组合相同算同一组。
+    function quizHistoryScopes(h) {
+      return normalizeQuizScopes(h && Array.isArray(h.scopes) && h.scopes.length ? h.scopes : [h && h.scope]);
+    }
+    function quizHistoryGroupKeyOf(h) {
+      return [...quizHistoryScopes(h)].sort().join("|");
+    }
+    // 一轮完成记一条历史（renderQuizSummary 调，historyRecorded 防重复）。
+    // avgReactionSec 沿用本轮 reactionTimes 口径：只统计答对题的反应秒数，
+    // 界面文案写明「答对平均反应」；一题没答对记 null。
+    // durationSec 从点「开始测验」到看成绩报告，含看反馈的时间，只记本轮、
+    // 不做累计学习时长。
+    function recordQuizHistoryIfNeeded() {
+      if (quizState.historyRecorded || !quizState.questions.length) return false;
+      ensureLearningData();
+      const total = quizState.questions.length;
+      const now = Date.now();
+      const startedAt = quizState.roundStartedAt || now;
+      const avg = quizState.reactionTimes.length
+        ? Math.round((quizState.reactionTimes.reduce((a, b) => a + b, 0) / quizState.reactionTimes.length) * 10) / 10
+        : null;
+      appState.quizHistory.push({
+        t: now,
+        mode: quizState.mode === "zh" ? "zh" : "en",
+        scopes: normalizeQuizScopes(quizState.scopes && quizState.scopes.length ? quizState.scopes : [quizState.scope]),
+        scope: normalizeQuizScopes(quizState.scopes && quizState.scopes.length ? quizState.scopes : [quizState.scope]).join("+"),
+        scopeLabel: quizState.scopeLabel || quizScopeLabelFor(quizState.scopes || [quizState.scope]),
+        total,
+        correct: quizState.score,
+        accuracy: Math.round((quizState.score / total) * 100),
+        avgReactionSec: avg,
+        durationSec: Math.round(Math.max(0, (now - startedAt) / 1000) * 10) / 10
+      });
+      appState.quizHistory.sort((a, b) => a.t - b.t);
+      if (appState.quizHistory.length > QUIZ_HISTORY_LIMIT) {
+        appState.quizHistory = appState.quizHistory.slice(-QUIZ_HISTORY_LIMIT);
+      }
+      quizState.historyRecorded = true;
+      if (learningSaveTimer) { clearTimeout(learningSaveTimer); learningSaveTimer = null; }
+      saveState();
+      return true;
+    }
+    // ---- 导入合并口径（智能合并用；覆盖导入直接用解析结果，见 applyImportedData）----
+    // 测验历史：按 时间+模式+题库组合+题数+答对数 去重（同一轮从两台设备导进来只留一条），
+    // 按时间排序、保留最近 200 轮。
+    function quizHistoryKey(h) {
+      return [h.t, h.mode, quizHistoryGroupKeyOf(h), h.total, h.correct].join("|");
+    }
+    function mergeQuizHistory(a, b) {
+      const map = new Map();
+      [...(a || []), ...(b || [])].forEach((h) => { if (h && h.t) map.set(quizHistoryKey(h), h); });
+      return Array.from(map.values()).sort((x, y) => x.t - y.t).slice(-QUIZ_HISTORY_LIMIT);
+    }
+    // 每词最近对错时间：逐词逐项取最新时间戳。
+    function mergeWordLastAnswer(a, b) {
+      const out = {};
+      [a || {}, b || {}].forEach((src) => {
+        Object.keys(src).forEach((id) => {
+          const rec = src[id] || {};
+          const cur = out[id] || {};
+          if (rec.lastCorrectAt) cur.lastCorrectAt = Math.max(cur.lastCorrectAt || 0, rec.lastCorrectAt);
+          if (rec.lastWrongAt) cur.lastWrongAt = Math.max(cur.lastWrongAt || 0, rec.lastWrongAt);
+          if (cur.lastCorrectAt || cur.lastWrongAt) out[id] = cur;
+        });
+      });
+      return out;
+    }
+    // 每日快照：按日期合并；同日两份取已掌握数较大的（同一天在两台设备打开，
+    // 掌握多的那份更接近当天实际进度），掌握数相同取错题数较大的。
+    function mergeDailySnapshots(a, b) {
+      const map = new Map();
+      [...(a || []), ...(b || [])].forEach((s) => {
+        if (!s || !s.date) return;
+        const cur = map.get(s.date);
+        if (!cur || s.mastered > cur.mastered ||
+            (s.mastered === cur.mastered && s.stubborn > cur.stubborn)) map.set(s.date, s);
+      });
+      return Array.from(map.values())
+        .sort((x, y) => String(x.date).localeCompare(String(y.date)))
+        .slice(-DAILY_SNAPSHOT_LIMIT);
+    }
+    // ---- 今日建议复习（简单可解释的记忆曲线口径）----
+    // 错词（错题本主栏）：距上次答错越久、错次越多越优先
+    //   分 = min(距上次答错天数,30)×2 + min(错次,10)×3；
+    //   没答题时间记录的旧错词按 14 天算并额外 +6，先确认还记不记得；
+    //   最近答对过（对的时间晚于错的时间）扣 8 分，刚想起来就先放一放；
+    //   今天刚答错且错次 <3 的不重复推（本轮错题重测已经覆盖），明天再推。
+    // 已掌握词：按错次定回看间隔——错 ≥3 次隔 3 天、错过隔 5 天、没错过隔 7 天，
+    //   超过间隔才到期；分 = min(超期天数,30)×2 + min(错次,10)×2；
+    //   没答题时间记录的已掌握词按超期 7 天算并 +4，分批回看确认。
+    // 总量最多 20 词：先取错词最多 14 + 已掌握最多 6，不够再用另一边补满。
+    function computeTodayReviewWords(nowTs) {
+      ensureLearningData();
+      const now = nowTs || Date.now();
+      const DAY = 86400000;
+      const mSet = masteredSet(), sbSet = stubbornSet();
+      const wrong = [], mastered = [];
+      VOCAB_DATA.forEach((w) => {
+        const rec = appState.wordLastAnswer[w.id] || {};
+        const wc = appState.wrongCounts[w.id] || 0;
+        if (sbSet.has(w.id)) {
+          const lastWrong = rec.lastWrongAt || 0;
+          const lastCorrect = rec.lastCorrectAt || 0;
+          const daysWrong = lastWrong ? Math.floor((now - lastWrong) / DAY) : null;
+          if (daysWrong !== null && now - lastWrong < 12 * 3600000 && wc < 3) return;
+          let score = (daysWrong === null ? 14 : Math.min(daysWrong, 30)) * 2 + Math.min(wc, 10) * 3;
+          if (daysWrong === null) score += 6;
+          if (lastCorrect > lastWrong) score -= 8;
+          wrong.push({
+            word: w, kind: "wrong", score, wrongCount: wc, days: daysWrong,
+            reason: daysWrong === null
+              ? "错过 " + wc + " 次 · 还没有答题记录，先确认一下"
+              : "错过 " + wc + " 次 · " + (daysWrong === 0 ? "今天答错过" : daysWrong + " 天没碰")
+          });
+        } else if (mSet.has(w.id)) {
+          const interval = wc >= 3 ? 3 : (wc > 0 ? 5 : 7);
+          const lastCorrect = rec.lastCorrectAt || 0;
+          const days = lastCorrect ? Math.floor((now - lastCorrect) / DAY) : null;
+          if (days !== null && days < interval) return;
+          const overdue = days === null ? 7 : Math.min(days - interval, 30);
+          const score = overdue * 2 + Math.min(wc, 10) * 2 + (days === null ? 4 : 0);
+          mastered.push({
+            word: w, kind: "mastered", score, wrongCount: wc, days,
+            reason: days === null
+              ? "已掌握 · 还没有答题记录，回看一下"
+              : "已掌握 · " + days + " 天没测过" + (wc ? " · 曾错 " + wc + " 次" : "")
+          });
+        }
+      });
+      const byScore = (a, b) => (b.score - a.score) || (b.wrongCount - a.wrongCount) ||
+        a.word.word.localeCompare(b.word.word);
+      wrong.sort(byScore);
+      mastered.sort(byScore);
+      const picked = [];
+      let wi = 0, mi = 0;
+      while (wi < wrong.length && wi < 14 && picked.length < TODAY_REVIEW_LIMIT) picked.push(wrong[wi++]);
+      while (mi < mastered.length && mi < 6 && picked.length < TODAY_REVIEW_LIMIT) picked.push(mastered[mi++]);
+      while (picked.length < TODAY_REVIEW_LIMIT && (wi < wrong.length || mi < mastered.length)) {
+        if (wi < wrong.length) picked.push(wrong[wi++]);
+        if (picked.length < TODAY_REVIEW_LIMIT && mi < mastered.length) picked.push(mastered[mi++]);
+      }
+      return picked;
+    }
+    function renderTodayReviewCard() {
+      const el = document.getElementById("today-review-card");
+      if (!el) return;
+      const list = computeTodayReviewWords();
+      if (!list.length) { el.className = "hidden"; el.innerHTML = ""; return; }
+      const wrongN = list.filter((x) => x.kind === "wrong").length;
+      const masteredN = list.length - wrongN;
+      const shown = todayReviewExpanded ? list : list.slice(0, 8);
+      el.className = "learn-card learn-review-card";
+      el.innerHTML =
+        '<div class="learn-head"><div>' +
+          '<div class="learn-title">🌿 今日建议复习 <span class="learn-big">' + list.length + '</span> 词</div>' +
+          '<p class="learn-note">挑的是最久没碰的错词和到期该回看的已掌握词（错词 ' + wrongN +
+            ' 个、已掌握回看 ' + masteredN + ' 个）。不用全做完，测一轮看看还记不记得就好。</p>' +
+        '</div>' +
+        '<button class="learn-primary-btn" onclick="startTodayReviewQuiz()">⚡ 用这组词开测</button></div>' +
+        '<div class="learn-chip-grid">' + shown.map((x) =>
+          '<div class="learn-chip"><div class="learn-chip-word">' + escapeHtml(x.word.word) + '</div>' +
+          '<div class="learn-chip-reason">' + escapeHtml(x.reason) + '</div></div>'
+        ).join("") + '</div>' +
+        (list.length > 8
+          ? '<button class="learn-text-btn" onclick="toggleTodayReviewExpanded()">' +
+            (todayReviewExpanded ? "收起" : "看全部 " + list.length + " 词") + '</button>'
+          : "");
+    }
+    function toggleTodayReviewExpanded() {
+      todayReviewExpanded = !todayReviewExpanded;
+      renderTodayReviewCard();
+    }
+    function startTodayReviewQuiz() {
+      const list = computeTodayReviewWords();
+      if (!list.length) {
+        showToast("今天先不用特意复习，按计划往下学就好", "🌿", 2400);
+        renderTodayReviewCard();
+        return;
+      }
+      // 复用带组开测：整组词原样进一轮（打乱顺序，免得按卡片顺序背）
+      startQuizFromWords(shuffleArray(list.map((x) => x.word)),
+        { scopes: ["REVIEW_TODAY"] });
+      const stage = document.getElementById("quiz-stage");
+      if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    // ---- 测验历史弹窗（打开时才渲染，懒加载）----
+    function openQuizHistory() {
+      quizHistoryGroupKey = null; // 每次打开默认看最近一轮的题库组合
+      renderQuizHistory();
+      document.getElementById("quiz-history-modal").classList.remove("hidden");
+    }
+    function selectQuizHistoryGroup(key) {
+      quizHistoryGroupKey = key;
+      renderQuizHistory();
+    }
+    function closeQuizHistory() {
+      document.getElementById("quiz-history-modal").classList.add("hidden");
+    }
+    function learnSnapshotHtml() {
+      const snaps = [...appState.dailySnapshots]
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      if (!snaps.length) {
+        return '<div class="learn-section"><div class="learn-section-title">🌱 已掌握量随天数</div>' +
+          '<p class="learn-note">从今天开始，每天第一次打开会记一笔已掌握数，明天打开就能连成一条线。</p></div>';
+      }
+      const first = snaps[0], latest = snaps[snaps.length - 1];
+      const max = Math.max(10, ...snaps.map((s) => s.mastered || 0));
+      const pts = snaps.map((s, i) => {
+        const x = snaps.length === 1 ? 160 : 10 + (i / (snaps.length - 1)) * 300;
+        const y = 96 - ((s.mastered || 0) / max) * 78;
+        return x.toFixed(1) + "," + y.toFixed(1);
+      }).join(" ");
+      const lastPt = pts.split(" ").pop().split(",");
+      const gain = (latest.mastered || 0) - (first.mastered || 0);
+      const sentence = snaps.length === 1
+        ? "今天记下第一笔，明天打开就能看到它往上走。"
+        : "从" + formatLearnDate(first.date) + "到" + formatLearnDate(latest.date) +
+          "，已掌握从 " + first.mastered + " 个到 " + latest.mastered + " 个" +
+          (gain > 0 ? "，多了 " + gain + " 个" :
+           gain < 0 ? "，少了 " + (-gain) + " 个，多半是错题回到了错题本" :
+           "，暂时持平") +
+          "；错题本从 " + first.stubborn + " 词到 " + latest.stubborn + " 词" +
+          (latest.stubborn < first.stubborn ? "，没记住的在变少。" :
+           latest.stubborn > first.stubborn ? "，新错的词在增加，优先攻错题本。" : "。");
+      return '<div class="learn-section"><div class="learn-section-title">🌱 已掌握量随天数</div>' +
+        '<div class="learn-snapshot-box">' +
+          '<div><span class="learn-big">' + latest.mastered + '</span> <strong>个已掌握</strong>' +
+          '<span class="learn-note"> · 错题本 ' + latest.stubborn + ' 词（' + formatLearnDate(latest.date) + '打开时）</span></div>' +
+          '<svg class="learn-snapshot-svg" viewBox="0 0 320 110" preserveAspectRatio="none" aria-hidden="true">' +
+            '<polyline class="learn-line" points="' + pts + '"></polyline>' +
+            '<circle class="learn-line-dot" cx="' + lastPt[0] + '" cy="' + lastPt[1] + '" r="4"></circle>' +
+          '</svg>' +
+          '<div class="learn-legend"><span>' + formatLearnDate(first.date) + '</span>' +
+          '<span style="margin-left:auto">' + formatLearnDate(latest.date) + '</span></div>' +
+        '</div><p class="learn-note">' + sentence + '</p></div>';
+    }
+    // 掌握情况一眼看（v2.34 核心口径）：记录最终服务于看清单词掌握情况——
+    // 哪些真掌握、哪些还没记住、哪些到期在遗忘、哪天内容最不扎实。
+    // 真掌握 = 已标掌握且不在错题本；还没记住 = 错题本主栏；
+    // 到期回看 = 已掌握但超过回看间隔没测过（间隔口径同今日建议复习）。
+    function learnMasteryHtml() {
+      ensureLearningData();
+      const mSet = masteredSet(), sbSet = stubbornSet();
+      const now = Date.now(), DAY = 86400000;
+      let masteredOnly = 0, stubbornN = 0, highRisk = 0, dueMastered = 0;
+      const dayStat = {};
+      VOCAB_DATA.forEach((w) => {
+        const wc = appState.wrongCounts[w.id] || 0;
+        const ds = dayStat[w.day] || (dayStat[w.day] = { total: 0, mastered: 0, stubborn: 0 });
+        ds.total++;
+        if (mSet.has(w.id)) ds.mastered++;
+        if (sbSet.has(w.id)) { ds.stubborn++; stubbornN++; if (wc >= 3) highRisk++; }
+        else if (mSet.has(w.id)) {
+          masteredOnly++;
+          const interval = wc >= 3 ? 3 : (wc > 0 ? 5 : 7);
+          const lastCorrect = (appState.wordLastAnswer[w.id] || {}).lastCorrectAt || 0;
+          if (!lastCorrect || Math.floor((now - lastCorrect) / DAY) >= interval) dueMastered++;
+        }
+      });
+      const days = Object.keys(dayStat).map((d) => ({
+        day: Number(d),
+        pct: dayStat[d].total ? Math.round((dayStat[d].mastered / dayStat[d].total) * 100) : 0,
+        stubborn: dayStat[d].stubborn
+      })).sort((a, b) => (a.pct - b.pct) || (b.stubborn - a.stubborn) || (a.day - b.day));
+      const weakest = days[0];
+      let sentence;
+      if (!masteredOnly && !stubbornN) {
+        sentence = "还没开始记录掌握情况。背一天、测一轮，这里就会告诉你哪些真记住了、哪些只是眼熟。";
+      } else {
+        sentence = "真掌握 " + masteredOnly + " 个；错题本 " + stubbornN + " 个是还没记住的" +
+          (highRisk ? "，其中 " + highRisk + " 个错了 3 次以上、最顽固" : "") +
+          "；已掌握里 " + dueMastered + " 个到期该回看，拖久了容易忘。" +
+          (weakest && weakest.pct < 100
+            ? "Day " + weakest.day + " 最不扎实：掌握率 " + weakest.pct + "%" +
+              (weakest.stubborn ? "、错题本里有 " + weakest.stubborn + " 词" : "") + "，先补这一天最划算。"
+            : "26 天都已全部标掌握，剩下就是回看防遗忘。");
+      }
+      const card = (num, cls, name, note) =>
+        '<div class="learn-stat-card"><div class="learn-stat-num ' + cls + '">' + num + '</div>' +
+        '<div class="learn-mode-name">' + name + '</div><p class="learn-note">' + note + '</p></div>';
+      return '<div class="learn-section"><div class="learn-section-title">单词掌握情况</div>' +
+        '<div class="learn-stat-grid">' +
+          card(masteredOnly, "", "真掌握", "已标掌握、不在错题本") +
+          card(stubbornN, "rose", "还没记住", highRisk ? "错题本主栏 · " + highRisk + " 个错≥3次" : "错题本主栏") +
+          card(dueMastered, "amber", "到期回看", "已掌握但久没测、易遗忘") +
+        '</div><p class="learn-note">' + sentence + '</p></div>';
+    }
+    // 导出存档的结构化汇总（v2.34）：原始数据之外再附一份自解释汇总，
+    // 让 AI 拿到存档不用懂代码就能直接分析掌握情况。字段名写全、时间用
+    // ISO 8601；导入时整段忽略、以原始数据为准重算，汇总对不上也不影响
+    // 导入（解析器根本不读 learningSummary；旧版解析器同样只读认识的
+    // 字段、忽略未知字段，所以旧版导入带汇总的新存档照常恢复原有进度）。
+    function buildLearningSummary(exportedAt) {
+      ensureLearningData();
+      const mSet = masteredSet(), sbSet = stubbornSet();
+      const iso = (ts) => ts ? new Date(ts).toISOString() : null;
+      const now = Date.now(), DAY = 86400000;
+      let masteredOnly = 0, dueMastered = 0;
+      const dayMap = {};
+      const wrongList = [];
+      VOCAB_DATA.forEach((w) => {
+        const wc = appState.wrongCounts[w.id] || 0;
+        const ds = dayMap[w.day] || (dayMap[w.day] = { total: 0, mastered: 0, stubborn: 0 });
+        ds.total++;
+        if (mSet.has(w.id)) ds.mastered++;
+        if (sbSet.has(w.id)) {
+          ds.stubborn++;
+          const rec = appState.wordLastAnswer[w.id] || {};
+          wrongList.push({
+            "单词": w.word, "词条编号": w.id, "所属天": w.day, "累计错次": wc,
+            "最近答对时间": iso(rec.lastCorrectAt), "最近答错时间": iso(rec.lastWrongAt)
+          });
+        } else if (mSet.has(w.id)) {
+          masteredOnly++;
+          const interval = wc >= 3 ? 3 : (wc > 0 ? 5 : 7);
+          const lastCorrect = (appState.wordLastAnswer[w.id] || {}).lastCorrectAt || 0;
+          if (!lastCorrect || Math.floor((now - lastCorrect) / DAY) >= interval) dueMastered++;
+        }
+      });
+      wrongList.sort((a, b) => b["累计错次"] - a["累计错次"]);
+      const hist = [...appState.quizHistory].sort((a, b) => a.t - b.t);
+      // 两种模式正确率按题库组合分开算，不混平均
+      const groupMap = new Map();
+      hist.forEach((h) => {
+        const key = quizHistoryGroupKeyOf(h);
+        const g = groupMap.get(key) || {
+          scopes: quizHistoryScopes(h), latestT: 0,
+          en: { total: 0, correct: 0 }, zh: { total: 0, correct: 0 }
+        };
+        g.latestT = Math.max(g.latestT, h.t);
+        const bucket = h.mode === "zh" ? g.zh : g.en;
+        bucket.total += h.total; bucket.correct += h.correct;
+        groupMap.set(key, g);
+      });
+      const modeSummary = (b) => b.total ? {
+        "正确率百分比": Math.round((b.correct / b.total) * 100),
+        "答对题数": b.correct, "总题数": b.total
+      } : null;
+      const modeComparison = Array.from(groupMap.values())
+        .sort((a, b) => b.latestT - a.latestT)
+        .map((g) => {
+          const en = modeSummary(g.en), zh = modeSummary(g.zh);
+          let gap = "这个组合只测过一种模式，暂时比不出差距。";
+          if (en && zh) {
+            const diff = en["正确率百分比"] - zh["正确率百分比"];
+            gap = diff >= 10
+              ? "中选英比英选中低 " + diff + " 个百分点，这批词偏眼熟没真记住。"
+              : diff <= -10
+                ? "英选中比中选英低 " + (-diff) + " 个百分点，看词认义偏弱。"
+                : "两种模式只差 " + Math.abs(diff) + " 个百分点，认词和想词比较接近。";
+          }
+          return {
+            "题库组合": quizScopeLabelFor(g.scopes),
+            "题库组合标识": g.scopes,
+            "英选中_看词选义": en,
+            "中选英_看义选词": zh,
+            "差距说明": gap
+          };
+        });
+      return {
+        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。",
+        "生成时间": exportedAt || new Date().toISOString(),
+        "总掌握情况": {
+          "词库总词数": VOCAB_DATA.length,
+          "真掌握词数": masteredOnly,
+          "真掌握率百分比": VOCAB_DATA.length ? Math.round((masteredOnly / VOCAB_DATA.length) * 100) : 0,
+          "已标掌握词数": appState.masteredIds.length,
+          "错题本词数": appState.stubbornIds.length,
+          "高频错词数_错3次以上": wrongList.filter((x) => x["累计错次"] >= 3).length,
+          "到期回看词数_已掌握但久没测": dueMastered
+        },
+        "按天掌握率": Object.keys(dayMap).map((d) => ({
+          "天": Number(d),
+          "总词数": dayMap[d].total,
+          "已掌握词数": dayMap[d].mastered,
+          "掌握率百分比": dayMap[d].total ? Math.round((dayMap[d].mastered / dayMap[d].total) * 100) : 0,
+          "错题本词数": dayMap[d].stubborn
+        })).sort((a, b) => a["天"] - b["天"]),
+        "测验模式对比_按题库组合": modeComparison,
+        "错题本清单": wrongList,
+        "高频错词清单_错3次以上": wrongList.filter((x) => x["累计错次"] >= 3),
+        "今日建议复习词": computeTodayReviewWords().map((x) => ({
+          "单词": x.word.word, "词条编号": x.word.id, "所属天": x.word.day,
+          "累计错次": x.wrongCount, "推荐理由": x.reason
+        })),
+        "最近测验走势": hist.slice(-20).map((h) => ({
+          "时间": iso(h.t),
+          "模式": h.mode === "zh" ? "中选英" : "英选中",
+          "题库组合": h.scopeLabel || quizScopeLabelFor(quizHistoryScopes(h)),
+          "题库组合标识": quizHistoryScopes(h),
+          "题数": h.total, "答对数": h.correct, "正确率百分比": h.accuracy,
+          "答对平均反应秒数": h.avgReactionSec, "整轮用时秒数": h.durationSec
+        })),
+        "每日掌握快照": [...appState.dailySnapshots]
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+          .map((s) => ({ "日期": s.date, "已掌握词数": s.mastered, "错题本词数": s.stubborn }))
+      };
+    }
+    function renderQuizHistory() {
+      ensureLearningData();
+      const body = document.getElementById("quiz-history-body");
+      if (!body) return;
+      const hist = [...appState.quizHistory].sort((a, b) => a.t - b.t);
+      const capNote = '<p class="learn-note" style="margin-top:18px">只记每轮汇总、不记每题流水；' +
+        '历史最多保留最近 ' + QUIZ_HISTORY_LIMIT + ' 轮、每日快照最近 ' + DAILY_SNAPSHOT_LIMIT +
+        ' 天，超了自动滚掉最旧的。导出备份会一起带上。</p>';
+      if (!hist.length) {
+        body.innerHTML =
+          '<div class="learn-empty"><div style="font-size:40px">📈</div>' +
+          '<div class="learn-section-title">还没有测验记录</div>' +
+          '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率走势，' +
+          '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
+          learnMasteryHtml() + learnSnapshotHtml() + capNote;
+        return;
+      }
+      const latest = hist[hist.length - 1];
+      const prev = hist.length > 1 ? hist[hist.length - 2] : null;
+      const latestSentence = !prev
+        ? "这是记下的第一轮，之后每轮都会接在这里看走势。"
+        : latest.accuracy > prev.accuracy
+          ? "比上一轮高 " + (latest.accuracy - prev.accuracy) + " 个百分点，这一组的词真记住的变多了。"
+          : latest.accuracy < prev.accuracy
+            ? "比上一轮低 " + (prev.accuracy - latest.accuracy) + " 个百分点，可能是这组词更难、或有些在遗忘，看走势别只看单轮。"
+            : "和上一轮一样稳。";
+      // 按题库组合分组：不同组合难度不一样，走势与模式差距只在同组合内比，
+      // 不把全部词库和单天/多天组合混在一起平均。默认看最近一轮的组合。
+      const groupMap = new Map();
+      hist.forEach((h) => {
+        const key = quizHistoryGroupKeyOf(h);
+        const g = groupMap.get(key) || { key, label: quizScopeLabelFor(quizHistoryScopes(h)), rounds: 0, latestT: 0 };
+        g.rounds++; g.latestT = Math.max(g.latestT, h.t);
+        groupMap.set(key, g);
+      });
+      const groups = Array.from(groupMap.values()).sort((a, b) => b.latestT - a.latestT);
+      if (!quizHistoryGroupKey || !groupMap.has(quizHistoryGroupKey)) {
+        quizHistoryGroupKey = quizHistoryGroupKeyOf(latest);
+      }
+      const groupHist = hist.filter((h) => quizHistoryGroupKeyOf(h) === quizHistoryGroupKey);
+      const groupLabel = groupMap.get(quizHistoryGroupKey).label;
+      const groupChips = groups.map((g) =>
+        '<button class="learn-group-chip' + (g.key === quizHistoryGroupKey ? " active" : "") +
+        '" onclick="selectQuizHistoryGroup(\'' + g.key + '\')">' +
+        escapeHtml(g.label) + "</button>").join("");
+      // 两种模式分开统计（同组合内、按题数加权，不是轮次平均）
+      const modeStat = (mode) => {
+        let total = 0, correct = 0, rounds = 0;
+        groupHist.forEach((h) => {
+          if (h.mode === mode) { total += h.total; correct += h.correct; rounds++; }
+        });
+        return { total, correct, rounds, pct: total ? Math.round((correct / total) * 100) : null };
+      };
+      const en = modeStat("en"), zh = modeStat("zh");
+      let gapSentence;
+      if (en.pct !== null && zh.pct !== null) {
+        const diff = en.pct - zh.pct;
+        gapSentence = diff >= 10
+          ? "中选英比英选中低 " + diff + " 个百分点，这批词偏眼熟——看见英文认得出，看中文还想不起英文，多测中选英补这一块。"
+          : diff <= -10
+            ? "英选中比中选英低 " + (-diff) + " 个百分点，看词认义反而弱一些，闪卡连读时多盯中文意思。"
+            : "两种模式只差 " + Math.abs(diff) + " 个百分点，认词和想词比较接近，记得比较扎实。";
+      } else if (en.pct !== null) {
+        gapSentence = "这个组合还没有中选英的记录。偶尔切到中选英测一轮，能看出是真记住还是只眼熟。";
+      } else {
+        gapSentence = "这个组合还没有英选中的记录。两种模式都测过，才能看出差距。";
+      }
+      const modeCard = (name, stat, cls) =>
+        '<div class="learn-mode-card"><div class="learn-mode-name">' + name + '</div>' +
+        '<div class="learn-mode-pct ' + cls + '">' + (stat.pct === null ? "—" : stat.pct + "%") + '</div>' +
+        '<div class="learn-progress"><div class="learn-progress-fill ' + cls +
+          '" style="width:' + (stat.pct || 0) + '%"></div></div>' +
+        '<p class="learn-note">' + (stat.rounds
+          ? "答对 " + stat.correct + " / 共 " + stat.total + " 题"
+          : "还没测过这个模式") + '</p></div>';
+      // 最近 20 轮走势柱状图（左旧右新，蓝=英选中、琥珀=中选英）
+      const recent = groupHist.slice(-20);
+      const bars = recent.map((h) =>
+        '<div class="learn-bar-wrap" title="' + formatLearnDateTime(h.t) + " " +
+          (h.mode === "zh" ? "中选英" : "英选中") + " " + h.accuracy + '%">' +
+          '<div class="learn-bar-label">' + h.accuracy + '</div>' +
+          '<div class="learn-bar' + (h.mode === "zh" ? " zh" : "") +
+            '" style="height:' + Math.max(4, h.accuracy * 0.72) + 'px"></div>' +
+        '</div>').join("");
+      let trendSentence = "柱子越高这一轮正确率越高，左旧右新。";
+      if (groupHist.length >= 4) {
+        const last5 = groupHist.slice(-5);
+        const before5 = groupHist.slice(-10, -5);
+        if (before5.length) {
+          const avg = (arr) => Math.round(arr.reduce((a, h) => a + h.accuracy, 0) / arr.length);
+          const d = avg(last5) - avg(before5);
+          trendSentence = d > 0
+            ? "最近几轮平均 " + avg(last5) + "%，比再往前高 " + d + " 个百分点，真记住的词在变多。"
+            : d < 0
+              ? "最近几轮平均 " + avg(last5) + "%，比再往前低 " + (-d) + " 个百分点，先分清是题库变难，还是有些词在遗忘。"
+              : "最近几轮平均正确率和之前持平，很稳。";
+        }
+      }
+      const rows = [...recent].reverse().map((h) =>
+        '<div class="learn-row"><div class="learn-row-main">' +
+          '<div class="learn-row-title"><span class="learn-mode-chip' + (h.mode === "zh" ? " zh" : "") + '">' +
+            (h.mode === "zh" ? "中选英" : "英选中") + '</span>' + escapeHtml(h.scopeLabel || h.scope || "") + '</div>' +
+          '<div class="learn-row-sub">' + formatLearnDateTime(h.t) + " · 答对 " + h.correct + "/" + h.total +
+            " 题 · 答对平均反应 " + (h.avgReactionSec === null || h.avgReactionSec === undefined ? "—" : h.avgReactionSec + " 秒") +
+            " · 整轮 " + formatLearnDuration(h.durationSec) + '</div>' +
+        '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>').join("");
+      body.innerHTML = learnMasteryHtml() +
+        '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
+        '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
+          (latest.mode === "zh" ? "中选英" : "英选中") + " · " + escapeHtml(latest.scopeLabel || "") + '）</span>' +
+        '<p class="learn-note">' + latestSentence + '</p></div>' +
+        '<div class="learn-section"><div class="learn-section-title">按题库组合看</div>' +
+          '<div class="learn-group-chips">' + groupChips + '</div>' +
+          '<p class="learn-note">不同组合难度不一样，下面走势和模式差距只看「' + escapeHtml(groupLabel) +
+          '」的数据，不和别的组合混在一起平均。点上面可换组合。</p></div>' +
+        '<div class="learn-section"><div class="learn-section-title">英选中 vs 中选英（同一组合内比）</div>' +
+          '<div class="learn-mode-grid">' + modeCard("英选中（看词选义）", en, "") +
+            modeCard("中选英（看义选词）", zh, "zh") + '</div>' +
+          '<p class="learn-note">' + gapSentence + '</p></div>' +
+        '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」最近 ' + recent.length + ' 轮正确率走势</div>' +
+          '<div class="learn-bars">' + bars + '</div>' +
+          '<div class="learn-legend"><span><span class="learn-dot"></span>英选中</span>' +
+          '<span><span class="learn-dot zh"></span>中选英</span>' +
+          '<span style="margin-left:auto">左旧 → 右新</span></div>' +
+          '<p class="learn-note">' + trendSentence + '</p></div>' +
+        learnSnapshotHtml() +
+        '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」最近 ' + recent.length + ' 轮明细</div>' +
+          rows + '</div>' + capNote;
+    }
 
     // =========================================================================
     // 5. 万能向后兼容导入解析器（universalImportParser · Zero-Rejection Import）
@@ -3207,6 +3960,90 @@
 
       const quizAutoSpeak = root.quizAutoSpeak !== false;
 
+      // F. 学习数据记录（v2.34 新增可选字段；旧备份没有就默认空，坏条目逐条丢弃不整包报错）
+      // quizHistory：每轮汇总，上限最近 200 轮；scopes 是题库组合标识数组
+      // （多选如 ["DAY_7","DAY_8","DAY_9","DAY_3"]），scopeLabel 是组合显示名。
+      const parsedQuizHistory = [];
+      if (Array.isArray(root.quizHistory)) {
+        const seenHist = new Set();
+        root.quizHistory.forEach((h) => {
+          if (!h || typeof h !== "object") return;
+          const t = Number(h.t);
+          const total = Math.floor(Number(h.total));
+          if (!Number.isFinite(t) || t <= 0 || !Number.isFinite(total) || total < 1 || total > 1000) return;
+          const correct = Math.min(total, Math.max(0, Math.floor(Number(h.correct) || 0)));
+          let scopes = Array.isArray(h.scopes)
+            ? h.scopes.map((x) => String(x || "")).filter((x) => /^[A-Za-z0-9_+-]+$/.test(x))
+            : [];
+          if (!scopes.length && typeof h.scope === "string" && /^[A-Za-z0-9_+-]+$/.test(h.scope)) {
+            scopes = h.scope.split("+").filter(Boolean);
+          }
+          if (!scopes.length) scopes = ["ALL"];
+          if (scopes.includes("ALL")) scopes = ["ALL"];
+          scopes = [...new Set(scopes)].slice(0, 40);
+          const mode = h.mode === "zh" ? "zh" : "en";
+          const key = [t, mode, [...scopes].sort().join("|"), total, correct].join("|");
+          if (seenHist.has(key)) return;
+          seenHist.add(key);
+          const avgRaw = Number(h.avgReactionSec);
+          const durRaw = Number(h.durationSec);
+          parsedQuizHistory.push({
+            t, mode, scopes, scope: scopes.join("+"),
+            scopeLabel: typeof h.scopeLabel === "string" && h.scopeLabel.trim()
+              ? h.scopeLabel.trim().slice(0, 160) : scopes.join(" + "),
+            total, correct,
+            accuracy: Math.round((correct / total) * 100),
+            avgReactionSec: h.avgReactionSec !== null && h.avgReactionSec !== undefined &&
+              Number.isFinite(avgRaw) && avgRaw >= 0 && avgRaw <= 60
+              ? Math.round(avgRaw * 10) / 10 : null,
+            durationSec: Number.isFinite(durRaw) && durRaw >= 0 && durRaw <= 86400
+              ? Math.round(durRaw * 10) / 10 : 0
+          });
+        });
+        parsedQuizHistory.sort((a, b) => a.t - b.t);
+        if (parsedQuizHistory.length > 200) parsedQuizHistory.splice(0, parsedQuizHistory.length - 200);
+      }
+      // wordLastAnswer：每词最近答对/答错时间戳，键走双键映射归一到规范 id，重复取最新
+      const parsedWordLastAnswer = {};
+      const rawWordLast = root.wordLastAnswer;
+      if (rawWordLast && typeof rawWordLast === "object" && !Array.isArray(rawWordLast)) {
+        Object.keys(rawWordLast).forEach((k) => {
+          const rec = rawWordLast[k];
+          if (!rec || typeof rec !== "object") return;
+          const cid = resolveCanonicalWordId(k);
+          if (!cid) return;
+          const cur = parsedWordLastAnswer[cid] || {};
+          const cAt = Number(rec.lastCorrectAt);
+          const wAt = Number(rec.lastWrongAt);
+          if (Number.isFinite(cAt) && cAt > 0) cur.lastCorrectAt = Math.max(cur.lastCorrectAt || 0, cAt);
+          if (Number.isFinite(wAt) && wAt > 0) cur.lastWrongAt = Math.max(cur.lastWrongAt || 0, wAt);
+          if (cur.lastCorrectAt || cur.lastWrongAt) parsedWordLastAnswer[cid] = cur;
+        });
+      }
+      // dailySnapshots：按日期去重，同日取已掌握数较大（相同取错题数较大），上限最近 180 天
+      const parsedDailySnapshots = [];
+      if (Array.isArray(root.dailySnapshots)) {
+        const byDate = new Map();
+        root.dailySnapshots.forEach((snap) => {
+          if (!snap || typeof snap !== "object") return;
+          const date = String(snap.date || "");
+          const m = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (!m) return;
+          const mo = Number(m[2]), dy = Number(m[3]);
+          if (mo < 1 || mo > 12 || dy < 1 || dy > 31) return;
+          const entry = {
+            date,
+            mastered: Math.min(VOCAB_DATA.length, Math.max(0, Math.floor(Number(snap.mastered) || 0))),
+            stubborn: Math.min(VOCAB_DATA.length, Math.max(0, Math.floor(Number(snap.stubborn) || 0)))
+          };
+          const cur = byDate.get(date);
+          if (!cur || entry.mastered > cur.mastered ||
+              (entry.mastered === cur.mastered && entry.stubborn > cur.stubborn)) byDate.set(date, entry);
+        });
+        parsedDailySnapshots.push(...Array.from(byDate.values())
+          .sort((a, b) => a.date.localeCompare(b.date)).slice(-180));
+      }
+
       // 计算涉及的天数统计
       const activeDaySet = new Set();
       Object.keys(parsedCheckedTasks).forEach(tk => {
@@ -3234,11 +4071,15 @@
         batchReadRepeat,
         batchReadSpeed,
         quizAutoSpeak,
+        quizHistory: parsedQuizHistory,
+        wordLastAnswer: parsedWordLastAnswer,
+        dailySnapshots: parsedDailySnapshots,
         summary: {
           daysTouched: activeDaySet.size,
           taskCheckCount: Object.values(parsedCheckedTasks).filter(Boolean).length,
           masteredCount: parsedMastered.size,
-          stubbornCount: parsedStubborn.size
+          stubbornCount: parsedStubborn.size,
+          quizHistoryCount: parsedQuizHistory.length
         }
       };
     }
@@ -3285,7 +4126,10 @@
             quizSeconds: parsed.quizSeconds,
             batchReadRepeat: parsed.batchReadRepeat,
             batchReadSpeed: parsed.batchReadSpeed,
-            quizAutoSpeak: parsed.quizAutoSpeak
+            quizAutoSpeak: parsed.quizAutoSpeak,
+            quizHistory: parsed.quizHistory,
+            wordLastAnswer: parsed.wordLastAnswer,
+            dailySnapshots: parsed.dailySnapshots
           };
           saveState();
         }
@@ -3963,6 +4807,7 @@
         closeVoicePackModal();
         return true;
       }
+      if (visible("quiz-history-modal")) { closeQuizHistory(); return true; }
       if (visible("backup-modal")) { requestCloseBackupModal(); return true; } // v2.13：导入框有内容时先确认，防误丢存档码
       if (visible("changelog-modal")) { closeChangelogModal(); return true; }
       if (visible("about-modal")) { closeAboutModal(); return true; }
@@ -3987,7 +4832,7 @@
     // 恢复原滚动位置；弹窗内部可滚区不受影响，overscroll-behavior:
     // contain 截断滚动链。监听 7 个弹窗的 class 变化统一同步，各开/关
     // 函数不用逐个改；叠开（删除确认压在资源包弹窗上）只锁一次。
-    const MODAL_IDS = ["word-popup-modal", "backup-modal", "changelog-modal",
+    const MODAL_IDS = ["word-popup-modal", "backup-modal", "changelog-modal", "quiz-history-modal",
       "about-modal", "update-modal", "voice-pack-modal", "voice-pack-delete-confirm"];
     window.__modalScrollLockY = null;
     function syncModalScrollLock() {
@@ -6085,7 +6930,7 @@
       if (tabId === "tab-flash") populateDailyWrongFlashOptions();
       if (tabId === "tab-flash" || tabId === "tab-quiz") populateConqueredBankOptions(); // v2.15
       if (tabId === "tab-flash") { renderFlashCards(); warmupVisibleFlashWords(); } // v1.92：切回闪卡页，当前页的词再预热一遍（去重挡已取好的，不重复取）
-      if (tabId === "tab-quiz") populateDailyWrongQuizOptions();
+      if (tabId === "tab-quiz") { populateDailyWrongQuizOptions(); renderTodayReviewCard(); }
       if (tabId === "tab-quiz" && quizState.questions.length === 0) startNewQuiz();
       else if (tabId === "tab-quiz") warmupQuizAudio(); // v1.89：已有本轮时回测验页，把还没答的题再预热一遍（startNewQuiz 只在没题时才开新轮）
       if (tabId === "tab-stubborn") renderStubbornCards();
@@ -6234,6 +7079,7 @@
 
         const dayWords = VOCAB_DATA.filter(w => w.day === item.day);
         const dayMastered = dayWords.filter(w => masteredSet().has(w.id)).length;
+        const dayMasteredPct = dayWords.length ? Math.round((dayMastered / dayWords.length) * 100) : 0;
         const dayWrongCount = dayWords.filter(w => appState.stubbornIds.includes(w.id)).length;
 
         const card = document.createElement("div");
@@ -6251,9 +7097,13 @@
                 DAY ${item.day} ${isAllDone ? "✅ 已通关" : ""}
               </span>
               <span class="text-xs font-extrabold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
-                已掌握 ${dayMastered}/${dayWords.length} 词
+                已掌握 ${dayMastered}/${dayWords.length} 词 · ${dayMasteredPct}%
               </span>
             </div>
+            <div class="learn-progress" role="img" aria-label="Day ${item.day} 掌握率 ${dayMasteredPct}%">
+              <div class="learn-progress-fill plan" style="width:${dayMasteredPct}%"></div>
+            </div>
+            <p class="learn-note">${dayMasteredPct >= 100 ? "这一天的词已全部标为已掌握，偶尔回测一轮确认还记得。" : `掌握率 ${dayMasteredPct}%，还剩 ${dayWords.length - dayMastered} 词没标掌握，条越满这一天越扎实。`}</p>
 
             <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${item.title}</h3>
             <div class="text-xs text-amber-800 bg-amber-50 border border-amber-200/80 rounded-xl px-3 py-1.5 font-semibold">
@@ -7346,7 +8196,15 @@
       quizModePending = mode;
       updateQuizModeUI();
       showToast(mode === "zh" ? "已切换为中选英" : "已切换为英选中", "⚡", 1500);
-      if (quizState.questions.length > 0) startNewQuiz();
+      if (quizState.questions.length > 0) {
+        // v2.34：今日建议复习/本轮错题是带组开的轮，切模式仍测同一组词
+        const scopes = quizState.scopes || [];
+        if (scopes.includes("REVIEW_TODAY") || scopes.includes("RETAKE_WRONG")) {
+          startQuizFromWords(shuffleArray(quizState.questions.map(q => q.target)), { scopes });
+        } else {
+          startNewQuiz();
+        }
+      }
     }
     function updateQuizModeUI() {
       [["en", "quiz-mode-en"], ["zh", "quiz-mode-zh"]].forEach(([m, id]) => {
@@ -7807,12 +8665,17 @@
         return;
       }
 
+      // v2.34：本轮题库组合如实记录（多选存组合数组，历史按组合分组看）
+      const scopeInfo = quizBankMulti.length > 0
+        ? { scopes: [...quizBankMulti] }
+        : { scopes: [scope] };
+
       // v1.57：多选词库不打乱 bug——多选只改 quizBankMulti，不改隐藏下拉框的值，
       // scope 仍是默认 ALL，上面那支 pool（多选按天拼的词表顺序）就原样出了题，
       // 第一题总是 abandon。现在不管哪条路来的题都打乱一次；ALL 那 10 题
       // 本来就是随机抽的，再打乱一次仍是随机的，没有任何影响。
       const selectedWords = shuffleArray(pool);
-      startQuizFromWords(selectedWords);
+      startQuizFromWords(selectedWords, scopeInfo);
     }
 
     // v1.89：测验语音提前到“进测验页之前”就预热——点测验页签/题库下拉之前（悬停/
@@ -7910,8 +8773,9 @@
       } catch (e) {}
     }
 
-    // 按给定词表开一轮测验（startNewQuiz 和“再测本轮错题”共用）
-    function startQuizFromWords(words) {
+    // 按给定词表开一轮测验（startNewQuiz / 再测本轮错题 / 今日建议复习共用）
+    // scopeInfo.scopes 是本轮题库组合标识数组，历史记录与分组都按它走。
+    function startQuizFromWords(words, scopeInfo) {
       if (quizState.timerId) {
         clearInterval(quizState.timerId);
         quizState.timerId = null;
@@ -7940,7 +8804,13 @@
         questionStartTs: Date.now(),
         reactionTimes: [],
         roundWrongIds: [],
-        mode
+        mode,
+        scopes: normalizeQuizScopes(scopeInfo && scopeInfo.scopes ? scopeInfo.scopes : ["ALL"]),
+        scope: normalizeQuizScopes(scopeInfo && scopeInfo.scopes ? scopeInfo.scopes : ["ALL"]).join("+"),
+        scopeLabel: quizScopeLabelFor(scopeInfo && scopeInfo.scopes ? scopeInfo.scopes : ["ALL"]),
+        roundStartedAt: 0,
+        answeredCount: 0,
+        historyRecorded: false
       };
 
       renderQuizQuestion();
@@ -7950,7 +8820,7 @@
     function retakeRoundWrongWords() {
       const wrongWords = VOCAB_DATA.filter(w => quizState.roundWrongIds.includes(w.id));
       if (wrongWords.length === 0) return;
-      startQuizFromWords(shuffleArray(wrongWords));
+      startQuizFromWords(shuffleArray(wrongWords), { scopes: ["RETAKE_WRONG"] });
     }
 
     function startQuestionTimer() {
@@ -8006,6 +8876,7 @@
       // 本函数只从该按钮调，不存在程序触发，震感只对应用户点按。
       haptic(16);
       quizState.started = true;
+      quizState.roundStartedAt = Date.now(); // v2.34：整轮用时从点开始算，不含开始前停留
       renderQuizQuestion();
     }
 
@@ -8215,6 +9086,9 @@
       const q = quizState.questions[quizState.index];
       const target = q.target;
       const isCorrect = selectedId === target.id;
+      // v2.34：只挂记录，不改判题——记每词最近答对/答错时间（落盘走下面原有存档路）
+      quizState.answeredCount++;
+      recordWordAnswer(target.id, isCorrect);
 
       q.options.forEach(opt => {
         const btn = document.getElementById(`qopt-${opt.id}`);
@@ -8249,6 +9123,8 @@
           appState.masteredIds.push(target.id);
           saveState();
           populateConqueredBankOptions(); // v2.15：错过的词答对标掌握后进已攻克题库，词数更新
+        } else {
+          scheduleLearningSave(); // v2.34：原本不存档的答对路，延迟落盘记下答对时间
         }
       } else {
         addWordToStubborn(target.id, true);
@@ -8345,6 +9221,8 @@
     }
 
     function renderQuizSummary() {
+      recordQuizHistoryIfNeeded(); // v2.34：一轮完成自动记一条历史（防重复）
+      renderTodayReviewCard(); // 刚测完，建议复习组跟着更新
       // v1.71 追加：一轮打完，下一轮题单里能确定的部分立即预载——“再测本轮错题”的
       // 词单就是本轮错词，前 3 个高档预载，点“再测本轮错题”时已就绪；“再测一轮”
       // 的词单是点按钮时才随机抽的，点下后 startQuizFromWords 会整轮预载，这里无法提前定。
@@ -8397,6 +9275,9 @@
             <button onclick="jumpToTab('tab-stubborn')" class="px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm sm:text-base font-extrabold shadow-md transition">
               📕 去顽固生词本攻克错题 (${appState.stubbornIds.length})
             </button>
+            <button onclick="openQuizHistory()" class="px-6 py-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 text-sm sm:text-base font-extrabold transition">
+              📈 看历史记录
+            </button>
           </div>
         </div>
       `;
@@ -8411,27 +9292,34 @@
       stubbornShuffle = false; // 换排序时把打乱关掉（照闪卡换组时把打乱关掉的做法）
       stubbornShuffleIds = [];
       updateStubbornShuffleUI();
-      const wBtn = document.getElementById("sort-sb-wrong");
-      const aBtn = document.getElementById("sort-sb-alpha");
-      if (sortMode === "wrong") {
-        wBtn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition";
-        aBtn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
-      } else {
-        aBtn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition";
-        wBtn.className = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
-      }
+      const activeCls = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition";
+      const inactiveCls = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+      [["wrong", "sort-sb-wrong"], ["alpha", "sort-sb-alpha"], ["stale", "sort-sb-stale"]].forEach(([m, id]) => {
+        const b = document.getElementById(id);
+        if (b) b.className = sortMode === m ? activeCls : inactiveCls;
+      });
       renderStubbornCards();
     }
 
-    function getSortedStubbornWords() {
-      const sbSet = stubbornSet();
-      const list = VOCAB_DATA.filter(w => sbSet.has(w.id));
+    // v2.34：错题本三种排序共用——wrong 错次高→低、alpha 字母、stale 最久没碰
+    // （最近答对/答错时间越旧越靠前，没记录的排最前；同旧时错次多的靠前）
+    function sortStubbornList(list) {
       if (stubbornSort === "wrong") {
         list.sort((a, b) => (appState.wrongCounts[b.id] || 1) - (appState.wrongCounts[a.id] || 1));
+      } else if (stubbornSort === "stale") {
+        list.sort((a, b) =>
+          (wordLastTouchAt(a.id) - wordLastTouchAt(b.id)) ||
+          ((appState.wrongCounts[b.id] || 1) - (appState.wrongCounts[a.id] || 1)) ||
+          a.word.localeCompare(b.word));
       } else {
         list.sort((a, b) => a.word.localeCompare(b.word));
       }
       return list;
+    }
+
+    function getSortedStubbornWords() {
+      const sbSet = stubbornSet();
+      return sortStubbornList(VOCAB_DATA.filter(w => sbSet.has(w.id)));
     }
 
     // 错题本“已掌握”栏（v1.12）：错过、现在已标记掌握的词。
@@ -8440,12 +9328,7 @@
     function getSortedMasteredWrongWords() {
       const mSet = masteredSet(), sbSet2 = stubbornSet();
       const list = VOCAB_DATA.filter(w => isConqueredWrongWord(w, mSet, sbSet2)); // v2.15：与已攻克题库共用口径
-      if (stubbornSort === "wrong") {
-        list.sort((a, b) => (appState.wrongCounts[b.id] || 1) - (appState.wrongCounts[a.id] || 1));
-      } else {
-        list.sort((a, b) => a.word.localeCompare(b.word));
-      }
-      return list;
+      return sortStubbornList(list);
     }
 
     // v1.27：打乱开了就按洗牌后的顺序，否则原样返回（显示和连读共用这一份顺序）
@@ -8703,10 +9586,11 @@
         }
       }
 
+      const exportedAt = new Date().toISOString();
       return {
         app: "ZSB700_VOCAB_CABIN",
         schemaVersion: 3,
-        exportedAt: new Date().toISOString(),
+        exportedAt,
         masteredIds: appState.masteredIds,
         stubbornIds: appState.stubbornIds,
         wrongCounts: appState.wrongCounts,
@@ -8717,7 +9601,13 @@
         quizSeconds: appState.quizSeconds,
         batchReadRepeat: appState.batchReadRepeat,
         batchReadSpeed: appState.batchReadSpeed,
-        quizAutoSpeak: appState.quizAutoSpeak
+        quizAutoSpeak: appState.quizAutoSpeak,
+        // v2.34 学习数据记录（可选字段，旧版导入会忽略、新版照常恢复）
+        quizHistory: Array.isArray(appState.quizHistory) ? appState.quizHistory : [],
+        wordLastAnswer: appState.wordLastAnswer || {},
+        dailySnapshots: Array.isArray(appState.dailySnapshots) ? appState.dailySnapshots : [],
+        // v2.34：结构化汇总（可选字段，导入忽略、旧版忽略未知字段照常导入）
+        learningSummary: buildLearningSummary(exportedAt)
       };
     }
 
@@ -8799,7 +9689,7 @@
         const parsed = universalImportParser(val);
         const s = parsed.summary;
         previewBox.classList.remove("hidden");
-        previewDetail.textContent = `将恢复 ${s.daysTouched} 天打卡任务（共 ${s.taskCheckCount} 项勾选项）、${s.masteredCount} 个已掌握单词、${s.stubbornCount} 个顽固生词记录。`;
+        previewDetail.textContent = `将恢复 ${s.daysTouched} 天打卡任务（共 ${s.taskCheckCount} 项勾选项）、${s.masteredCount} 个已掌握单词、${s.stubbornCount} 个顽固生词记录${s.quizHistoryCount ? "和测验历史记录" : ""}。`;
       } catch (e) {
         previewBox.classList.add("hidden");
       }
@@ -8818,7 +9708,10 @@
           quizSeconds: parsed.quizSeconds,
           batchReadRepeat: parsed.batchReadRepeat,
           batchReadSpeed: parsed.batchReadSpeed,
-          quizAutoSpeak: parsed.quizAutoSpeak
+          quizAutoSpeak: parsed.quizAutoSpeak,
+          quizHistory: parsed.quizHistory,
+          wordLastAnswer: parsed.wordLastAnswer,
+          dailySnapshots: parsed.dailySnapshots
         };
       } else {
         // 智能合并模式：保留当前浏览器已有记录并无损叠加导入数据
@@ -8842,6 +9735,11 @@
         appState.stubbornIds = Array.from(mergedStubborn);
         appState.wrongCounts = mergedWrongCounts;
         appState.checkedTasks = mergedTasks;
+        // v2.34 学习数据合并：历史按时间+模式+组合去重、每词时间取最新、快照按日期合并
+        ensureLearningData();
+        appState.quizHistory = mergeQuizHistory(appState.quizHistory, parsed.quizHistory);
+        appState.wordLastAnswer = mergeWordLastAnswer(appState.wordLastAnswer, parsed.wordLastAnswer);
+        appState.dailySnapshots = mergeDailySnapshots(appState.dailySnapshots, parsed.dailySnapshots);
         appState.accent = parsed.accent || appState.accent;
         appState.quizSeconds = parsed.quizSeconds !== undefined ? parsed.quizSeconds : appState.quizSeconds;
         appState.batchReadRepeat = parsed.batchReadRepeat || appState.batchReadRepeat;
@@ -8861,6 +9759,7 @@
       populateDailyWrongFlashOptions();
       populateConqueredBankOptions(); // v2.15
       updatePlanWrongCounts();
+      renderTodayReviewCard(); // v2.34：导入后建议复习组跟着新数据走
 
       const s = parsed.summary;
       closeBackupModal();
@@ -8909,7 +9808,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.33";
+    const WEB_VERSION = "2.34";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -9070,6 +9969,7 @@
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
+      recordDailySnapshot(); // v2.34：每天第一次打开记一笔已掌握/错题数（同日不重复）
       applyTheme(); // v1.40：按系统/本地选择应用深色模式，并刷新切换按钮文字
       populateDaySelectors();
       populateDailyWrongQuizOptions();
