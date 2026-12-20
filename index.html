@@ -948,9 +948,10 @@
     /* A 指南：功能卡链接底部对齐（卡等高时链接齐平） */
     #tab-guide .guide-feature-card { display: flex; flex-direction: column; }
     #tab-guide .guide-feature-card > div:last-child { margin-top: auto; padding-top: 8px; }
-    /* A 单张卡放宽（闪卡+错题本，:has only-child 只认词卡、空状态不算） */
-    #flash-cards-grid:has(> div[id^="word-card-"]:only-child),
-    #stubborn-cards-grid:has(> div[id^="word-card-"]:only-child) { max-width: 48rem; }
+    /* v2.41 泰英确认：闪卡卡片保持原排法——v2.40 单张卡放宽 48rem 的
+       :has 规则回退，单张恢复原 max-w-2xl、两列原口径、卡内结构不动；
+       空白优化只靠容器/标题控件区（词库/搜索比例、控件行成组保留）。
+       错题本单张同一套卡、同规则一并回退。 */
     @media (min-width:768px) {
       /* A 闪卡词库/搜索比例 1.12 : .88（词库下拉更宽、搜索够用） */
       #flash-bank-row { grid-template-columns: 1.12fr 0.88fr; }
@@ -969,8 +970,12 @@
       #tab-quiz { max-width: 56rem; }
       #quiz-head-row { display: grid; grid-template-columns: 1fr 340px; align-items: start; }
       #quiz-head-controls { display: grid; grid-template-columns: 1fr 1fr; justify-items: end; }
-      /* A 选项桌面 2×2（模糊遮罩整块盖住 wrap、中选英发音区在格内不受影响） */
-      #quiz-options-list { grid-template-columns: 1fr 1fr; }
+      /* v2.41 泰英要求：选项改回一列四行（竖着四个），桌面手机都一列，
+         不要 v2.40 的桌面 2×2。容器 56rem 保留，选项单列限宽 44rem
+         居中排满、不显空；模糊遮罩 wrap 同宽整块盖住，中选英 76px
+         发音区拆分与深色适配不变，选项文字完整显示。 */
+      #quiz-options-blur-wrap { max-width: 44rem; margin-inline: auto; }
+      #quiz-options-list { grid-template-columns: 1fr; max-width: 44rem; margin-inline: auto; }
       /* A 错题本头部 1fr/320px、徽章右对齐；提示行改列、提示限宽 72ch */
       #stubborn-head-row { display: grid; grid-template-columns: 1fr 320px; align-items: start; }
       #stubborn-badges { justify-content: flex-end; }
@@ -991,6 +996,16 @@
       /* A 错题本两训练框 1.55 : 1（听读训练控件多、给宽些） */
       #stubborn-training-grid { grid-template-columns: 1.55fr 1fr; }
       #stubborn-training-grid > div { grid-column: auto; }
+    }
+    /* v2.41 C：gap-1.5 不在 Tailwind 预编译里（写了不生效，徽章行/速度组/
+       反应时间行间距一直是 0），补自定义类，值同 Tailwind 0.375rem */
+    .gap-1\.5 { gap: 0.375rem; }
+    /* v2.41 C：成绩三格手机缩小——小屏内边距/数字收一档，三格不挤不换行；
+       sm 以上保持原 p-4/text-2xl（选择器特异性高于工具类，只在小屏覆盖） */
+    @media (max-width:639.98px) {
+      .quiz-summary-stats { gap: 8px; }
+      .quiz-summary-stats > div { padding: 10px 6px; }
+      .quiz-summary-stats > div > div:last-child { font-size: 20px; }
     }
   </style>
   <!-- v2.10：Tailwind v3.4.17 预编译静态 CSS（按本文件全部类名生成，含 JS 模板里的类；
@@ -1394,9 +1409,9 @@
           </p>
         </div>
         <div class="ctrl-row flex flex-wrap items-center gap-2 shrink-0">
-          <button onclick="setPlanFilter('all')" id="plan-filter-all" class="px-4 py-2.5 rounded-xl text-sm font-extrabold bg-[#1e3a8a] text-white transition">全部26天</button>
-          <button onclick="setPlanFilter('todo')" id="plan-filter-todo" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">未完成</button>
-          <button onclick="setPlanFilter('done')" id="plan-filter-done" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">已完成</button>
+          <button onclick="setPlanFilter('all')" id="plan-filter-all" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-[#1e3a8a] text-white transition">全部26天</button>
+          <button onclick="setPlanFilter('todo')" id="plan-filter-todo" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">未完成</button>
+          <button onclick="setPlanFilter('done')" id="plan-filter-done" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">已完成</button>
         </div>
       </div>
 
@@ -1450,10 +1465,10 @@
             </button>
 
             <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
-              <button onclick="setBatchReadRepeat(1)" id="flash-rrepeat-1" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+              <button onclick="setBatchReadRepeat(1)" id="flash-rrepeat-1" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                 🔈 读1遍
               </button>
-              <button onclick="setBatchReadRepeat(3)" id="flash-rrepeat-3" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+              <button onclick="setBatchReadRepeat(3)" id="flash-rrepeat-3" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                 🔁 读3遍
               </button>
             </div>
@@ -1461,13 +1476,13 @@
             <div class="flex items-center gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold text-slate-700">速度：</span>
               <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
-                <button onclick="setBatchReadSpeed('fast')" id="flash-rspeed-fast" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setBatchReadSpeed('fast')" id="flash-rspeed-fast" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   快
                 </button>
-                <button onclick="setBatchReadSpeed('medium')" id="flash-rspeed-medium" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+                <button onclick="setBatchReadSpeed('medium')" id="flash-rspeed-medium" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                   中
                 </button>
-                <button onclick="setBatchReadSpeed('slow')" id="flash-rspeed-slow" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setBatchReadSpeed('slow')" id="flash-rspeed-slow" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   慢
                 </button>
               </div>
@@ -1479,20 +1494,20 @@
 
             <!-- v1.48：视图切换改成胶囊分段（跟空间一样：两列/单张并排，点哪个就是哪个；之前是单个切换按钮，点一下才换） -->
             <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
-              <button onclick="setFlashViewMode('grid')" id="flash-view-grid" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+              <button onclick="setFlashViewMode('grid')" id="flash-view-grid" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                 🗂️ 两列视图
               </button>
-              <button onclick="setFlashViewMode('single')" id="flash-view-single" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+              <button onclick="setFlashViewMode('single')" id="flash-view-single" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                 📇 单张卡片
               </button>
             </div>
 
             <!-- v1.48：顺序/打乱改成胶囊分段（跟空间一样：顺序练习/随机打乱并排，点哪个就是哪个；之前是单个切换按钮） -->
             <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
-              <button onclick="setFlashShuffle(false)" id="flash-shuffle-order" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+              <button onclick="setFlashShuffle(false)" id="flash-shuffle-order" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                 🔢 顺序练习
               </button>
-              <button onclick="setFlashShuffle(true)" id="flash-shuffle-random" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+              <button onclick="setFlashShuffle(true)" id="flash-shuffle-random" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                 🔀 随机打乱
               </button>
             </div>
@@ -1531,16 +1546,16 @@
             <!-- v2.14：测验模式胶囊（英选中 | 中选英）。默认英选中、不记住——每次打开页面/
                  进入测验回默认；点切换立刻按新模式重开一轮（见 setQuizMode） -->
             <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200" role="group" aria-label="测验模式">
-              <button onclick="setQuizMode('en')" id="quiz-mode-en" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">英选中</button>
-              <button onclick="setQuizMode('zh')" id="quiz-mode-zh" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">中选英</button>
+              <button onclick="setQuizMode('en')" id="quiz-mode-en" aria-pressed="true" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">英选中</button>
+              <button onclick="setQuizMode('zh')" id="quiz-mode-zh" aria-pressed="false" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">中选英</button>
             </div>
-            <button onclick="toggleQuizAutoSpeak()" id="btn-quiz-autospeak" class="px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
+            <button onclick="toggleQuizAutoSpeak()" id="btn-quiz-autospeak" class="whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
               🔊 出题自动读音：开
             </button>
-            <button onclick="jumpToTab('tab-data')" class="px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
+            <button onclick="jumpToTab('tab-data')" class="whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
               📊 学习数据
             </button>
-            <button onclick="startNewQuiz()" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+            <button onclick="startNewQuiz()" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
               🔄 重新抽题
             </button>
           </div>
@@ -1549,13 +1564,13 @@
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-3 border-t border-slate-100 items-center" id="quiz-second-row">
           <div class="ctrl-capsule md:col-span-6 flex flex-wrap items-center gap-1.5">
             <span class="text-xs sm:text-sm font-extrabold text-slate-700 mr-1">反应时间：</span>
-            <button onclick="setQuizSeconds(5)" id="qsec-5" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
+            <button onclick="setQuizSeconds(5)" id="qsec-5" class="whitespace-nowrap shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
               ⏱️ 5秒（推荐）
             </button>
-            <button onclick="setQuizSeconds(4)" id="qsec-4" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            <button onclick="setQuizSeconds(4)" id="qsec-4" class="whitespace-nowrap shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               ⚡ 4秒（提速）
             </button>
-            <button onclick="setQuizSeconds(0)" id="qsec-0" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            <button onclick="setQuizSeconds(0)" id="qsec-0" class="whitespace-nowrap shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               ♾️ 不限时
             </button>
           </div>
@@ -1621,10 +1636,10 @@
             <div class="flex items-center gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold text-[#1e3a8a]">听读训练：</span>
               <div class="ctrl-capsule bg-white p-1 rounded-xl flex items-center border border-blue-200">
-                <button onclick="setBatchReadRepeat(1)" id="sb-rrepeat-1" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
+                <button onclick="setBatchReadRepeat(1)" id="sb-rrepeat-1" class="whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
                   🔈 读1遍
                 </button>
-                <button onclick="setBatchReadRepeat(3)" id="sb-rrepeat-3" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setBatchReadRepeat(3)" id="sb-rrepeat-3" class="whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   🔁 读3遍
                 </button>
               </div>
@@ -1632,13 +1647,13 @@
             <div class="flex items-center gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold text-slate-700">速度：</span>
               <div class="ctrl-capsule bg-white p-1 rounded-xl flex items-center border border-blue-200">
-                <button onclick="setBatchReadSpeed('fast')" id="sb-rspeed-fast" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setBatchReadSpeed('fast')" id="sb-rspeed-fast" class="whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   快
                 </button>
-                <button onclick="setBatchReadSpeed('medium')" id="sb-rspeed-medium" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
+                <button onclick="setBatchReadSpeed('medium')" id="sb-rspeed-medium" class="whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
                   中
                 </button>
-                <button onclick="setBatchReadSpeed('slow')" id="sb-rspeed-slow" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setBatchReadSpeed('slow')" id="sb-rspeed-slow" class="whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   慢
                 </button>
               </div>
@@ -1652,13 +1667,13 @@
             <div class="flex items-center gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold text-rose-900">反应时限：</span>
               <div class="ctrl-capsule bg-white p-1 rounded-xl flex items-center border border-rose-200">
-                <button onclick="setQuizSeconds(5)" id="sb-qsec-5" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
+                <button onclick="setQuizSeconds(5)" id="sb-qsec-5" class="whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
                   ⏱️ 5秒
                 </button>
-                <button onclick="setQuizSeconds(4)" id="sb-qsec-4" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setQuizSeconds(4)" id="sb-qsec-4" class="whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   ⚡ 4秒
                 </button>
-                <button onclick="setQuizSeconds(0)" id="sb-qsec-0" class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                <button onclick="setQuizSeconds(0)" id="sb-qsec-0" class="whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                   ♾️ 不限
                 </button>
               </div>
@@ -1678,28 +1693,28 @@
           <div class="ctrl-row">
             <!-- v1.48：视图切换改成胶囊分段（跟空间一样：两列/单张并排，点哪个就是哪个；之前是单个切换按钮；错题本默认两列） -->
             <div class="ctrl-capsule bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
-              <button onclick="setStubbornViewMode('grid')" id="sb-view-grid" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+              <button onclick="setStubbornViewMode('grid')" id="sb-view-grid" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                 🗂️ 两列视图
               </button>
-              <button onclick="setStubbornViewMode('single')" id="sb-view-single" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+              <button onclick="setStubbornViewMode('single')" id="sb-view-single" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                 📇 单张卡片
               </button>
             </div>
-            <button onclick="setStubbornSort('wrong')" id="sort-sb-wrong" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
+            <button onclick="setStubbornSort('wrong')" id="sort-sb-wrong" class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
               🔥 按错误次数从高到低
             </button>
-            <button onclick="setStubbornSort('alpha')" id="sort-sb-alpha" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            <button onclick="setStubbornSort('alpha')" id="sort-sb-alpha" class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               🔤 按字母表 A→Z
             </button>
-            <button onclick="setStubbornSort('stale')" id="sort-sb-stale" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+            <button onclick="setStubbornSort('stale')" id="sort-sb-stale" class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               🕰️ 最久没碰
             </button>
             <!-- v1.48：顺序/打乱改成胶囊分段（跟空间闪卡一样：顺序练习/随机打乱并排，点哪个就是哪个；之前是单个切换按钮；排序按钮保持原样，跟空间一样是独立按钮） -->
             <div class="ctrl-capsule bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
-              <button onclick="setStubbornShuffle(false)" id="sb-shuffle-order" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
+              <button onclick="setStubbornShuffle(false)" id="sb-shuffle-order" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">
                 🔢 顺序练习
               </button>
-              <button onclick="setStubbornShuffle(true)" id="sb-shuffle-random" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+              <button onclick="setStubbornShuffle(true)" id="sb-shuffle-random" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
                 🔀 随机打乱
               </button>
             </div>
@@ -3455,8 +3470,10 @@
     // 答题后延迟落盘（只用于原本不存档的那条路）：不阻塞答题动画，
     // 250ms 内连答只存一次；整轮完成记历史时会立刻存并取消这个定时器。
     function scheduleLearningSave() {
-      if (learningSaveTimer) return;
-      learningSaveTimer = setTimeout(() => { learningSaveTimer = null; saveState(); }, 250);
+      // v2.41 L6：saveState 本身已 250ms 合并，这里不再叠一层延迟
+      // （原来两层叠加最长 500ms 才落盘）；learningSaveTimer 保留给
+      // 整轮完成时取消用，现恒为 null、取消是空操作。
+      saveState();
     }
     // 每词最近答对/答错时间戳。只改内存：答错走 addWordToStubborn 的存档、
     // 答对新标掌握走原存档、其余答对走 scheduleLearningSave，不重复写盘。
@@ -4761,21 +4778,48 @@
             dailySnapshots: parsed.dailySnapshots,
             stubbornDismissedAt: parsed.stubbornDismissedAt || {}
           };
-          saveState();
+          saveState(true); // v2.41 L6：初始化迁移立刻写，不进合并窗口
         }
       } catch (e) {
         console.warn("初始化读取本地进度异常，使用默认空进度", e);
       }
     }
 
-    function saveState() {
+    // v2.41 L6：saveState 250ms 合并落盘——标掌握/加错题/答题连点时原来
+    // 每次都同步 JSON.stringify 全存档 + 写 localStorage（存档越大越卡，
+    // 正好卡在点按动画帧里）。现顶栏数字立刻更新（updateTopDashboard
+    // 不延迟），写盘合并：250ms 内多次 saveState 只在窗口末写一次，
+    // 写的是那一刻的最新 appState，不丢中间变化。导入/初始化迁移传
+    // immediate 立刻写；切后台/关页面 pagehide 与 visibilitychange
+    // hidden 强制 flush，合并窗口里关掉也不丢。
+    // v2.41 M2：词库/题库面板脏标记也在这里声明（saveState 要标脏）——
+    // 任何存档变化都可能改面板词数，面板关着时只标脏不重画，打开才画。
+    let bankPanelDirty = { flash: true, quiz: true };
+    let bankDropdownOpen = null; // 当前打开的面板："flash" / "quiz" / null（声明提前，返回顶部避让要用）
+    let saveStateTimer = null;
+    let saveStateDirty = false;
+    function flushSaveState() {
+      if (saveStateTimer) { clearTimeout(saveStateTimer); saveStateTimer = null; }
+      if (!saveStateDirty) return;
+      saveStateDirty = false;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {
         console.warn("保存本地进度失败", e);
       }
+    }
+    function saveState(immediate) {
+      saveStateDirty = true;
+      bankPanelDirty.flash = true;
+      bankPanelDirty.quiz = true;
+      if (immediate) flushSaveState();
+      else if (!saveStateTimer) {
+        saveStateTimer = setTimeout(() => { saveStateTimer = null; flushSaveState(); }, 250);
+      }
       updateTopDashboard();
     }
+    window.addEventListener("pagehide", flushSaveState);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) flushSaveState(); });
 
     // =========================================================================
     // 6. 手机端顶部导航栏智能防遮挡
@@ -4796,6 +4840,14 @@
     let scrollAccumDown = 0;
     let scrollAccumUp = 0;
     const HEADER_SCROLL_TRIGGER = 24;
+    // v2.41 L1：滚动路径缓存元素——顶栏元素永不替换，原来每帧
+    // getElementById + 无条件 classList.add/remove（状态没变也写，
+    // 每帧弄脏样式）；现缓存元素、状态变了才写 class。
+    let mainHeaderEl = null;
+    function headerElCached() {
+      if (!mainHeaderEl) mainHeaderEl = document.getElementById("main-header");
+      return mainHeaderEl;
+    }
 
     window.addEventListener("scroll", () => {
       if (!tickingScroll) {
@@ -4814,21 +4866,21 @@
             updateBackToTop(currentY); // v2.26：弹窗锁背景时 scrollY 钉 0，返回顶部钮随之隐藏
             return;
           }
-          const headerEl = document.getElementById("main-header");
+          const headerEl = headerElCached();
           const dy = currentY - lastScrollY;
 
           if (!headerCollapsed) {
             const hidden = headerEl.classList.contains("header-hidden");
             if (currentY <= 40) {
-              // 回顶部附近：展开，累计清零
-              headerEl.classList.remove("header-hidden");
+              // 回顶部附近：展开，累计清零（已展开不重复写 class）
+              if (hidden) headerEl.classList.remove("header-hidden");
               scrollAccumDown = 0; scrollAccumUp = 0;
             } else if (!hidden) {
               // 顶栏展开态：只关心往下累计
               if (dy > 0) { scrollAccumDown += dy; scrollAccumUp = 0; }
               else if (dy < 0) { scrollAccumDown = 0; }
               if (scrollAccumDown >= HEADER_SCROLL_TRIGGER && currentY > 80) {
-                headerEl.classList.add("header-hidden");
+                if (!hidden) headerEl.classList.add("header-hidden");
                 scrollAccumDown = 0;
               }
             } else {
@@ -4841,7 +4893,7 @@
                 // 看着就像卡片没顶到最上方；连读钉住期间顶栏保持收起
                 scrollAccumUp = 0;
               } else if (scrollAccumUp >= HEADER_SCROLL_TRIGGER) {
-                headerEl.classList.remove("header-hidden");
+                if (hidden) headerEl.classList.remove("header-hidden");
                 scrollAccumUp = 0;
               }
             }
@@ -4866,26 +4918,61 @@
     // MutationObserver 盯它们的 hidden class（答题时不滚动也会出现）。
     let backToTopShown = false;
     let backToTopIdleTimer = null;
+    let backToTopLastScrollAt = 0;
+    // v2.41 L1：缓存按钮与底部条元素、记上次写过的状态——滚动每帧调用
+    // 本函数，原来每帧 getElementById×3 + 无条件 toggle 三个 class +
+    // clearTimeout/setTimeout 一对；现元素缓存、状态没变不写 DOM、
+    // 变淡计时器只起一个、到期按最后滚动时刻补齐 180ms 再恢复。
+    let backToTopBtnEl = null;
+    let backToTopBarEls = null;
+    let backToTopWritten = { show: null, scrolling: null, raised: null, raisedBatch: null };
+    function writeBttClass(el, cls, on, key) {
+      if (backToTopWritten[key] === on) return;
+      backToTopWritten[key] = on;
+      el.classList.toggle(cls, on);
+    }
     function updateBackToTop(y) {
-      const btn = document.getElementById("back-to-top-fab");
+      if (!backToTopBtnEl) backToTopBtnEl = document.getElementById("back-to-top-fab");
+      const btn = backToTopBtnEl;
       if (!btn) return;
+      if (!backToTopBarEls) {
+        backToTopBarEls = {
+          quiz: document.getElementById("quiz-next-bottom-bar"),
+          pill: document.getElementById("bank-confirm-pill"),
+          batch: document.getElementById("batch-floating-bar")
+        };
+      }
       const modalLocked = window.__modalScrollLockY != null;
       if (!backToTopShown && !modalLocked && y > 600) backToTopShown = true;
       else if (backToTopShown && (modalLocked || y < 400)) backToTopShown = false;
-      btn.classList.toggle("show", backToTopShown);
-      if (backToTopShown) {
-        btn.classList.add("scrolling");
-        if (backToTopIdleTimer) clearTimeout(backToTopIdleTimer);
-        backToTopIdleTimer = setTimeout(() => { btn.classList.remove("scrolling"); backToTopIdleTimer = null; }, 180);
+      // v2.41 C：词库/题库下拉打开时隐藏返回顶部（面板盖住它不如直接藏，
+      // 关下拉按原滚动位恢复；backToTopShown 本身不动）
+      const dropdownOpen = !!bankDropdownOpen;
+      const showNow = backToTopShown && !dropdownOpen;
+      writeBttClass(btn, "show", showNow, "show");
+      if (showNow) {
+        writeBttClass(btn, "scrolling", true, "scrolling");
+        backToTopLastScrollAt = Date.now();
+        if (!backToTopIdleTimer) {
+          const idleCheck = () => {
+            const wait = 180 - (Date.now() - backToTopLastScrollAt);
+            if (wait > 0) { backToTopIdleTimer = setTimeout(idleCheck, wait); return; }
+            backToTopIdleTimer = null;
+            writeBttClass(btn, "scrolling", false, "scrolling");
+          };
+          backToTopIdleTimer = setTimeout(idleCheck, 180);
+        }
       } else {
-        btn.classList.remove("scrolling");
+        writeBttClass(btn, "scrolling", false, "scrolling");
         if (backToTopIdleTimer) { clearTimeout(backToTopIdleTimer); backToTopIdleTimer = null; }
       }
-      const bottomBarUp = ["quiz-next-bottom-bar", "bank-confirm-pill"].some((id) => {
-        const el = document.getElementById(id);
-        return el && !el.classList.contains("hidden");
-      });
-      document.body.classList.toggle("btt-raised", bottomBarUp);
+      const bottomBarUp = [backToTopBarEls.quiz, backToTopBarEls.pill]
+        .some((el) => el && !el.classList.contains("hidden"));
+      writeBttClass(document.body, "btt-raised", bottomBarUp, "raised");
+      // v2.41 C：连读条出现时更高一档避让（CSS btt-raised-batch v2.40
+      // 已备好、JS 一直没接；连读条底距已带 safe-area）
+      const batchBarUp = !!(backToTopBarEls.batch && !backToTopBarEls.batch.classList.contains("hidden"));
+      writeBttClass(document.body, "btt-raised-batch", batchBarUp, "raisedBatch");
     }
     function backToTop() {
       // 连读钉卡中点返回顶部 = 手动滑开当前词（同 v2.19 口径）：只松开
@@ -4896,7 +4983,7 @@
     }
     document.addEventListener("DOMContentLoaded", () => {
       updateBackToTop(window.scrollY);
-      ["quiz-next-bottom-bar", "bank-confirm-pill"].forEach((id) => {
+      ["quiz-next-bottom-bar", "bank-confirm-pill", "batch-floating-bar"].forEach((id) => {
         const el = document.getElementById(id);
         if (el && window.MutationObserver) {
           new MutationObserver(() => updateBackToTop(window.scrollY)).observe(el, { attributes: true, attributeFilter: ["class"] });
@@ -4951,7 +5038,8 @@
       return b;
     }
     function fpsTick(t) {
-      if (!fpsOn) return;
+      if (!fpsOn || document.hidden) return; // v2.41 L4：页面藏起来停 rAF，不在后台空转计数
+
       fpsFrames++;
       if (!fpsLast) fpsLast = t;
       if (t - fpsLast >= 500) {
@@ -4974,6 +5062,17 @@
       try { localStorage.setItem("zsb700_fps", fpsOn ? "1" : "0"); } catch (e) {}
     }
     function toggleFps() { setFps(!fpsOn); }
+    // v2.41 L4：切后台停帧率 rAF、回前台若开着再续（计数清零重测，
+    // 不把后台时长算进帧率）；固定宽度 v2.40 已做，数字位数不撑胶囊
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        cancelAnimationFrame(fpsRaf);
+      } else if (fpsOn) {
+        fpsFrames = 0; fpsLast = 0;
+        cancelAnimationFrame(fpsRaf);
+        fpsRaf = requestAnimationFrame(fpsTick);
+      }
+    });
     document.addEventListener("DOMContentLoaded", () => {
       try {
         // v1.77：FPS 开关的 localStorage 键名已更新，旧键做一次迁移读取，
@@ -5057,16 +5156,19 @@
       setHeaderCollapsed(!hidden);
     }
     let fabLabelHidden = null; // v2.10：滚动监听每帧调本函数，原来每帧 querySelectorAll×2 + 写 textContent×2，滚动全程每帧弄脏 DOM；状态没变直接返回，稳态滚动零 DOM 写。
+    let fabLabelEls = null, fabArrowEls = null; // v2.41 L1：文案/箭头元素缓存，状态变化时也不再 querySelectorAll
     function updateFabLabel() {
-      const headerEl = document.getElementById("main-header");
+      const headerEl = headerElCached();
       const hidden = headerEl ? headerEl.classList.contains("header-hidden") : headerCollapsed;
       if (hidden === fabLabelHidden) return;
       fabLabelHidden = hidden;
       // v1.83：收起/展开是同一个胶囊（#expand-header-fab 常驻右上角），文案只换
       // 这一处；v1.88：FPS 牌已挂进胶囊里锚定在胶囊身上，不再靠 body.fps-on
       // 的 top 规则避让（那条规则已删，见 CSS）。
-      document.querySelectorAll(".fab-label").forEach((el) => { el.textContent = hidden ? "展开菜单" : "收起顶栏"; });
-      document.querySelectorAll(".fab-arrow").forEach((el) => { el.textContent = hidden ? "▼" : "▲"; });
+      if (!fabLabelEls) fabLabelEls = document.querySelectorAll(".fab-label");
+      if (!fabArrowEls) fabArrowEls = document.querySelectorAll(".fab-arrow");
+      fabLabelEls.forEach((el) => { el.textContent = hidden ? "展开菜单" : "收起顶栏"; });
+      fabArrowEls.forEach((el) => { el.textContent = hidden ? "▼" : "▲"; });
     }
     updateFabLabel();
     // 顶栏收起时窗口大小变了（顶栏换行高度变了），重新贴顶
@@ -7106,15 +7208,15 @@
     function updateBatchReadRepeatUI() {
       const r = appState.batchReadRepeat === 3 ? 3 : 1;
       const flashCls = (on) => on
-        ? "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition"
-        : "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+        ? "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition"
+        : "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       [["flash-rrepeat-1", 1], ["flash-rrepeat-3", 3]].forEach(([id, v]) => {
         const el = document.getElementById(id);
         if (el) el.className = flashCls(r === v);
       });
       const sbCls = (on) => on
-        ? "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition"
-        : "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+        ? "whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition"
+        : "whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       [["sb-rrepeat-1", 1], ["sb-rrepeat-3", 3]].forEach(([id, v]) => {
         const el = document.getElementById(id);
         if (el) el.className = sbCls(r === v);
@@ -7135,9 +7237,10 @@
         if (cur) {
           ensureBatchSpacerFor(cur); // v1.46：先把垫高块加到够长，短卡也能顶到顶端
           batchPinToken++; // v1.47：重新钉卡，旧卡的校验作废
-          pinCardToTop(cur); // v1.47：对齐空间 pinCardToTop
-          const token = batchPinToken;
-          setTimeout(() => verifyBatchPin(cur, token, 0), 420); // v1.47：420ms 后实测，没贴顶就加高重钉
+          if (pinCardToTop(cur)) { // v1.47：对齐空间 pinCardToTop；v2.41 已贴齐跳过滚动+校验
+            const token = batchPinToken;
+            setTimeout(() => verifyBatchPin(cur, token, 0), 420); // v1.47：420ms 后实测，没贴顶就加高重钉
+          }
         }
       }
     }
@@ -7145,15 +7248,15 @@
     function updateBatchReadSpeedUI() {
       const s = appState.batchReadSpeed || "fast";
       const flashCls = (on) => on
-        ? "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition"
-        : "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+        ? "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition"
+        : "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       [["flash-rspeed-fast", "fast"], ["flash-rspeed-medium", "medium"], ["flash-rspeed-slow", "slow"]].forEach(([id, v]) => {
         const el = document.getElementById(id);
         if (el) el.className = flashCls(s === v);
       });
       const sbCls = (on) => on
-        ? "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition"
-        : "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+        ? "whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition"
+        : "whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       [["sb-rspeed-fast", "fast"], ["sb-rspeed-medium", "medium"], ["sb-rspeed-slow", "slow"]].forEach(([id, v]) => {
         const el = document.getElementById(id);
         if (el) el.className = sbCls(s === v);
@@ -7173,9 +7276,17 @@
     // v1.47：连读钉卡对齐空间版 pinCardToTop——smooth + block:'start'，prefers-reduced-motion 时用 'auto'；
     // 滚动目标是 window（GitHub 是整页滚动，空间是里面的容器），其余写法跟空间一致。
     function pinCardToTop(cardEl) {
-      if (!cardEl) return;
+      if (!cardEl) return false;
+      // v2.41 M4：卡顶已贴齐（|偏差|≤6px，与 verifyBatchPin 同阈值）就
+      // 跳过 smooth 滚动与 420ms 校验——连读相邻词卡顶本就贴齐时原来
+      // 还要发一次平滑滚动 + 定时校验，滚动动画与校验纠偏在发音帧里抢
+      // 主线程；贴齐了什么都不做。返回是否真的滚了，调用方据此决定
+      // 要不要排校验。偏差大照旧 smooth（reduced-motion 时 auto）+ 校验。
+      const gap = cardEl.getBoundingClientRect().top;
+      if (Math.abs(gap) <= 6) return false;
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       cardEl.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      return true;
     }
 
     let batchPinToken = 0; // v1.47：钉卡校验的令牌，每切一张新卡 +1，旧卡的校验到期就作废，不会钉回旧卡
@@ -7338,9 +7449,11 @@
           ensureBatchSpacerFor(cardEl);
           if (batchPinTop) {
             batchPinToken++;
-            pinCardToTop(cardEl);
-            const token = batchPinToken;
-            setTimeout(() => verifyBatchPin(cardEl, token, 0), 420);
+            // v2.41 M4：已贴齐时 pinCardToTop 跳过滚动，校验也不排
+            if (pinCardToTop(cardEl)) {
+              const token = batchPinToken;
+              setTimeout(() => verifyBatchPin(cardEl, token, 0), 420);
+            }
           } else {
             cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
           }
@@ -7429,10 +7542,10 @@
       if (fBtn) {
         if (batchController.active && batchController.source === "flash") {
           fBtn.textContent = "⏹ 停止连读";
-          fBtn.className = "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-rose-600 hover:bg-rose-700 text-white transition shadow-sm";
+          fBtn.className = "whitespace-nowrap shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-rose-600 hover:bg-rose-700 text-white transition shadow-sm";
         } else {
           fBtn.textContent = "▶️ 顺序连读本组";
-          fBtn.className = "px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] hover:bg-blue-900 text-white transition shadow-sm";
+          fBtn.className = "whitespace-nowrap shrink-0 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] hover:bg-blue-900 text-white transition shadow-sm";
         }
       }
 
@@ -7440,10 +7553,10 @@
       if (sBtn) {
         if (batchController.active && batchController.source === "stubborn") {
           sBtn.textContent = "⏹ 停止连读";
-          sBtn.className = "px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+          sBtn.className = "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         } else {
           sBtn.textContent = "▶️ 连读全部错题";
-          sBtn.className = "px-4 py-2 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+          sBtn.className = "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         }
       }
     }
@@ -7522,7 +7635,12 @@
       if (targetPanel) {
         targetPanel.classList.remove("hidden");
         // v2.10：WAAPI 淡入代替摘类+强制回流（void offsetWidth）+加类，同样的 0.24s 淡入零布局
-        if (targetPanel.animate) {
+        // v2.41 H4：大面板（闪卡 813 卡/错题本/打卡 26 卡）跳过整面板淡入——
+        // opacity 动画要把整个大面板每帧合成一遍，正好压在切页建卡那几帧上；
+        // 小面板（指南/测验/学习数据）保留 0.24s 淡入。重复淡入 v2.40 已删
+        // panel-animate，只剩这一条。
+        const largePanel = tabId === "tab-flash" || tabId === "tab-stubborn" || tabId === "tab-plan";
+        if (!largePanel && targetPanel.animate) {
           try { targetPanel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" }); } catch (e) {}
         }
       }
@@ -7599,8 +7717,8 @@
       ["all", "todo", "done"].forEach(f => {
         const btn = document.getElementById(`plan-filter-${f}`);
         btn.className = f === filter
-          ? "px-4 py-2.5 rounded-xl text-sm font-extrabold bg-[#1e3a8a] text-white transition"
-          : "px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+          ? "whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-[#1e3a8a] text-white transition"
+          : "whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
       });
       renderPlanGrid();
     }
@@ -7789,7 +7907,7 @@
     // =========================================================================
     let flashBankMulti = []; // 闪卡多选的词库 value 列表
     let quizBankMulti = [];  // 测验多选的题库 value 列表
-    let bankDropdownOpen = null; // 当前打开的面板："flash" / "quiz" / null
+    // bankDropdownOpen / bankPanelDirty 声明在 saveState 处（v2.41 M2/L6）
 
     // v2.15：题库/词库下拉分组——常用靠前，其后已攻克、高频、每日错题、按天，
     // 一眼扫到要测哪批；闪卡同结构（常用/已攻克/每日错题/按天）。
@@ -7844,6 +7962,12 @@
     // 每行右侧词数徽章，空库灰显禁用不占勾选位，已攻克/每日错题空库本就不出现；
     // 行高 52px、左侧勾选热区 40×40，手机好扫好点。点行单选、点勾选多选口径不变）
     function renderBankPanel(kind) {
+      // v2.41 M2：懒渲染——面板关着时只标脏不重画（原来初始化/切页签/
+      // 标掌握/加错题每次都把两个面板各 ~60 行 innerHTML 重建一遍，
+      // 关着根本看不见，纯抢主线程）；打开时 toggleBankDropdown 凭脏
+      // 标记画一次，词数在打开那刻实算、与原来一致。
+      if (bankDropdownOpen !== kind) { bankPanelDirty[kind] = true; return; }
+      bankPanelDirty[kind] = false;
       const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
       const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
       if (!panel || !sel) return;
@@ -7861,7 +7985,7 @@
           const checked = multi.includes(o.value);
           const active = multi.length === 0 && o.value === singleVal;
           const badge = kind === "quiz" && o.value === "ALL" ? `随机10题` : `${count}词`;
-          html += `<div class="flex items-center gap-1 px-2 py-1 ${empty ? "cursor-not-allowed" : "hover:bg-blue-50/60 cursor-pointer"} ${active ? "bg-blue-50/60" : ""}" style="min-height:52px;${empty ? "opacity:.45;" : ""}"`
+          html += `<div data-bank-value="${o.value}" class="flex items-center gap-1 px-2 py-1 ${empty ? "cursor-not-allowed" : "hover:bg-blue-50/60 cursor-pointer"} ${active ? "bg-blue-50/60" : ""}" style="min-height:52px;${empty ? "opacity:.45;" : ""}"`
             + (empty ? ` aria-disabled="true"` : ` onclick="selectBankSingle('${kind}', '${o.value}')"`) + `>`
             + `<span role="checkbox" aria-checked="${checked}" aria-label="多选 ${escapeHtml(bankPanelText(o.textContent))}"`
             + (empty ? "" : ` onclick="event.stopPropagation(); toggleBankMulti('${kind}', '${o.value}')"`)
@@ -7882,15 +8006,16 @@
       const willOpen = panel.classList.contains("hidden");
       if (other) other.classList.add("hidden");
       if (willOpen) {
-        renderBankPanel(kind);
-        panel.classList.remove("hidden");
         bankDropdownOpen = kind;
+        if (bankPanelDirty[kind]) renderBankPanel(kind); // v2.41 M2：打开才渲染（脏了才画）
+        panel.classList.remove("hidden");
         updateBankPill();
       } else {
         panel.classList.add("hidden");
         bankDropdownOpen = null;
         updateBankPill();
       }
+      updateBackToTop(window.scrollY); // v2.41 C：下拉打开隐藏返回顶部、关掉恢复
     }
 
     function closeBankDropdown(kind) {
@@ -7898,6 +8023,7 @@
       if (panel) panel.classList.add("hidden");
       if (bankDropdownOpen === kind) bankDropdownOpen = null;
       updateBankPill();
+      updateBackToTop(window.scrollY); // v2.41 C：下拉关掉，返回顶部按滚动位恢复
     }
 
     // 点行本身 = 单选（跟原来下拉一样，马上生效、收起面板）
@@ -7905,6 +8031,7 @@
       const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
       if (!sel) return;
       sel.value = value; // 不存在的值会被静默吞掉（跟原来下拉一样）
+      bankPanelDirty[kind] = true; // v2.41 M2：单选清多选+换 active 行，下次打开重画
       if (kind === "flash") {
         flashBankMulti = [];
         closeBankDropdown("flash");
@@ -7923,7 +8050,39 @@
       const arr = kind === "flash" ? flashBankMulti : quizBankMulti;
       const i = arr.indexOf(value);
       if (i >= 0) arr.splice(i, 1); else arr.push(value);
-      renderBankPanel(kind);
+      // v2.41 M2：原地切换这一行的勾选 + 单选高亮，不再整面板 innerHTML
+      // 重建——原来勾一下面板滚动位置就跳回顶部（60 行里勾靠下的行最
+      // 明显），还重算全部词数。词数徽章不变（勾选不改词数），只改
+      // checkbox/aria 与 active 高亮（多选非空时单选行不高亮、清空恢复，
+      // 与整面板重画口径一致）。找不到行（面板没画过）才回退重画。
+      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
+      const row = panel ? panel.querySelector(`[data-bank-value="${value}"]`) : null;
+      if (!row) {
+        bankPanelDirty[kind] = true;
+        if (bankDropdownOpen === kind) renderBankPanel(kind);
+      } else {
+        const box = row.querySelector('input[type="checkbox"]');
+        if (box) box.checked = arr.includes(value);
+        const checkSpan = row.querySelector('[role="checkbox"]');
+        if (checkSpan) checkSpan.setAttribute("aria-checked", arr.includes(value) ? "true" : "false");
+        const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
+        const singleVal = sel ? sel.value : null;
+        panel.querySelectorAll("[data-bank-value]").forEach((r) => {
+          const active = arr.length === 0 && r.dataset.bankValue === singleVal;
+          r.classList.toggle("bg-blue-50/60", active);
+          const label = r.children[1], badge = r.children[2];
+          if (label) {
+            label.classList.toggle("text-[#1e3a8a]", active);
+            label.classList.toggle("text-slate-800", !active);
+          }
+          if (badge) {
+            badge.classList.toggle("bg-blue-100", active);
+            badge.classList.toggle("text-[#1e3a8a]", active);
+            badge.classList.toggle("bg-slate-100", !active);
+            badge.classList.toggle("text-slate-600", !active);
+          }
+        });
+      }
       syncBankButtonLabel(kind);
       updateBankPill();
     }
@@ -7957,6 +8116,7 @@
     function applyBankMulti() {
       if (!bankDropdownOpen) return;
       const kind = bankDropdownOpen;
+      bankPanelDirty[kind] = true; // v2.41 M2：应用后关面板，下次打开按最新勾选/词数重画
       if (kind === "flash") {
         closeBankDropdown("flash");
         syncBankButtonLabel("flash");
@@ -8260,8 +8420,8 @@
       const btn = document.getElementById("btn-blind-toggle");
       btn.textContent = blindMode ? "🙈 关闭“遮中文盲测”" : "👁️ 开启“遮中文盲测”";
       btn.className = blindMode
-        ? "px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 text-white border-2 border-amber-500 transition"
-        : "px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-amber-500 bg-amber-50 text-amber-900 hover:bg-amber-100 transition";
+        ? "whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold bg-amber-500 text-white border-2 border-amber-500 transition"
+        : "whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-amber-500 bg-amber-50 text-amber-900 hover:bg-amber-100 transition";
       renderFlashCards();
     }
 
@@ -8309,7 +8469,139 @@
       }
     }
 
+
+    // =========================================================================
+    // v2.41 H1：单卡原地更新——标掌握/加错题/移出/直接移除原来每次都
+    // renderFlashCards/renderStubbornCards 整网格重建（innerHTML="" 销毁
+    // 全部卡再分批重插，813 卡时点一下要跑几十帧、滚动位置还跳）。
+    // 现严格条件才原地：两列模式、无分批未建完、网格现状与变更前列表
+    // 逐张对齐，且变更后顺序不变（同序只 replaceWith 这一张；仅该词
+    // 消失只移除这一个节点；仅该词新增只插入一个节点），同时同步计数/
+    // 橙色按钮/错题本头部统计。任一条件不满足（单张模式、排序因错次
+    // 变化重排、筛选切换、列表变空等）回退原来的全量渲染，口径不变。
+    // 闪卡与错题本两个网格都试（隐藏的那个也原地对齐，切过去不用重建；
+    // 对不齐就留着，切页签时全量渲染兜底）。词库/判题/发音/存档不动。
+    // =========================================================================
+    function captureCardGrids() {
+      try {
+        return {
+          flashIds: applyFlashShuffle(getFilteredFlashWords()).map(w => w.id),
+          stubbornIds: getCurrentStubbornList().map(w => w.id)
+        };
+      } catch (e) { return null; }
+    }
+    // 顺序关系判定：same（同序）/ removed（仅 wordId 消失）/ inserted（仅新增）/ null（其余）
+    function singleCardOrderKind(oldIds, newIds, wordId) {
+      if (oldIds.length === newIds.length) {
+        return oldIds.every((id, i) => id === newIds[i]) ? "same" : null;
+      }
+      if (newIds.length === oldIds.length - 1) {
+        const rest = oldIds.filter(id => id !== wordId);
+        return rest.length === newIds.length && rest.every((id, i) => id === newIds[i]) ? "removed" : null;
+      }
+      if (newIds.length === oldIds.length + 1) {
+        const rest = newIds.filter(id => id !== wordId);
+        return rest.length === oldIds.length && rest.every((id, i) => id === oldIds[i]) ? "inserted" : null;
+      }
+      return null;
+    }
+    function gridMatchesIds(grid, ids) {
+      if (!grid || grid.children.length !== ids.length) return false;
+      for (let i = 0; i < ids.length; i++) {
+        if (grid.children[i].id !== "word-card-" + ids[i]) return false;
+      }
+      return true;
+    }
+    // 对一个网格做单卡原地更新；成功返回 true。buildOpts/cache/useBlind/isStubbornView 同全量渲染口径
+    function trySingleCardGrid(grid, state, cache, oldIds, newList, wordId, buildOpts, useBlind, isStubbornView) {
+      if (!grid || state.pending || newList.length === 0) return false;
+      if (!gridMatchesIds(grid, oldIds)) return false;
+      const newIds = newList.map(w => w.id);
+      const kind = singleCardOrderKind(oldIds, newIds, wordId);
+      if (!kind) return false;
+      const idx = newIds.indexOf(wordId);
+      if (kind === "same") {
+        if (idx === -1) return true; // 该词不在这组里，网格本就正确（计数/头部由调用方同步）
+        const item = newList[idx];
+        const oldEl = grid.children[idx];
+        const wasActive = oldEl.classList.contains("card-active-reading");
+        const newEl = buildWordCardElement(item, buildOpts);
+        newEl.dataset.flashIdx = idx;
+        if (wasActive) { newEl.classList.add("card-active-reading"); batchActiveCardEl = newEl; }
+        oldEl.replaceWith(newEl);
+        cache.set(wordId, { el: newEl, sig: gridCardSig(item, useBlind, isStubbornView) });
+        observeFlashCardsForPreload(grid, idx);
+        return true;
+      }
+      if (kind === "removed") {
+        const oldIdx = oldIds.indexOf(wordId);
+        if (oldIdx === -1) return false;
+        const oldEl = grid.children[oldIdx];
+        if (batchActiveCardEl === oldEl) batchActiveCardEl = null;
+        oldEl.remove();
+        cache.delete(wordId);
+        observeFlashCardsForPreload(grid, oldIdx); // 后面卡的 flashIdx 前移对齐
+        return true;
+      }
+      // inserted
+      if (idx === -1) return false;
+      const item = newList[idx];
+      const newEl = buildWordCardElement(item, buildOpts);
+      newEl.dataset.flashIdx = idx;
+      grid.insertBefore(newEl, grid.children[idx] || null);
+      cache.set(wordId, { el: newEl, sig: gridCardSig(item, useBlind, isStubbornView) });
+      observeFlashCardsForPreload(grid, idx);
+      return true;
+    }
+    // 变更后试两个网格；返回 {flash, stubborn} 是否已对齐（当前页签没对齐才全量渲染）
+    function trySingleCardUpdate(wordId, snap) {
+      const done = { flash: false, stubborn: false };
+      if (!snap) return done;
+      // 打乱开着且该词被筛掉时，先把洗牌序里的它摘掉，剩余顺序不变
+      // （原来长度对不上会整组退回未打乱顺序、位置全变）
+      const flashFiltered = getFilteredFlashWords();
+      if (flashShuffle && snap.flashIds.includes(wordId) && !flashFiltered.some(w => w.id === wordId)) {
+        flashShuffleIds = flashShuffleIds.filter(id => id !== wordId);
+      }
+      const flashList = applyFlashShuffle(flashFiltered);
+      if (flashViewMode === "grid") {
+        done.flash = trySingleCardGrid(
+          document.getElementById("flash-cards-grid"), flashGridState, flashGridCardCache,
+          snap.flashIds, flashList, wordId, { disableBlind: false, isStubbornView: false }, blindMode, false);
+      }
+      if (done.flash) {
+        setTextIfChanged(document.getElementById("flash-count"), flashList.length);
+        syncFlashToQuizButton();
+        if (currentTab === "tab-flash") flashPreloadList = flashList;
+      }
+      const mainList = getSortedStubbornWords();
+      const masteredList = getSortedMasteredWrongWords();
+      const subList = stubbornSubTab === "mastered" ? masteredList : mainList;
+      if (stubbornShuffle && snap.stubbornIds.includes(wordId) && !subList.some(w => w.id === wordId)) {
+        stubbornShuffleIds = stubbornShuffleIds.filter(id => id !== wordId);
+      }
+      const stubbornList = applyStubbornShuffle(subList);
+      if (stubbornViewMode === "grid") {
+        const cardOpts = stubbornSubTab === "mastered" ? { disableBlind: true } : { disableBlind: true, isStubbornView: true };
+        done.stubborn = trySingleCardGrid(
+          document.getElementById("stubborn-cards-grid"), stubbornGridState, stubbornGridCardCache,
+          snap.stubbornIds, stubbornList, wordId, cardOpts, false, !!cardOpts.isStubbornView);
+      }
+      if (done.stubborn) {
+        updateStubbornHeader(mainList, masteredList, stubbornList);
+        if (currentTab === "tab-stubborn") flashPreloadList = stubbornList;
+      }
+      return done;
+    }
+    // 当前页签没原地对齐才走原来的全量渲染（隐藏页签留给切页签时渲染）
+    function renderCardsAfterSingle(wordId, snap) {
+      const done = trySingleCardUpdate(wordId, snap);
+      if (currentTab === "tab-flash" && !done.flash) renderFlashCards();
+      if (currentTab === "tab-stubborn" && !done.stubborn) renderStubbornCards();
+    }
+
     function toggleMastered(wordId) {
+      const snap = captureCardGrids(); // v2.41 H1：变更前列表，单卡原地判定用
       const idx = appState.masteredIds.indexOf(wordId);
       if (idx === -1) {
         appState.masteredIds.push(wordId);
@@ -8320,12 +8612,12 @@
         showToast("已取消「已掌握」标记", "↩️", 1600);
       }
       saveState();
+      renderCardsAfterSingle(wordId, snap); // v2.41 H1：顺序不变只换这一张卡
       populateConqueredBankOptions(); // v2.15：标/取消掌握会增减已攻克错题，题库词数跟着变
-      if (currentTab === "tab-flash") renderFlashCards();
-      if (currentTab === "tab-stubborn") renderStubbornCards();
     }
 
     function addWordToStubborn(wordId, silent = false) {
+      const snap = captureCardGrids(); // v2.41 H1
       clearStubbornDismissal(wordId); // v2.39：真答错/再加入错题本，直接移除记录作废、词回错题本
       if (!appState.stubbornIds.includes(wordId)) {
         appState.stubbornIds.push(wordId);
@@ -8338,16 +8630,16 @@
       if (!silent) {
         showToast(`已加入顽固生词本（累计错 ${appState.wrongCounts[wordId]} 次）`, "📕", 2000);
       }
+      renderCardsAfterSingle(wordId, snap); // v2.41 H1
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
       populateConqueredBankOptions(); // v2.15
       updatePlanWrongCounts();
-      if (currentTab === "tab-flash") renderFlashCards();
-      if (currentTab === "tab-stubborn") renderStubbornCards();
     }
 
     // 测验中选对后点「彻底掌握并移出」走这里：移出错题本 + 标已掌握（现有口径保留）。
     function removeWordFromStubborn(wordId) {
+      const snap = captureCardGrids(); // v2.41 H1
       clearStubbornDismissal(wordId);
       const idx = appState.stubbornIds.indexOf(wordId);
       if (idx !== -1) appState.stubbornIds.splice(idx, 1);
@@ -8358,12 +8650,11 @@
       }
       saveState();
       showToast("恭喜彻底攻克！已从错题本移除并标为「已掌握」", "🎉", 2400);
+      renderCardsAfterSingle(wordId, snap); // v2.41 H1：只移除这一张卡节点
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
       populateConqueredBankOptions(); // v2.15
       updatePlanWrongCounts();
-      if (currentTab === "tab-stubborn") renderStubbornCards();
-      if (currentTab === "tab-flash") renderFlashCards();
     }
 
     // v2.39：单独到错题本点「直接移出错题本（不标已掌握）」走这里——
@@ -8372,6 +8663,7 @@
     // 错题本（addWordToStubborn 清掉移除记录）。与测验里选对后「彻底
     // 掌握并移出」是两个入口、两种结果，文案明确区分。
     function dismissWordFromStubborn(wordId) {
+      const snap = captureCardGrids(); // v2.41 H1
       ensureLearningData();
       const idx = appState.stubbornIds.indexOf(wordId);
       if (idx !== -1) appState.stubbornIds.splice(idx, 1);
@@ -8380,12 +8672,11 @@
       appState.stubbornDismissedAt[wordId] = Date.now();
       saveState();
       showToast("已直接移出错题本，未标记已掌握（错次保留，以后答错还会回来）", "↩️", 2600);
+      renderCardsAfterSingle(wordId, snap); // v2.41 H1：只移除这一张卡节点
       populateDailyWrongQuizOptions();
       populateDailyWrongFlashOptions();
       populateConqueredBankOptions();
       updatePlanWrongCounts();
-      if (currentTab === "tab-stubborn") renderStubbornCards();
-      if (currentTab === "tab-flash") renderFlashCards();
       if (currentTab === "tab-data") renderLearningData();
     }
 
@@ -8557,8 +8848,8 @@
       const gridBtn = document.getElementById("flash-view-grid");
       const singleBtn = document.getElementById("flash-view-single");
       if (!gridBtn || !singleBtn) return;
-      const activeCls = "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
-      const inactiveCls = "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      const activeCls = "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
+      const inactiveCls = "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       if (flashViewMode === "grid") {
         gridBtn.className = activeCls;
         singleBtn.className = inactiveCls;
@@ -8586,8 +8877,8 @@
       const orderBtn = document.getElementById("flash-shuffle-order");
       const randomBtn = document.getElementById("flash-shuffle-random");
       if (!orderBtn || !randomBtn) return;
-      const activeCls = "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
-      const inactiveCls = "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      const activeCls = "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
+      const inactiveCls = "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       if (flashShuffle) {
         randomBtn.className = activeCls;
         orderBtn.className = inactiveCls;
@@ -8874,8 +9165,8 @@
         if (!b) return;
         const on = quizModePending === m;
         b.className = on
-          ? "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition"
-          : "px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+          ? "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition"
+          : "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
     }
@@ -8896,14 +9187,14 @@
         const b1 = document.getElementById(`qsec-${s}`);
         if (b1) {
           b1.className = s === sec
-            ? "px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition"
-            : "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+            ? "whitespace-nowrap shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition"
+            : "whitespace-nowrap shrink-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
         }
         const b2 = document.getElementById(`sb-qsec-${s}`);
         if (b2) {
           b2.className = s === sec
-            ? "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition"
-            : "px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+            ? "whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition"
+            : "whitespace-nowrap shrink-0 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
         }
       });
     }
@@ -9783,9 +10074,11 @@
         quizState.reactionTimes.push(elapsedSec);
         // v2.16：中选英答对发声已移到 handleQuizAnswer 开头同步触发，这里不重复播。
         if (!appState.masteredIds.includes(target.id) && !isCurrentlyStubborn) {
+          const snap = captureCardGrids(); // v2.41 H1：答对自动标掌握同样单卡对齐隐藏网格
           appState.masteredIds.push(target.id);
           clearStubbornDismissal(target.id); // v2.39：答对标掌握后直接移除记录作废
           saveState();
+          renderCardsAfterSingle(target.id, snap);
           populateConqueredBankOptions(); // v2.15：错过的词答对标掌握后进已攻克题库，词数更新
         } else {
           scheduleLearningSave(); // v2.34：原本不存档的答对路，延迟落盘记下答对时间
@@ -9913,7 +10206,7 @@
             <p class="text-sm sm:text-base text-slate-600">见词识义是专升本拿高分的核心基本功</p>
           </div>
 
-          <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+          <div class="quiz-summary-stats grid grid-cols-3 gap-3 max-w-lg mx-auto">
             <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200">
               <div class="text-xs text-slate-500 font-bold">答对题数</div>
               <div class="text-2xl font-black text-[#1e3a8a] mt-1">${quizState.score}/${total}</div>
@@ -9956,8 +10249,8 @@
       stubbornShuffle = false; // 换排序时把打乱关掉（照闪卡换组时把打乱关掉的做法）
       stubbornShuffleIds = [];
       updateStubbornShuffleUI();
-      const activeCls = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition";
-      const inactiveCls = "px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+      const activeCls = "whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition";
+      const inactiveCls = "whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
       [["wrong", "sort-sb-wrong"], ["alpha", "sort-sb-alpha"], ["stale", "sort-sb-stale"]].forEach(([m, id]) => {
         const b = document.getElementById(id);
         if (b) b.className = sortMode === m ? activeCls : inactiveCls;
@@ -10024,8 +10317,8 @@
       const mainBtn = document.getElementById("sb-subtab-main");
       const masteredBtn = document.getElementById("sb-subtab-mastered");
       if (!mainBtn || !masteredBtn) return;
-      const activeCls = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition";
-      const inactiveCls = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      const activeCls = "whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition";
+      const inactiveCls = "whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       if (stubbornSubTab === "mastered") {
         masteredBtn.className = activeCls;
         mainBtn.className = inactiveCls;
@@ -10058,8 +10351,8 @@
       const gridBtn = document.getElementById("sb-view-grid");
       const singleBtn = document.getElementById("sb-view-single");
       if (!gridBtn || !singleBtn) return;
-      const activeCls = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
-      const inactiveCls = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      const activeCls = "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
+      const inactiveCls = "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       if (stubbornViewMode === "grid") {
         gridBtn.className = activeCls;
         singleBtn.className = inactiveCls;
@@ -10087,8 +10380,8 @@
       const orderBtn = document.getElementById("sb-shuffle-order");
       const randomBtn = document.getElementById("sb-shuffle-random");
       if (!orderBtn || !randomBtn) return;
-      const activeCls = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
-      const inactiveCls = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
+      const activeCls = "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition";
+      const inactiveCls = "whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition";
       if (stubbornShuffle) {
         randomBtn.className = activeCls;
         orderBtn.className = inactiveCls;
@@ -10113,12 +10406,10 @@
       }
     }
 
-    function renderStubbornCards() {
-      const mainList = getSortedStubbornWords();
-      const masteredList = getSortedMasteredWrongWords();
-      // v1.27：打乱开了，显示的列表按洗牌后的顺序（两列和单张都一样；连读也按这个顺序）
-      const list = applyStubbornShuffle(stubbornSubTab === "mastered" ? masteredList : mainList);
 
+    // 错题本头部（子栏词数/快捷测验按钮/三块统计）——全量渲染与 v2.41 H1
+    // 单卡原地更新共用，口径一处维护
+    function updateStubbornHeader(mainList, masteredList, list) {
       // 子栏按钮上的词数
       setTextIfChanged(document.getElementById("sb-subtab-main-count"), mainList.length);
       setTextIfChanged(document.getElementById("sb-subtab-mastered-count"), masteredList.length);
@@ -10130,12 +10421,12 @@
           sbQuizBtn.textContent = `✅ 已攻克错题测验（${masteredList.length}词）`;
           sbQuizBtn.disabled = masteredList.length === 0;
           sbQuizBtn.className = masteredList.length === 0
-            ? "px-4 py-2 sm:py-2.5 rounded-xl bg-slate-300 text-slate-500 text-xs sm:text-sm font-extrabold transition shadow-sm cursor-not-allowed"
-            : "px-4 py-2 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+            ? "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-slate-300 text-slate-500 text-xs sm:text-sm font-extrabold transition shadow-sm cursor-not-allowed"
+            : "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         } else {
           sbQuizBtn.textContent = `🎯 错题本主栏测验（${mainList.length}词）`;
           sbQuizBtn.disabled = false;
-          sbQuizBtn.className = "px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
+          sbQuizBtn.className = "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         }
       }
 
@@ -10151,6 +10442,15 @@
       setTextIfChanged(document.getElementById("sb-total-words"), list.length);
       setTextIfChanged(document.getElementById("sb-total-wrongs"), totalWrongs);
       setTextIfChanged(document.getElementById("sb-high-risk"), highRisk);
+    }
+
+    function renderStubbornCards() {
+      const mainList = getSortedStubbornWords();
+      const masteredList = getSortedMasteredWrongWords();
+      // v1.27：打乱开了，显示的列表按洗牌后的顺序（两列和单张都一样；连读也按这个顺序）
+      const list = applyStubbornShuffle(stubbornSubTab === "mastered" ? masteredList : mainList);
+
+      updateStubbornHeader(mainList, masteredList, list);
 
       const grid = document.getElementById("stubborn-cards-grid");
       if (list.length === 0) {
@@ -10437,7 +10737,7 @@
         appState.batchReadSpeed = parsed.batchReadSpeed || appState.batchReadSpeed;
       }
 
-      saveState();
+      saveState(true); // v2.41 L6：导入立刻落盘，不进 250ms 合并窗口
       updateAccentUI();
       updateQuizSecondsUI();
       updateBatchReadRepeatUI();
@@ -10499,7 +10799,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.40";
+    const WEB_VERSION = "2.41";
     let changelogLoaded = false;
 
     function isInAppShell() {
