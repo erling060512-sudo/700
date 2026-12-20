@@ -487,6 +487,25 @@
     html.dark .learn-day-bar { background:#334155; }
     html.dark .learn-day-pct { color:#93c5fd; }
     html.dark .learn-day-row.weak .learn-day-pct { color:#fda4af; }
+    /* v2.38：泰英学习方法步骤条（读一轮→测一轮→分流→错后重练反复练熟）。
+       手机竖排不挤压、桌面横排；深色沿 v2.33 口径。 */
+    .method-steps { display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px; }
+    @media (min-width:640px) { .method-steps { grid-template-columns:repeat(5,1fr); } }
+    .method-step { background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; padding:12px; min-width:0; }
+    .method-step-num { font-size:12px; font-weight:900; color:#ffffff; background:#1e3a8a; border-radius:999px; padding:2px 9px; display:inline-block; }
+    .method-step-title { font-size:15px; font-weight:900; color:#0f172a; margin-top:7px; line-height:1.4; }
+    .method-step-note { font-size:12.5px; color:#475569; line-height:1.55; margin-top:3px; }
+    html.dark .method-step { background:#0f172a; border-color:#334155; }
+    html.dark .method-step-title { color:#f1f5f9; }
+    html.dark .method-step-note { color:#cbd5e1; }
+    /* v2.38：走势柱区分当天第一轮（实心+描边）与同日巩固轮（淡色） */
+    .learn-bar.consolidation { opacity:.38; }
+    .learn-bar.first-round { box-shadow:0 0 0 2px rgba(30,58,138,.55); }
+    html.dark .learn-bar.first-round { box-shadow:0 0 0 2px rgba(147,197,253,.8); }
+    .learn-round-chip { display:inline-block; font-size:11px; font-weight:900; color:#065f46; background:#d1fae5; border-radius:999px; padding:1px 8px; margin-right:6px; vertical-align:1px; }
+    .learn-round-chip.consolidation { color:#475569; background:#e2e8f0; }
+    html.dark .learn-round-chip { color:#a7f3d0; background:#064e3b; }
+    html.dark .learn-round-chip.consolidation { color:#cbd5e1; background:#334155; }
     .guide-feature-card { text-align:left; width:100%; cursor:pointer; }
     .guide-feature-card:hover { filter:brightness(.985); }
 
@@ -1073,6 +1092,44 @@
         </div>
       </div>
 
+      <!-- v2.38：泰英的学习方法（2026-12-20 泰英口述）：每天先读一轮今日
+           单词，再测一轮分流（对的进已掌握、错的进错题本），经常选之前
+           几天的词库组合复习，练出错误就重新再来一轮，反复练到记住；
+           现在以英选中为主，中选英暂时不强求。学习数据的记录解读同口径：
+           同日同组合第一轮看真掌握，后续重练轮是巩固。 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/90 space-y-4">
+        <h3 class="text-lg sm:text-2xl font-extrabold text-slate-900 border-b border-slate-100 pb-3.5">
+          🔁 我的学习方法：读一轮 → 测一轮 → 反复练熟
+        </h3>
+        <div class="method-steps">
+          <div class="method-step"><span class="method-step-num">第 1 步</span>
+            <div class="method-step-title">📖 先读一轮</div>
+            <p class="method-step-note">每天先把今日单词顺序连读一轮，听发音、看意思混眼熟。</p></div>
+          <div class="method-step"><span class="method-step-num">第 2 步</span>
+            <div class="method-step-title">⚡ 再测一轮</div>
+            <p class="method-step-note">用这组词做反应力测验，现在以英选中（看词选义）为主，中选英暂时不强求。</p></div>
+          <div class="method-step"><span class="method-step-num">第 3 步</span>
+            <div class="method-step-title">✅❌ 自动分流</div>
+            <p class="method-step-note">答对的收集为已掌握，答错的收集到错题本，不用自己记。</p></div>
+          <div class="method-step"><span class="method-step-num">第 4 步</span>
+            <div class="method-step-title">🧩 组合复习前几天</div>
+            <p class="method-step-note">经常把之前几天的词选成组合一起练（如第 7、8、9 天），新旧混着防遗忘。</p></div>
+          <div class="method-step"><span class="method-step-num">第 5 步</span>
+            <div class="method-step-title">🔁 错了重来一轮</div>
+            <p class="method-step-note">练出错误就重新再来一轮，选对了标记已掌握，反复练到记住为止。</p></div>
+        </div>
+        <p class="text-sm sm:text-base text-slate-600">
+          学习数据也按这个方法记：<strong>同一天同一组词的第一轮</strong>最能看出真掌握多少，
+          后面错后重练的高正确率算<strong>巩固</strong>、不冒充真掌握；今日建议复习不会把今天刚练过的词又推回来。
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="jumpToTab('tab-flash')" class="px-4 py-2.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">🎧 去读一轮</button>
+          <button onclick="jumpToTab('tab-quiz')" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">⚡ 去测一轮</button>
+          <button onclick="jumpToTab('tab-stubborn')" class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">📕 去攻错题本</button>
+          <button onclick="jumpToTab('tab-data')" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">📊 看学习数据</button>
+        </div>
+      </div>
+
       <!-- v2.37：功能介绍与快捷入口（泰英补充：各种功能都在主页面介绍，
            点卡片直接跳对应页签） -->
       <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/90 space-y-5">
@@ -1522,6 +1579,11 @@
         <p class="text-sm sm:text-base text-slate-600">
           这里只回答一件事：<strong>哪些词真掌握了、哪些只是眼熟、哪些在遗忘、哪天不扎实</strong>。
           今日建议复习、测验走势、两种模式差距、26 天掌握率和已掌握量曲线都在下面，测验数据只是手段。
+        </p>
+        <p class="text-sm sm:text-base text-slate-600">
+          记录按你的学习方法解读：读一轮→测一轮分流→组合复习前几天→错后重来一轮反复练。
+          <strong>同一天同一组词的第一轮看真掌握</strong>，后面重练轮的高正确率只算巩固；
+          现在以英选中为主，中选英样本少时差距只供参考、不施压。
         </p>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="jumpToTab('tab-quiz')" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">⚡ 去测一轮</button>
@@ -3304,6 +3366,21 @@
     function quizHistoryGroupKeyOf(h) {
       return [...quizHistoryScopes(h)].sort().join("|");
     }
+    // v2.38 学习方法口径（泰英 2026-12-20）：每天读一轮→测一轮分流→
+    // 经常组合复习之前几天→练出错误重新再来一轮、反复练熟。所以同一
+    // 本地日期 + 同一题库组合 + 同一模式的第一轮最能说明真掌握，后续
+    // 轮次是错后重练的巩固（刚练过，正确率天然偏高，不等于真掌握）。
+    // 走势结论与模式差距只用当天第一轮算，巩固轮只标注呈现。
+    // 返回与 hist 等长的标注数组：{roundOfDay: 当天第几轮, isFirst: 是否第一轮}
+    function annotateQuizRounds(hist) {
+      const seen = new Map();
+      return hist.map((h) => {
+        const key = localDateKey(h.t) + "|" + quizHistoryGroupKeyOf(h) + "|" + (h.mode === "zh" ? "zh" : "en");
+        const n = (seen.get(key) || 0) + 1;
+        seen.set(key, n);
+        return { roundOfDay: n, isFirst: n === 1 };
+      });
+    }
     // 一轮完成记一条历史（renderQuizSummary 调，historyRecorded 防重复）。
     // avgReactionSec 沿用本轮 reactionTimes 口径：只统计答对题的反应秒数，
     // 界面文案写明「答对平均反应」；一题没答对记 null。
@@ -3384,6 +3461,9 @@
     //   没答题时间记录的旧错词按 14 天算并额外 +6，先确认还记不记得；
     //   最近答对过（对的时间晚于错的时间）扣 8 分，刚想起来就先放一放；
     //   今天刚答错且错次 <3 的不重复推（本轮错题重测已经覆盖），明天再推。
+    // v2.38：今天已经答过（对或错）的词一律不推——泰英的方法是同日
+    // 错后重来一轮反复练，今天练过的词她自己已经在巩固，建议复习
+    // 推回来只是重复；等明天还没碰再推。
     // 已掌握词：按错次定回看间隔——错 ≥3 次隔 3 天、错过隔 5 天、没错过隔 7 天，
     //   超过间隔才到期；分 = min(超期天数,30)×2 + min(错次,10)×2；
     //   没答题时间记录的已掌握词按超期 7 天算并 +4，分批回看确认。
@@ -3397,6 +3477,9 @@
       VOCAB_DATA.forEach((w) => {
         const rec = appState.wordLastAnswer[w.id] || {};
         const wc = appState.wrongCounts[w.id] || 0;
+        // v2.38：今天刚练过的词不推（见上方算法注释）
+        const lastTouch = Math.max(rec.lastCorrectAt || 0, rec.lastWrongAt || 0);
+        if (lastTouch && localDateKey(lastTouch) === localDateKey(now)) return;
         if (sbSet.has(w.id)) {
           const lastWrong = rec.lastWrongAt || 0;
           const lastCorrect = rec.lastCorrectAt || 0;
@@ -3453,7 +3536,7 @@
         '<div class="learn-head"><div>' +
           '<div class="learn-title">🌿 今日建议复习 <span class="learn-big">' + list.length + '</span> 词</div>' +
           '<p class="learn-note">挑的是最久没碰的错词和到期该回看的已掌握词（错词 ' + wrongN +
-            ' 个、已掌握回看 ' + masteredN + ' 个）。不用全做完，测一轮看看还记不记得就好。</p>' +
+            ' 个、已掌握回看 ' + masteredN + ' 个）。今天已经练过的词不会推回来。不用全做完，测一轮看看还记不记得就好。</p>' +
         '</div>' +
         '<button class="learn-primary-btn" onclick="startTodayReviewQuiz()">⚡ 用这组词开测</button></div>' +
         '<div class="learn-chip-grid">' + shown.map((x) =>
@@ -3655,35 +3738,44 @@
       });
       wrongList.sort((a, b) => b["累计错次"] - a["累计错次"]);
       const hist = [...appState.quizHistory].sort((a, b) => a.t - b.t);
-      // 两种模式正确率按题库组合分开算，不混平均
+      // 两种模式正确率按题库组合分开算，不混平均。
+      // v2.38 学习方法口径：只算同日同组合同模式的第一轮（看真掌握），
+      // 同日错后重练的巩固轮不计入；跨天组合复习是常态。
+      const summaryMarks = annotateQuizRounds(hist);
       const groupMap = new Map();
-      hist.forEach((h) => {
+      hist.forEach((h, i) => {
         const key = quizHistoryGroupKeyOf(h);
         const g = groupMap.get(key) || {
           scopes: quizHistoryScopes(h), latestT: 0,
-          en: { total: 0, correct: 0 }, zh: { total: 0, correct: 0 }
+          en: { total: 0, correct: 0, rounds: 0 }, zh: { total: 0, correct: 0, rounds: 0 }
         };
         g.latestT = Math.max(g.latestT, h.t);
-        const bucket = h.mode === "zh" ? g.zh : g.en;
-        bucket.total += h.total; bucket.correct += h.correct;
+        if (summaryMarks[i].isFirst) {
+          const bucket = h.mode === "zh" ? g.zh : g.en;
+          bucket.total += h.total; bucket.correct += h.correct; bucket.rounds++;
+        }
         groupMap.set(key, g);
       });
       const modeSummary = (b) => b.total ? {
-        "正确率百分比": Math.round((b.correct / b.total) * 100),
-        "答对题数": b.correct, "总题数": b.total
+        "正确率百分比_仅当天第一轮": Math.round((b.correct / b.total) * 100),
+        "答对题数": b.correct, "总题数": b.total, "当天第一轮轮数": b.rounds
       } : null;
       const modeComparison = Array.from(groupMap.values())
         .sort((a, b) => b.latestT - a.latestT)
         .map((g) => {
           const en = modeSummary(g.en), zh = modeSummary(g.zh);
-          let gap = "这个组合只测过一种模式，暂时比不出差距。";
+          let gap = "这个组合只测过一种模式，暂时比不出差距。现在以英选中为主，中选英暂时不测不影响记录。";
           if (en && zh) {
-            const diff = en["正确率百分比"] - zh["正确率百分比"];
+            const diff = en["正确率百分比_仅当天第一轮"] - zh["正确率百分比_仅当天第一轮"];
             gap = diff >= 10
               ? "中选英比英选中低 " + diff + " 个百分点，这批词偏眼熟没真记住。"
               : diff <= -10
                 ? "英选中比中选英低 " + (-diff) + " 个百分点，看词认义偏弱。"
                 : "两种模式只差 " + Math.abs(diff) + " 个百分点，认词和想词比较接近。";
+            if (zh["当天第一轮轮数"] < 3 || zh["总题数"] < 30) {
+              gap += "中选英样本很少（" + zh["当天第一轮轮数"] + " 个第一轮、" + zh["总题数"] +
+                " 题），差距仅供参考，不要据此施压；学习者现在以英选中为主、中选英暂时还不行。";
+            }
           }
           return {
             "题库组合": quizScopeLabelFor(g.scopes),
@@ -3694,7 +3786,7 @@
           };
         });
       return {
-        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。",
+        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。",
         "生成时间": exportedAt || new Date().toISOString(),
         "总掌握情况": {
           "词库总词数": VOCAB_DATA.length,
@@ -3719,8 +3811,11 @@
           "单词": x.word.word, "词条编号": x.word.id, "所属天": x.word.day,
           "累计错次": x.wrongCount, "推荐理由": x.reason
         })),
-        "最近测验走势": hist.slice(-20).map((h) => ({
+        "最近测验走势": hist.slice(-20).map((h, i) => ({
           "时间": iso(h.t),
+          "轮次性质": summaryMarks[hist.length - Math.min(20, hist.length) + i].isFirst
+            ? "当天第一轮_看真掌握"
+            : "巩固轮_同日错后重练_今天第" + summaryMarks[hist.length - Math.min(20, hist.length) + i].roundOfDay + "轮",
           "模式": h.mode === "zh" ? "中选英" : "英选中",
           "题库组合": h.scopeLabel || quizScopeLabelFor(quizHistoryScopes(h)),
           "题库组合标识": quizHistoryScopes(h),
@@ -3750,14 +3845,29 @@
         return;
       }
       const latest = hist[hist.length - 1];
-      const prev = hist.length > 1 ? hist[hist.length - 2] : null;
-      const latestSentence = !prev
-        ? "这是记下的第一轮，之后每轮都会接在这里看走势。"
-        : latest.accuracy > prev.accuracy
-          ? "比上一轮高 " + (latest.accuracy - prev.accuracy) + " 个百分点，这一组的词真记住的变多了。"
-          : latest.accuracy < prev.accuracy
-            ? "比上一轮低 " + (prev.accuracy - latest.accuracy) + " 个百分点，可能是这组词更难、或有些在遗忘，看走势别只看单轮。"
-            : "和上一轮一样稳。";
+      // v2.38 学习方法口径：同日同组合同模式第一轮看真掌握，后续是错后
+      // 重练的巩固轮——巩固轮正确率高是刚练过，不当真掌握解读。
+      const roundMarks = annotateQuizRounds(hist);
+      const latestMark = roundMarks[roundMarks.length - 1];
+      const sameGroupModeFirsts = hist.filter((h, i) =>
+        roundMarks[i].isFirst && h.mode === latest.mode &&
+        quizHistoryGroupKeyOf(h) === quizHistoryGroupKeyOf(latest));
+      let latestSentence;
+      if (!latestMark.isFirst) {
+        const todayFirst = sameGroupModeFirsts[sameGroupModeFirsts.length - 1];
+        latestSentence = "这是今天这组词的第 " + latestMark.roundOfDay + " 轮（错后重练的巩固轮），" +
+          "正确率高是刚练过、算巩固不算真掌握；今天第一轮是 " +
+          (todayFirst ? todayFirst.accuracy + "%" : "—") + "，那个数才说明真掌握多少。";
+      } else if (sameGroupModeFirsts.length < 2) {
+        latestSentence = "这是这组词记下的第一个当天第一轮，之后每天的第一轮接起来看，才看得出真掌握在不在涨。";
+      } else {
+        const prevFirst = sameGroupModeFirsts[sameGroupModeFirsts.length - 2];
+        latestSentence = latest.accuracy > prevFirst.accuracy
+          ? "这是今天这组词的第一轮，比上一个第一轮高 " + (latest.accuracy - prevFirst.accuracy) + " 个百分点，真记住的变多了。"
+          : latest.accuracy < prevFirst.accuracy
+            ? "这是今天这组词的第一轮，比上一个第一轮低 " + (prevFirst.accuracy - latest.accuracy) + " 个百分点，可能有些在遗忘，错后重练几轮巩固一下。"
+            : "这是今天这组词的第一轮，和上一个第一轮一样稳。";
+      }
       // 按题库组合分组：不同组合难度不一样，走势与模式差距只在同组合内比，
       // 不把全部词库和单天/多天组合混在一起平均。默认看最近一轮的组合。
       const groupMap = new Map();
@@ -3777,25 +3887,36 @@
         '<button class="learn-group-chip' + (g.key === quizHistoryGroupKey ? " active" : "") +
         '" onclick="selectQuizHistoryGroup(\'' + g.key + '\')">' +
         escapeHtml(g.label) + "</button>").join("");
-      // 两种模式分开统计（同组合内、按题数加权，不是轮次平均）
+      // 两种模式分开统计（同组合内、按题数加权，不是轮次平均）。
+      // v2.38：只算当天第一轮——同日错后重练的巩固轮正确率天然偏高，
+      // 混进来会把真掌握和模式差距都算虚高。
+      const groupMarks = annotateQuizRounds(hist)
+        .filter((_, i) => quizHistoryGroupKeyOf(hist[i]) === quizHistoryGroupKey);
       const modeStat = (mode) => {
         let total = 0, correct = 0, rounds = 0;
-        groupHist.forEach((h) => {
-          if (h.mode === mode) { total += h.total; correct += h.correct; rounds++; }
+        groupHist.forEach((h, i) => {
+          if (h.mode === mode && groupMarks[i].isFirst) { total += h.total; correct += h.correct; rounds++; }
         });
         return { total, correct, rounds, pct: total ? Math.round((correct / total) * 100) : null };
       };
       const en = modeStat("en"), zh = modeStat("zh");
       let gapSentence;
+      // v2.38：泰英现在以英选中为主、中选英暂时还不行——中选英样本少
+      // （第一轮不足 3 轮或不足 30 题）时差距只供参考，不施压、不催测。
+      const zhSmallSample = zh.rounds < 3 || zh.total < 30;
       if (en.pct !== null && zh.pct !== null) {
         const diff = en.pct - zh.pct;
         gapSentence = diff >= 10
-          ? "中选英比英选中低 " + diff + " 个百分点，这批词偏眼熟——看见英文认得出，看中文还想不起英文，多测中选英补这一块。"
+          ? "中选英比英选中低 " + diff + " 个百分点，这批词偏眼熟——看见英文认得出，看中文还想不起英文。"
           : diff <= -10
             ? "英选中比中选英低 " + (-diff) + " 个百分点，看词认义反而弱一些，闪卡连读时多盯中文意思。"
             : "两种模式只差 " + Math.abs(diff) + " 个百分点，认词和想词比较接近，记得比较扎实。";
+        if (zhSmallSample) {
+          gapSentence += "不过中选英目前只有 " + zh.rounds + " 个第一轮、" + zh.total +
+            " 题，样本很少，这个差距仅供参考；现在以英选中为主练熟就好，中选英以后慢慢来。";
+        }
       } else if (en.pct !== null) {
-        gapSentence = "这个组合还没有中选英的记录。偶尔切到中选英测一轮，能看出是真记住还是只眼熟。";
+        gapSentence = "这个组合还没有中选英的记录。现在以英选中为主就好，中选英暂时不测也不影响记录，以后想试的时候再测。";
       } else {
         gapSentence = "这个组合还没有英选中的记录。两种模式都测过，才能看出差距。";
       }
@@ -3805,39 +3926,54 @@
         '<div class="learn-progress"><div class="learn-progress-fill ' + cls +
           '" style="width:' + (stat.pct || 0) + '%"></div></div>' +
         '<p class="learn-note">' + (stat.rounds
-          ? "答对 " + stat.correct + " / 共 " + stat.total + " 题"
+          ? "当天第一轮答对 " + stat.correct + " / 共 " + stat.total + " 题（" + stat.rounds + " 个第一轮）"
           : "还没测过这个模式") + '</p></div>';
-      // 最近 20 轮走势柱状图（左旧右新，蓝=英选中、琥珀=中选英）
+      // 最近 20 轮走势柱状图（左旧右新，蓝=英选中、琥珀=中选英）。
+      // v2.38：实心描边柱=当天第一轮（看真掌握），淡色柱=同日错后
+      // 重练的巩固轮；走势结论只比第一轮，巩固轮不计入。
       const recent = groupHist.slice(-20);
-      const bars = recent.map((h) =>
+      const recentMarks = groupMarks.slice(-20);
+      const bars = recent.map((h, i) =>
         '<div class="learn-bar-wrap" title="' + formatLearnDateTime(h.t) + " " +
-          (h.mode === "zh" ? "中选英" : "英选中") + " " + h.accuracy + '%">' +
+          (h.mode === "zh" ? "中选英" : "英选中") + " " + h.accuracy + "% · " +
+          (recentMarks[i].isFirst ? "当天第一轮" : "巩固轮（今天第 " + recentMarks[i].roundOfDay + " 轮）") + '">' +
           '<div class="learn-bar-label">' + h.accuracy + '</div>' +
           '<div class="learn-bar' + (h.mode === "zh" ? " zh" : "") +
+            (recentMarks[i].isFirst ? " first-round" : " consolidation") +
             '" style="height:' + Math.max(4, h.accuracy * 0.72) + 'px"></div>' +
         '</div>').join("");
-      let trendSentence = "柱子越高这一轮正确率越高，左旧右新。";
-      if (groupHist.length >= 4) {
-        const last5 = groupHist.slice(-5);
-        const before5 = groupHist.slice(-10, -5);
+      const firstRounds = groupHist.filter((_, i) => groupMarks[i].isFirst);
+      let trendSentence = "实心柱是当天第一轮，看真掌握；淡色柱是同日错后重练的巩固轮，正确率高是刚练过。柱子越高正确率越高，左旧右新。";
+      if (firstRounds.length >= 4) {
+        const last5 = firstRounds.slice(-5);
+        const before5 = firstRounds.slice(-10, -5);
         if (before5.length) {
           const avg = (arr) => Math.round(arr.reduce((a, h) => a + h.accuracy, 0) / arr.length);
           const d = avg(last5) - avg(before5);
-          trendSentence = d > 0
-            ? "最近几轮平均 " + avg(last5) + "%，比再往前高 " + d + " 个百分点，真记住的词在变多。"
-            : d < 0
-              ? "最近几轮平均 " + avg(last5) + "%，比再往前低 " + (-d) + " 个百分点，先分清是题库变难，还是有些词在遗忘。"
-              : "最近几轮平均正确率和之前持平，很稳。";
+          trendSentence = "只比当天第一轮：最近几个第一轮平均 " + avg(last5) + "%，" +
+            (d > 0
+              ? "比再往前高 " + d + " 个百分点，真记住的词在变多（巩固轮没算进来）。"
+              : d < 0
+                ? "比再往前低 " + (-d) + " 个百分点，先分清是组合变难，还是有些词在遗忘（巩固轮没算进来）。"
+                : "和之前持平，很稳（巩固轮没算进来）。");
         }
+      } else if (firstRounds.length) {
+        trendSentence += "这个组合目前有 " + firstRounds.length +
+          " 个当天第一轮，跨天组合复习的第一轮攒多几天，走势才看得出真掌握在不在涨。";
       }
-      const rows = [...recent].reverse().map((h) =>
-        '<div class="learn-row"><div class="learn-row-main">' +
+      const rows = [...recent].reverse().map((h, ri) => {
+        const mark = recentMarks[recent.length - 1 - ri];
+        return '<div class="learn-row"><div class="learn-row-main">' +
           '<div class="learn-row-title"><span class="learn-mode-chip' + (h.mode === "zh" ? " zh" : "") + '">' +
-            (h.mode === "zh" ? "中选英" : "英选中") + '</span>' + escapeHtml(h.scopeLabel || h.scope || "") + '</div>' +
+            (h.mode === "zh" ? "中选英" : "英选中") + '</span>' +
+            '<span class="learn-round-chip' + (mark.isFirst ? "" : " consolidation") + '">' +
+            (mark.isFirst ? "当天第一轮" : "巩固轮·今天第" + mark.roundOfDay + "轮") + '</span>' +
+            escapeHtml(h.scopeLabel || h.scope || "") + '</div>' +
           '<div class="learn-row-sub">' + formatLearnDateTime(h.t) + " · 答对 " + h.correct + "/" + h.total +
             " 题 · 答对平均反应 " + (h.avgReactionSec === null || h.avgReactionSec === undefined ? "—" : h.avgReactionSec + " 秒") +
             " · 整轮 " + formatLearnDuration(h.durationSec) + '</div>' +
-        '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>').join("");
+        '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>';
+      }).join("");
       body.innerHTML = learnMasteryHtml() +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
@@ -3855,6 +3991,7 @@
           '<div class="learn-bars">' + bars + '</div>' +
           '<div class="learn-legend"><span><span class="learn-dot"></span>英选中</span>' +
           '<span><span class="learn-dot zh"></span>中选英</span>' +
+          '<span>实心柱=当天第一轮</span><span>淡色柱=巩固轮</span>' +
           '<span style="margin-left:auto">左旧 → 右新</span></div>' +
           '<p class="learn-note">' + trendSentence + '</p></div>' +
         learnDayMasteryHtml() + learnSnapshotHtml() +
@@ -9936,7 +10073,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.37";
+    const WEB_VERSION = "2.38";
     let changelogLoaded = false;
 
     function isInAppShell() {
