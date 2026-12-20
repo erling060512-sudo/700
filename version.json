@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.39：错题本错题可直接移除、不标已掌握（与测验选对后彻底掌握并移出明确区分，错次保留、以后真答错回错题本），电脑端学习数据页字号放大（手机不变）。网页-only 热更新，apk 字段保持 2.06/27 不动。",
+  "releaseNotes": "v2.40：学习数据把答对平均反应秒数与整轮用时纳入结论和导出汇总（只用当天第一轮算趋势，答对但反应慢=眼熟未熟练、反应变快=真在变熟），并保留已完成的低风险桌面布局 CSS（测验页放宽/选项2x2/页签平板三列等）。网页-only 热更新，apk 字段保持 2.06/27 不动。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "fa8a04a2caab447561b6865b515faa8b6207e230afd5359376fbfc2412edf79d",
-  "webVersion": "2.39"
+  "webSha256": "b15985c4331f6e3a003d4af8c083679c87befc6168e7c06a1e06b618f44abb94",
+  "webVersion": "2.40"
 }

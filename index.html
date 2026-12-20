@@ -208,12 +208,13 @@
       color: #17457e; border: 1px solid rgba(255,255,255,0.9);
       box-shadow: 0 4px 14px rgba(37,99,235,0.18), inset 0 1px 0 rgba(255,255,255,0.9);
       opacity: 0; visibility: hidden; transform: translateY(8px) scale(0.92); pointer-events: none;
-      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.32,1.08,.36,1), visibility 0s linear 0.3s, bottom 0.3s ease;
+      /* v2.40 L2：避让改 transform translateY（合成层），不再动画 bottom（每帧布局） */
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.32,1.08,.36,1), visibility 0s linear 0.3s;
       -webkit-tap-highlight-color: transparent;
     }
     #back-to-top-fab.show {
       opacity: 1; visibility: visible; transform: translateY(0) scale(1); pointer-events: auto;
-      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.32,1.08,.36,1), visibility 0s, bottom 0.3s ease;
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.32,1.08,.36,1), visibility 0s;
     }
     /* 滚动中稍变淡让开视线，停下（JS 180ms 无滚动）恢复 */
     #back-to-top-fab.show.scrolling { opacity: 0.45; }
@@ -222,8 +223,16 @@
       background: var(--frost-noise), linear-gradient(135deg, rgba(30,58,110,0.88), rgba(15,35,70,0.85));
       color: #eaf3ff; border-color: rgba(147,197,253,0.45);
     }
-    /* 底部居中胶囊（高约 52px、底距 16px）出现时上移避让，不重叠 */
-    body.btt-raised #back-to-top-fab { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+    /* v2.40 L2/C：底部胶囊出现时 transform 上移避让（与 show/scrolling/active
+       组合对齐）；连读条更高，单独更高一档 btt-raised-batch，两者同现取高档 */
+    body.btt-raised #back-to-top-fab { transform: translateY(-66px) scale(0.92); }
+    body.btt-raised #back-to-top-fab.show { transform: translateY(-74px) scale(1); }
+    body.btt-raised #back-to-top-fab.show:active { transform: translateY(-74px) scale(0.94); }
+    body.btt-raised-batch #back-to-top-fab { transform: translateY(-120px) scale(0.92); }
+    body.btt-raised-batch #back-to-top-fab.show { transform: translateY(-128px) scale(1); }
+    body.btt-raised-batch #back-to-top-fab.show:active { transform: translateY(-128px) scale(0.94); }
+    /* 连读条底距带安全区（手势区不压条） */
+    #batch-floating-bar { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
 
     /* v1.82：美音/英音切换——长胶囊外框（玻璃同款：和旁边单个按钮一样的
        白底半透明 + 白描边 + 圆角），里面一个小胶囊指示块（实底高亮）；
@@ -284,10 +293,11 @@
     }
 
     /* 遮中文盲测模糊遮罩 */
+    /* v2.40 H3：盲测揭示去 transition:filter——filter 动画每帧重绘整卡，
+       改瞬切，点开立刻看清、滚动/揭示都不拖帧 */
     .blind-blur {
       filter: blur(8px);
       user-select: none;
-      transition: filter 0.25s ease;
       cursor: pointer;
     }
     .blind-blur.revealed {
@@ -471,11 +481,15 @@
        深色沿 v2.33 口径。 */
     #main-header .main-nav-tabs { display:grid; grid-template-columns:repeat(3,1fr); }
     #main-header .main-nav-tabs .tab-btn { min-width:0; padding:10px 2px; font-size:11px; line-height:1.35; }
-    @media (min-width:640px) {
-      #main-header .main-nav-tabs { display:flex; }
-      #main-header .main-nav-tabs .tab-btn { flex:1 1 0; padding:12px 6px; font-size:14px; }
+    /* v2.40：640–1023 平板保持 3 列×2 行（6 页签一行挤不下），≥1024 才一行 */
+    @media (min-width:640px) and (max-width:1023.98px) {
+      #main-header .main-nav-tabs { display:grid; grid-template-columns:repeat(3,1fr); }
+      #main-header .main-nav-tabs .tab-btn { min-width:0; padding:11px 4px; font-size:14px; }
     }
-    @media (min-width:768px) { #main-header .main-nav-tabs .tab-btn { font-size:16px; } }
+    @media (min-width:1024px) {
+      #main-header .main-nav-tabs { display:flex; }
+      #main-header .main-nav-tabs .tab-btn { flex:1 1 0; min-width:0; padding:12px 6px; font-size:16px; }
+    }
     .learn-day-grid { display:grid; grid-template-columns:1fr; gap:6px 18px; margin-top:10px; }
     @media (min-width:640px) { .learn-day-grid { grid-template-columns:1fr 1fr; } }
     .learn-day-row { display:flex; align-items:center; gap:10px; min-width:0; }
@@ -551,9 +565,8 @@
       from { opacity: 0; }
       to { opacity: 1; }
     }
-    .panel-animate {
-      animation: fadeSlide 0.24s ease-out forwards;
-    }
+    /* v2.40 H4：panel-animate 已删——切页签只走 WAAPI 一条淡入（大面板跳过，
+       见 switchTab），不再类动画 + WAAPI 双份淡入叠着跑 */
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -708,6 +721,8 @@
       html { overflow-anchor: none; }
     }
     #fps-badge {
+      /* v2.40 L4：固定宽度，数字位数变化不撑动胶囊 */
+      width: 76px; box-sizing: border-box; text-align: center;
       display: none;
       position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 60;
       pointer-events: none; padding: 5px 12px; border-radius: 999px;
@@ -721,12 +736,17 @@
     /* v1.65 卡顿修：双列视图 813 张卡全量进 DOM，滚动重绘拖帧。离屏卡用
        content-visibility 跳过渲染（保留约 340px 固有高防跳），只画视口附近；
        卡片内容/发音/双列单张选择都不变。 */
+    /* v2.40：离屏估算高上调接近实际（词卡约 460、计划约 420；sm 以上字号
+       变大再高一档）——估算与实际差太多时滚动条/落点漂移、连读钉卡要纠偏 */
     #flash-cards-grid > div, #stubborn-cards-grid > div {
-      content-visibility: auto; contain-intrinsic-size: auto 340px;
+      content-visibility: auto; contain-intrinsic-size: auto 460px;
     }
-    /* v2.10：打卡计划 26 张日卡同样离屏跳过渲染。 */
     #plan-grid > div {
-      content-visibility: auto; contain-intrinsic-size: auto 240px;
+      content-visibility: auto; contain-intrinsic-size: auto 420px;
+    }
+    @media (min-width:640px) {
+      #flash-cards-grid > div, #stubborn-cards-grid > div { contain-intrinsic-size: auto 480px; }
+      #plan-grid > div { contain-intrinsic-size: auto 440px; }
     }
 
     /* 玻璃（保留 v1.77）：浅蓝渐变 + 模糊 + 描边/阴影/顶部高光 */
@@ -874,6 +894,103 @@
       #main-header > div:first-child > div:first-child > div:first-child {
         padding-right: clamp(0px, calc(700px - 50vw), 140px);
       }
+    }
+
+    /* ============================================================
+       v2.40 三路审计落地（桌面布局 A / 帧率 B / 整体扫查 C）。
+       自定义 CSS 在 Tailwind 预编译之前，必须用 ID 选择器压工具类；
+       不新造 Tailwind 类名（预编译里没有、写了不生效）。手机布局
+       一律不动（冲突时以不改坏手机为准），桌面规则都带断点。
+       ============================================================ */
+    /* H2：全站 .transition 收窄——Tailwind 的 transition 含 box-shadow/
+       filter/backdrop-filter，813 张卡 + 全部按钮悬停/状态变化时每帧重绘；
+       只保留颜色/边框/透明度/位移，视觉不变、重绘面小得多 */
+    body .transition {
+      transition-property: color, background-color, border-color, opacity, transform;
+    }
+    /* C 深色残留补齐 */
+    html.dark .bg-slate-200\/70 { background-color: rgba(51,65,85,0.7); }
+    html.dark input[type="checkbox"], html.dark input[type="radio"] { accent-color: #60a5fa; }
+    html.dark input:focus, html.dark select:focus, html.dark textarea:focus { border-color: #60a5fa; }
+    html.dark .quiz-timer-track { background-color: #334155; }
+    /* C 下拉面板盖过返回顶部（面板 z46 > 返回顶部 45，仍低于连读条/弹窗） */
+    #flash-bank-panel, #quiz-bank-panel { z-index: 46; }
+    /* C 弹窗统一：最高 calc(100dvh-32px)、内部滚动、安全区内边距；
+       更新日志去掉内层双滚（只外层滚） */
+    #word-popup-modal, #backup-modal, #changelog-modal, #about-modal,
+    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm {
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    #word-popup-modal > div, #backup-modal > div, #changelog-modal > div,
+    #about-modal > div, #update-modal > div, #voice-pack-modal > div,
+    #voice-pack-delete-confirm > div {
+      max-height: calc(100dvh - 32px); overflow-y: auto;
+    }
+    #changelog-body { max-height: none; overflow-y: visible; }
+    /* C 学习数据手机：走势柱偶数标签隐藏（visibility 保高度、柱底对齐不变）；
+       learn-head 左侧可收缩、右侧按钮不换行不被压；≤400 三卡收紧 */
+    .learn-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+    .learn-primary-btn { white-space: nowrap; flex-shrink: 0; }
+    .learn-reaction-strong { color: #b45309; font-weight: 900; }
+    html.dark .learn-reaction-strong { color: #fcd34d; }
+    @media (max-width:640px) {
+      .learn-bars .learn-bar-wrap:nth-child(even) .learn-bar-label { visibility: hidden; }
+    }
+    @media (max-width:400px) {
+      .learn-stat-card { padding: 8px; }
+      .learn-stat-num { font-size: 24px; }
+      .learn-card { padding: 14px; }
+    }
+    /* C 闪卡橙钮小屏允许换行、防横溢（桌面靠右见下方） */
+    @media (max-width:639.98px) {
+      #btn-flash-to-quiz { white-space: normal; max-width: 100%; flex-shrink: 1; text-align: center; }
+    }
+    /* A 指南：功能卡链接底部对齐（卡等高时链接齐平） */
+    #tab-guide .guide-feature-card { display: flex; flex-direction: column; }
+    #tab-guide .guide-feature-card > div:last-child { margin-top: auto; padding-top: 8px; }
+    /* A 单张卡放宽（闪卡+错题本，:has only-child 只认词卡、空状态不算） */
+    #flash-cards-grid:has(> div[id^="word-card-"]:only-child),
+    #stubborn-cards-grid:has(> div[id^="word-card-"]:only-child) { max-width: 48rem; }
+    @media (min-width:768px) {
+      /* A 闪卡词库/搜索比例 1.12 : .88（词库下拉更宽、搜索够用） */
+      #flash-bank-row { grid-template-columns: 1.12fr 0.88fr; }
+      #flash-bank-row > div { grid-column: auto; }
+      /* A 测验第二行 auto/1fr：反应时间按内容宽、题库下拉放宽吃剩余 */
+      #quiz-second-row { grid-template-columns: auto 1fr; }
+      #quiz-second-row > div { grid-column: auto; }
+    }
+    @media (min-width:768px) and (max-width:1023.98px) {
+      /* A 平板测验标题区 1fr/288px */
+      #quiz-head-row { display: grid; grid-template-columns: 1fr 288px; align-items: start; }
+      #quiz-head-controls { display: grid; grid-template-columns: 1fr 1fr; justify-items: end; }
+    }
+    @media (min-width:1024px) {
+      /* A 测验页放宽 + 标题区 1fr/340px、控件 2×2 右对齐 */
+      #tab-quiz { max-width: 56rem; }
+      #quiz-head-row { display: grid; grid-template-columns: 1fr 340px; align-items: start; }
+      #quiz-head-controls { display: grid; grid-template-columns: 1fr 1fr; justify-items: end; }
+      /* A 选项桌面 2×2（模糊遮罩整块盖住 wrap、中选英发音区在格内不受影响） */
+      #quiz-options-list { grid-template-columns: 1fr 1fr; }
+      /* A 错题本头部 1fr/320px、徽章右对齐；提示行改列、提示限宽 72ch */
+      #stubborn-head-row { display: grid; grid-template-columns: 1fr 320px; align-items: start; }
+      #stubborn-badges { justify-content: flex-end; }
+      #stubborn-hint-row { flex-direction: column; align-items: flex-start; }
+      #stubborn-hint-text { max-width: 72ch; }
+      /* A 闪卡控件：计数固定右上、橙钮 margin-left:auto 靠右 */
+      #flash-controls-row { position: relative; align-items: flex-start; }
+      #flash-controls-left { flex: 1 1 auto; min-width: 0; margin-right: 190px; }
+      #btn-flash-to-quiz { margin-left: auto; }
+      #flash-count-wrap { position: absolute; top: 12px; right: 0; text-align: right; }
+      /* A 指南方法步骤桌面字号 */
+      #tab-guide .method-step-title { font-size: 16px; }
+      #tab-guide .method-step-note { font-size: 13.5px; }
+      /* A 顶栏徽章行桌面不再给胶囊留 126px */
+      #main-header .header-badges { padding-right: 0; }
+    }
+    @media (min-width:1280px) {
+      /* A 错题本两训练框 1.55 : 1（听读训练控件多、给宽些） */
+      #stubborn-training-grid { grid-template-columns: 1.55fr 1fr; }
+      #stubborn-training-grid > div { grid-column: auto; }
     }
   </style>
   <!-- v2.10：Tailwind v3.4.17 预编译静态 CSS（按本文件全部类名生成，含 JS 模板里的类；
@@ -1063,7 +1180,7 @@
     <!-- ========================================================================= -->
     <!-- 模块 1：零基础背词法                                                      -->
     <!-- ========================================================================= -->
-    <section id="tab-guide" class="tab-panel space-y-6 panel-animate">
+    <section id="tab-guide" class="tab-panel space-y-6">
       <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/90">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div class="space-y-3 max-w-3xl">
@@ -1268,7 +1385,7 @@
     <!-- ========================================================================= -->
     <!-- 模块 2：26天打卡计划表                                                    -->
     <!-- ========================================================================= -->
-    <section id="tab-plan" class="tab-panel hidden space-y-6 panel-animate">
+    <section id="tab-plan" class="tab-panel hidden space-y-6">
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">26天通关打卡计划表（严格对应 PDF 词表 A ~ W-Z 全部章节）</h2>
@@ -1276,7 +1393,7 @@
             每天包含早/中/晚三段打卡任务；底部可直接点<strong>「📖 背诵本日单词」</strong>或<strong>「⚡ 测验本日单词」</strong>。
           </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="ctrl-row flex flex-wrap items-center gap-2 shrink-0">
           <button onclick="setPlanFilter('all')" id="plan-filter-all" class="px-4 py-2.5 rounded-xl text-sm font-extrabold bg-[#1e3a8a] text-white transition">全部26天</button>
           <button onclick="setPlanFilter('todo')" id="plan-filter-todo" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">未完成</button>
           <button onclick="setPlanFilter('done')" id="plan-filter-done" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">已完成</button>
@@ -1291,9 +1408,9 @@
     <!-- ========================================================================= -->
     <!-- 模块 3：发音闪卡背诵                                                      -->
     <!-- ========================================================================= -->
-    <section id="tab-flash" class="tab-panel hidden space-y-5 panel-animate">
+    <section id="tab-flash" class="tab-panel hidden space-y-5">
       <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3" id="flash-bank-row">
           <div class="md:col-span-5 relative" id="flash-bank-dropdown">
             <button type="button" id="flash-bank-btn" onclick="toggleBankDropdown('flash', event)" class="w-full bg-slate-50 border-2 border-slate-300 focus:border-[#1e3a8a] text-slate-900 text-sm sm:text-base font-extrabold rounded-2xl pl-4 pr-10 py-3 focus:outline-none cursor-pointer text-left flex items-center justify-between gap-2">
               <span id="flash-bank-btn-label" class="truncate">📚 全部 PDF 核心词库（Day 1 ~ Day 26）</span>
@@ -1326,8 +1443,8 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-          <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100" id="flash-controls-row">
+          <div class="flex flex-wrap items-center gap-2.5" id="flash-controls-left">
             <button onclick="toggleBlindMode()" id="btn-blind-toggle" class="whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border-2 border-amber-500 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">
               👁️ 开启“遮中文盲测”
             </button>
@@ -1387,7 +1504,7 @@
             </button>
           </div>
 
-          <div class="text-xs sm:text-sm text-slate-600">
+          <div class="text-xs sm:text-sm text-slate-600" id="flash-count-wrap">
             当前筛选共 <strong id="flash-count" class="text-[#1e3a8a] text-base">0</strong> 词（点击模糊处可偷看）
           </div>
         </div>
@@ -1401,19 +1518,19 @@
     <!-- ========================================================================= -->
     <!-- 模块 4：反应力测验                                                        -->
     <!-- ========================================================================= -->
-    <section id="tab-quiz" class="tab-panel hidden max-w-3xl mx-auto space-y-5 panel-animate">
+    <section id="tab-quiz" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3" id="quiz-head-row">
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">⚡ 反应力小测验（见词识义实战）</h2>
             <p class="text-sm sm:text-base text-slate-600 mt-0.5">
               支持按<strong>每日任务 (Day 1~26)</strong>、<strong>顽固生词本</strong>、<strong>尚未掌握/已掌握</strong>等词库出题；只有选错才累计错次，超时不记错。英选中看词选义，中选英看义选词。
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0" id="quiz-head-controls">
             <!-- v2.14：测验模式胶囊（英选中 | 中选英）。默认英选中、不记住——每次打开页面/
                  进入测验回默认；点切换立刻按新模式重开一轮（见 setQuizMode） -->
-            <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200" role="group" aria-label="测验模式">
+            <div class="ctrl-capsule bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200" role="group" aria-label="测验模式">
               <button onclick="setQuizMode('en')" id="quiz-mode-en" aria-pressed="true" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">英选中</button>
               <button onclick="setQuizMode('zh')" id="quiz-mode-zh" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">中选英</button>
             </div>
@@ -1429,8 +1546,8 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-3 border-t border-slate-100 items-center">
-          <div class="md:col-span-6 flex flex-wrap items-center gap-1.5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-3 border-t border-slate-100 items-center" id="quiz-second-row">
+          <div class="ctrl-capsule md:col-span-6 flex flex-wrap items-center gap-1.5">
             <span class="text-xs sm:text-sm font-extrabold text-slate-700 mr-1">反应时间：</span>
             <button onclick="setQuizSeconds(5)" id="qsec-5" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-[#1e3a8a] text-white transition">
               ⏱️ 5秒（推荐）
@@ -1482,9 +1599,9 @@
     <!-- ========================================================================= -->
     <!-- 模块 5：顽固生词本（错题本）                                              -->
     <!-- ========================================================================= -->
-    <section id="tab-stubborn" class="tab-panel hidden space-y-5 panel-animate">
+    <section id="tab-stubborn" class="tab-panel hidden space-y-5">
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4" id="stubborn-head-row">
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">📕 我的顽固生词本（错题专项连读与 4秒/5秒 测验特训）</h2>
             <p class="text-sm sm:text-base text-slate-600 mt-1">
@@ -1492,14 +1609,14 @@
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm shrink-0">
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm shrink-0" id="stubborn-badges">
             <span class="bg-slate-100 px-3 py-1.5 rounded-xl font-bold text-slate-700">错题总数：<strong id="sb-total-words" class="text-[#1e3a8a]">0</strong> 词</span>
             <span class="bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl font-bold text-amber-900">累计错次：<strong id="sb-total-wrongs" class="text-amber-700">0</strong> 次</span>
             <span class="bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl font-bold text-rose-900">🚨 高频易错(≥3次)：<strong id="sb-high-risk" class="text-rose-700">0</strong> 词</span>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-3 border-t border-slate-100">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-3 border-t border-slate-100" id="stubborn-training-grid">
           <div class="lg:col-span-6 bg-blue-50/70 border border-blue-200/80 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold text-[#1e3a8a]">听读训练：</span>
@@ -1554,8 +1671,8 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span class="text-xs sm:text-sm text-slate-500">💡 提示：测验中把错题选对后点「彻底掌握并移出」= 移出且标已掌握；单独在错题本里点「直接移出错题本（不标已掌握）」= 只移出、回到普通状态（还没学到的词误进错题本时用这个），错次保留、以后真答错还会回来。</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1" id="stubborn-hint-row">
+          <span class="text-xs sm:text-sm text-slate-500" id="stubborn-hint-text">💡 提示：测验中把错题选对后点「彻底掌握并移出」= 移出且标已掌握；单独在错题本里点「直接移出错题本（不标已掌握）」= 只移出、回到普通状态（还没学到的词误进错题本时用这个），错次保留、以后真答错还会回来。</span>
           <!-- v2.35：手机端分组换行——视图胶囊、排序三钮、练习方式胶囊各成一组，
                放不下整组换行，按钮文字横排完整、高度一致，不再挤成竖排 -->
           <div class="ctrl-row">
@@ -1589,7 +1706,7 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-          <div class="bg-white p-1 rounded-xl flex items-center border border-slate-200">
+          <div class="ctrl-capsule bg-white p-1 rounded-xl flex items-center border border-slate-200">
             <button onclick="setStubbornSubTab('main')" id="sb-subtab-main" class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
               📕 错题本 (<span id="sb-subtab-main-count">0</span>)
             </button>
@@ -1610,12 +1727,12 @@
     <!-- ========================================================================= -->
     <!-- 模块 6：学习数据（v2.37 新开页签：统计与建议从测验页搬到这里）          -->
     <!-- ========================================================================= -->
-    <section id="tab-data" class="tab-panel hidden max-w-3xl mx-auto space-y-5 panel-animate">
+    <section id="tab-data" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-3">
         <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">📊 学习数据（看清掌握情况）</h2>
         <p class="text-sm sm:text-base text-slate-600">
           这里只回答一件事：<strong>哪些词真掌握了、哪些只是眼熟、哪些在遗忘、哪天不扎实</strong>。
-          今日建议复习、测验走势、两种模式差距、26 天掌握率和已掌握量曲线都在下面，测验数据只是手段。
+          今日建议复习、测验走势、反应速度、两种模式差距、26 天掌握率和已掌握量曲线都在下面，测验数据只是手段。答对但反应慢说明还不熟练，反应变快才是真在变熟，所以正确率和反应一起看。
         </p>
         <p class="text-sm sm:text-base text-slate-600">
           记录按你的学习方法解读：读一轮→测一轮分流→组合复习前几天→错后重来一轮反复练。
@@ -3429,6 +3546,65 @@
         return { roundOfDay: n, isFirst: n === 1 };
       });
     }
+
+    // v2.40 D（泰英补充）：反应时间一起解读——只看正确率会高估掌握：
+    // 答对但反应慢 = 眼熟未熟练（想半天才想起），反应变快 = 真在变熟。
+    // 口径与正确率一致：趋势/结论只用同日同组合同模式的当天第一轮，
+    // 巩固轮反应只作参考、不进趋势。中选英样本少不施压口径保留。
+    function roundReactionVerdict(h) {
+      const avg = h ? h.avgReactionSec : null;
+      if (avg === null || avg === undefined) return "这一轮一题没答对，没有答对反应可看，先把意思记准";
+      if (h.accuracy >= 80 && avg >= 3.5) return "答对但反应慢，属于眼熟未熟练——认得出但想得久，多读几轮把反应提上来";
+      if (h.accuracy >= 80 && avg <= 2) return "又准又快，是真熟练的表现";
+      if (h.accuracy >= 80) return "答对为主、反应中等，继续练到反应再快一点就扎实了";
+      if (h.accuracy < 60 && avg <= 2) return "反应快但正确率低，可能在抢答或猜，先慢下来看清意思再选";
+      if (h.accuracy < 60) return "正确率和反应都还没跟上，先回闪卡读一轮再测";
+      return "正确率和反应都在中间地带，错后重练几轮巩固";
+    }
+    // 从全部第一轮里挑反应趋势看哪一组：第一轮最多的组合同模式优先
+    // （泰英以英选中为主，偶然测一次中选英不该把英选中趋势抢走；
+    // 并列时取最近测的那组）
+    function pickReactionFirsts(firsts) {
+      const byKey = new Map();
+      (firsts || []).forEach(h => {
+        const key = quizHistoryGroupKeyOf(h) + "|" + (h.mode === "zh" ? "zh" : "en");
+        if (!byKey.has(key)) byKey.set(key, []);
+        byKey.get(key).push(h);
+      });
+      let best = [];
+      byKey.forEach(list => {
+        if (list.length > best.length ||
+            (list.length === best.length && list.length &&
+             list[list.length - 1].t > best[best.length - 1].t)) best = list;
+      });
+      return best;
+    }
+    // firsts：同一题库组合 + 同一模式的当天第一轮（时间升序）
+    function reactionInsightFromFirsts(firsts) {
+      if (!firsts || !firsts.length) return null;
+      const latest = firsts[firsts.length - 1];
+      const prev = firsts.slice(-6, -1).filter(h => h.avgReactionSec !== null && h.avgReactionSec !== undefined);
+      const prevAvg = prev.length
+        ? Math.round((prev.reduce((a, h) => a + h.avgReactionSec, 0) / prev.length) * 10) / 10 : null;
+      const delta = (prevAvg !== null && latest.avgReactionSec !== null && latest.avgReactionSec !== undefined)
+        ? Math.round((latest.avgReactionSec - prevAvg) * 10) / 10 : null;
+      const perQ = latest.total ? Math.round((latest.durationSec / latest.total) * 10) / 10 : null;
+      let sentence = "最近第一轮（" + (latest.mode === "zh" ? "中选英" : "英选中") + "）正确率 " +
+        latest.accuracy + "%、答对平均反应 " +
+        (latest.avgReactionSec === null || latest.avgReactionSec === undefined ? "—" : latest.avgReactionSec + " 秒") +
+        "、整轮用时 " + formatLearnDuration(latest.durationSec) +
+        (perQ !== null ? "（每题约 " + perQ + " 秒，含看反馈）" : "") + "。";
+      if (delta !== null) {
+        sentence += "和之前 " + prev.length + " 个第一轮平均反应 " + prevAvg + " 秒比，" +
+          (delta <= -0.3 ? "快了 " + Math.abs(delta) + " 秒——反应在变快，是真在变熟。"
+           : delta >= 0.3 ? "慢了 " + delta + " 秒——可能有些词在遗忘，或这组本来更难，结合正确率一起看。"
+           : "基本持平，反应速度很稳。");
+      } else {
+        sentence += "再攒几个第一轮，就能看出反应是在变快还是变慢。";
+      }
+      sentence += roundReactionVerdict(latest) + "。";
+      return { latest, prevCount: prev.length, prevAvg, delta, sentence };
+    }
     // 一轮完成记一条历史（renderQuizSummary 调，historyRecorded 防重复）。
     // avgReactionSec 沿用本轮 reactionTimes 口径：只统计答对题的反应秒数，
     // 界面文案写明「答对平均反应」；一题没答对记 null。
@@ -3802,18 +3978,29 @@
         const key = quizHistoryGroupKeyOf(h);
         const g = groupMap.get(key) || {
           scopes: quizHistoryScopes(h), latestT: 0,
-          en: { total: 0, correct: 0, rounds: 0 }, zh: { total: 0, correct: 0, rounds: 0 }
+          en: { total: 0, correct: 0, rounds: 0, reactionSum: 0, reactionCorrect: 0, durationSum: 0 },
+          zh: { total: 0, correct: 0, rounds: 0, reactionSum: 0, reactionCorrect: 0, durationSum: 0 }
         };
         g.latestT = Math.max(g.latestT, h.t);
         if (summaryMarks[i].isFirst) {
           const bucket = h.mode === "zh" ? g.zh : g.en;
           bucket.total += h.total; bucket.correct += h.correct; bucket.rounds++;
+          // v2.40 D：反应按答对题数加权（avgReactionSec 只统计答对题）
+          if (h.avgReactionSec !== null && h.avgReactionSec !== undefined && h.correct > 0) {
+            bucket.reactionSum += h.avgReactionSec * h.correct;
+            bucket.reactionCorrect += h.correct;
+          }
+          bucket.durationSum += h.durationSec || 0;
         }
         groupMap.set(key, g);
       });
+      const modeAvgReaction = (b) => b.reactionCorrect
+        ? Math.round((b.reactionSum / b.reactionCorrect) * 10) / 10 : null;
       const modeSummary = (b) => b.total ? {
         "正确率百分比_仅当天第一轮": Math.round((b.correct / b.total) * 100),
-        "答对题数": b.correct, "总题数": b.total, "当天第一轮轮数": b.rounds
+        "答对题数": b.correct, "总题数": b.total, "当天第一轮轮数": b.rounds,
+        "答对平均反应秒数_仅当天第一轮": modeAvgReaction(b),
+        "整轮用时秒数合计_仅当天第一轮": Math.round(b.durationSum * 10) / 10
       } : null;
       const modeComparison = Array.from(groupMap.values())
         .sort((a, b) => b.latestT - a.latestT)
@@ -3832,16 +4019,49 @@
                 " 题），差距仅供参考，不要据此施压；学习者现在以英选中为主、中选英暂时还不行。";
             }
           }
+          const enReact = modeAvgReaction(g.en), zhReact = modeAvgReaction(g.zh);
+          let reactGap = "这个组合还凑不齐两种模式的答对反应，暂时比不出反应差距。";
+          if (enReact !== null && zhReact !== null) {
+            const rd = Math.round((zhReact - enReact) * 10) / 10;
+            reactGap = "英选中答对平均反应 " + enReact + " 秒、中选英 " + zhReact + " 秒" +
+              (rd >= 0.3 ? "，中选英慢 " + rd + " 秒——看中文想英文更费劲，偏眼熟未熟练。"
+               : rd <= -0.3 ? "，英选中慢 " + Math.abs(rd) + " 秒——看词认义反应偏慢。"
+               : "，两种模式反应接近。") +
+              (zh && (zh["当天第一轮轮数"] < 3 || zh["总题数"] < 30)
+                ? "中选英样本很少，反应差距仅供参考、不要施压。" : "");
+          }
           return {
             "题库组合": quizScopeLabelFor(g.scopes),
             "题库组合标识": g.scopes,
             "英选中_看词选义": en,
             "中选英_看义选词": zh,
-            "差距说明": gap
+            "差距说明": gap,
+            "反应对比说明_仅当天第一轮": reactGap
           };
         });
+      // v2.40 D：反应解读总览——最近第一轮 vs 之前第一轮（同组合同模式）
+      const allFirsts = hist.filter((h, i) => summaryMarks[i].isFirst);
+      const sameFirsts = pickReactionFirsts(allFirsts);
+      const reactInsight = reactionInsightFromFirsts(sameFirsts);
+      const reactionSummary = reactInsight ? {
+        "口径": "只用当天第一轮算趋势（同日同组合同模式），巩固轮不计入；答对但反应慢=眼熟未熟练，反应变快=真在变熟，不要只看正确率",
+        "最近第一轮": {
+          "时间": iso(reactInsight.latest.t),
+          "模式": reactInsight.latest.mode === "zh" ? "中选英" : "英选中",
+          "题库组合": reactInsight.latest.scopeLabel || quizScopeLabelFor(quizHistoryScopes(reactInsight.latest)),
+          "正确率百分比": reactInsight.latest.accuracy,
+          "答对平均反应秒数": reactInsight.latest.avgReactionSec,
+          "整轮用时秒数": reactInsight.latest.durationSec,
+          "每题平均用时秒数_含看反馈": reactInsight.latest.total
+            ? Math.round((reactInsight.latest.durationSec / reactInsight.latest.total) * 10) / 10 : null
+        },
+        "之前第一轮平均反应秒数": reactInsight.prevAvg,
+        "对比轮数": reactInsight.prevCount,
+        "反应变化秒数_负数是变快": reactInsight.delta,
+        "结论句": reactInsight.sentence
+      } : { "口径": "只用当天第一轮算趋势；暂无第一轮记录", "结论句": "还没有测验第一轮记录，测一轮后这里会给出反应解读。" };
       return {
-        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；测验中选对后点彻底掌握并移出才算掌握。",
+        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；测验中选对后点彻底掌握并移出才算掌握。反应解读口径：正确率与答对平均反应秒数、整轮用时一起看，答对但反应慢是眼熟未熟练、反应变快是真在变熟，趋势只用当天第一轮算。",
         "生成时间": exportedAt || new Date().toISOString(),
         "总掌握情况": {
           "词库总词数": VOCAB_DATA.length,
@@ -3861,6 +4081,7 @@
           "错题本词数": dayMap[d].stubborn
         })).sort((a, b) => a["天"] - b["天"]),
         "测验模式对比_按题库组合": modeComparison,
+        "反应速度解读_仅当天第一轮": reactionSummary,
         "错题本清单": wrongList,
         "已直接移出错题本清单_未标记掌握": dismissedList,
         "高频错词清单_错3次以上": wrongList.filter((x) => x["累计错次"] >= 3),
@@ -3877,7 +4098,8 @@
           "题库组合": h.scopeLabel || quizScopeLabelFor(quizHistoryScopes(h)),
           "题库组合标识": quizHistoryScopes(h),
           "题数": h.total, "答对数": h.correct, "正确率百分比": h.accuracy,
-          "答对平均反应秒数": h.avgReactionSec, "整轮用时秒数": h.durationSec
+          "答对平均反应秒数": h.avgReactionSec, "整轮用时秒数": h.durationSec,
+          "反应解读": roundReactionVerdict(h)
         })),
         "每日掌握快照": [...appState.dailySnapshots]
           .sort((a, b) => String(a.date).localeCompare(String(b.date)))
@@ -3896,7 +4118,7 @@
         body.innerHTML =
           '<div class="learn-empty"><div style="font-size:40px">📈</div>' +
           '<div class="learn-section-title">还没有测验记录</div>' +
-          '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率走势，' +
+          '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率与反应速度走势，' +
           '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
           learnMasteryHtml() + learnDayMasteryHtml() + learnSnapshotHtml() + capNote;
         return;
@@ -3925,6 +4147,11 @@
             ? "这是今天这组词的第一轮，比上一个第一轮低 " + (prevFirst.accuracy - latest.accuracy) + " 个百分点，可能有些在遗忘，错后重练几轮巩固一下。"
             : "这是今天这组词的第一轮，和上一个第一轮一样稳。";
       }
+      // v2.40 D：最近一轮结论把反应/用时一起说（巩固轮只作参考）
+      latestSentence += " 最近一轮答对平均反应 " +
+        (latest.avgReactionSec === null || latest.avgReactionSec === undefined ? "—" : latest.avgReactionSec + " 秒") +
+        "、整轮 " + formatLearnDuration(latest.durationSec) + "——" + roundReactionVerdict(latest) + "。" +
+        (latestMark.isFirst ? "" : "（巩固轮的反应只作参考，趋势只看当天第一轮。）");
       // 按题库组合分组：不同组合难度不一样，走势与模式差距只在同组合内比，
       // 不把全部词库和单天/多天组合混在一起平均。默认看最近一轮的组合。
       const groupMap = new Map();
@@ -3950,11 +4177,19 @@
       const groupMarks = annotateQuizRounds(hist)
         .filter((_, i) => quizHistoryGroupKeyOf(hist[i]) === quizHistoryGroupKey);
       const modeStat = (mode) => {
-        let total = 0, correct = 0, rounds = 0;
+        let total = 0, correct = 0, rounds = 0, reactionSum = 0, reactionCorrect = 0, durationSum = 0;
         groupHist.forEach((h, i) => {
-          if (h.mode === mode && groupMarks[i].isFirst) { total += h.total; correct += h.correct; rounds++; }
+          if (h.mode === mode && groupMarks[i].isFirst) {
+            total += h.total; correct += h.correct; rounds++;
+            if (h.avgReactionSec !== null && h.avgReactionSec !== undefined && h.correct > 0) {
+              reactionSum += h.avgReactionSec * h.correct; reactionCorrect += h.correct;
+            }
+            durationSum += h.durationSec || 0;
+          }
         });
-        return { total, correct, rounds, pct: total ? Math.round((correct / total) * 100) : null };
+        return { total, correct, rounds, pct: total ? Math.round((correct / total) * 100) : null,
+          avgReaction: reactionCorrect ? Math.round((reactionSum / reactionCorrect) * 10) / 10 : null,
+          durationSum: Math.round(durationSum * 10) / 10 };
       };
       const en = modeStat("en"), zh = modeStat("zh");
       let gapSentence;
@@ -3972,6 +4207,12 @@
           gapSentence += "不过中选英目前只有 " + zh.rounds + " 个第一轮、" + zh.total +
             " 题，样本很少，这个差距仅供参考；现在以英选中为主练熟就好，中选英以后慢慢来。";
         }
+        if (en.avgReaction !== null && zh.avgReaction !== null) {
+          const rd = Math.round((zh.avgReaction - en.avgReaction) * 10) / 10;
+          gapSentence += "反应上英选中平均 " + en.avgReaction + " 秒、中选英 " + zh.avgReaction + " 秒" +
+            (rd >= 0.3 ? "，中选英慢 " + rd + " 秒，看中文想英文更费劲。" :
+             rd <= -0.3 ? "，英选中慢 " + Math.abs(rd) + " 秒，看词认义反应偏慢。" : "，两种模式反应接近。");
+        }
       } else if (en.pct !== null) {
         gapSentence = "这个组合还没有中选英的记录。现在以英选中为主就好，中选英暂时不测也不影响记录，以后想试的时候再测。";
       } else {
@@ -3983,7 +4224,10 @@
         '<div class="learn-progress"><div class="learn-progress-fill ' + cls +
           '" style="width:' + (stat.pct || 0) + '%"></div></div>' +
         '<p class="learn-note">' + (stat.rounds
-          ? "当天第一轮答对 " + stat.correct + " / 共 " + stat.total + " 题（" + stat.rounds + " 个第一轮）"
+          ? "当天第一轮答对 " + stat.correct + " / 共 " + stat.total + " 题（" + stat.rounds + " 个第一轮）" +
+            '<br>答对平均反应 <span class="learn-reaction-strong">' +
+            (stat.avgReaction === null ? "—" : stat.avgReaction + " 秒") + '</span> · 第一轮整轮用时合计 ' +
+            formatLearnDuration(stat.durationSum)
           : "还没测过这个模式") + '</p></div>';
       // 最近 20 轮走势柱状图（左旧右新，蓝=英选中、琥珀=中选英）。
       // v2.38：实心描边柱=当天第一轮（看真掌握），淡色柱=同日错后
@@ -4018,6 +4262,34 @@
         trendSentence += "这个组合目前有 " + firstRounds.length +
           " 个当天第一轮，跨天组合复习的第一轮攒多几天，走势才看得出真掌握在不在涨。";
       }
+      // v2.40 D：反应速度走势——只画当天第一轮（同组合同模式，取最近第一轮
+      // 的模式），柱越高反应越慢；结论与之前第一轮比变快/变慢
+      const groupFirsts = groupHist.filter((_, i) => groupMarks[i].isFirst);
+      const sameModeFirsts = pickReactionFirsts(groupFirsts);
+      const latestGroupFirst = sameModeFirsts[sameModeFirsts.length - 1] || null;
+      const reactionInsight = reactionInsightFromFirsts(sameModeFirsts);
+      const reactionRecent = sameModeFirsts.slice(-20);
+      const reactionBars = reactionRecent.map((h) =>
+        '<div class="learn-bar-wrap" title="' + formatLearnDateTime(h.t) + " " +
+          (h.mode === "zh" ? "中选英" : "英选中") + " 正确率 " + h.accuracy + "% · 答对平均反应 " +
+          (h.avgReactionSec === null || h.avgReactionSec === undefined ? "—" : h.avgReactionSec + " 秒") +
+          " · 整轮 " + formatLearnDuration(h.durationSec) + '">' +
+          '<div class="learn-bar-label">' +
+            (h.avgReactionSec === null || h.avgReactionSec === undefined ? "—" : h.avgReactionSec.toFixed(1)) + '</div>' +
+          '<div class="learn-bar first-round' + (h.mode === "zh" ? " zh" : "") +
+            '" style="height:' + (h.avgReactionSec ? Math.max(4, Math.min(72, h.avgReactionSec * 12)) : 4) + 'px"></div>' +
+        '</div>').join("");
+      const reactionSectionHtml = '<div class="learn-section"><div class="learn-section-title">⚡ 「' +
+        escapeHtml(groupLabel) + '」反应速度走势（只看当天第一轮' +
+        (latestGroupFirst ? " · " + (latestGroupFirst.mode === "zh" ? "中选英" : "英选中") : "") + '）</div>' +
+        (reactionRecent.length
+          ? '<div class="learn-bars">' + reactionBars + '</div>' +
+            '<div class="learn-legend"><span>柱高=答对平均反应秒数，越矮越快</span>' +
+            '<span style="margin-left:auto">左旧 → 右新</span></div>' +
+            '<p class="learn-note">' + reactionInsight.sentence +
+            '答对但反应慢是眼熟未熟练，反应变快才是真在变熟，所以别只看正确率。</p>'
+          : '<p class="learn-note">这个组合还没有当天第一轮记录，测一轮后这里会画反应走势。</p>') +
+        '</div>';
       const rows = [...recent].reverse().map((h, ri) => {
         const mark = recentMarks[recent.length - 1 - ri];
         return '<div class="learn-row"><div class="learn-row-main">' +
@@ -4027,8 +4299,9 @@
             (mark.isFirst ? "当天第一轮" : "巩固轮·今天第" + mark.roundOfDay + "轮") + '</span>' +
             escapeHtml(h.scopeLabel || h.scope || "") + '</div>' +
           '<div class="learn-row-sub">' + formatLearnDateTime(h.t) + " · 答对 " + h.correct + "/" + h.total +
-            " 题 · 答对平均反应 " + (h.avgReactionSec === null || h.avgReactionSec === undefined ? "—" : h.avgReactionSec + " 秒") +
-            " · 整轮 " + formatLearnDuration(h.durationSec) + '</div>' +
+            ' 题 · 答对平均反应 <span class="learn-reaction-strong">' +
+            (h.avgReactionSec === null || h.avgReactionSec === undefined ? "—" : h.avgReactionSec + " 秒") +
+            '</span> · 整轮 <span class="learn-reaction-strong">' + formatLearnDuration(h.durationSec) + '</span></div>' +
         '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>';
       }).join("");
       body.innerHTML = learnMasteryHtml() +
@@ -4051,6 +4324,7 @@
           '<span>实心柱=当天第一轮</span><span>淡色柱=巩固轮</span>' +
           '<span style="margin-left:auto">左旧 → 右新</span></div>' +
           '<p class="learn-note">' + trendSentence + '</p></div>' +
+        reactionSectionHtml +
         learnDayMasteryHtml() + learnSnapshotHtml() +
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」最近 ' + recent.length + ' 轮明细</div>' +
           rows + '</div>' + capNote;
@@ -10225,7 +10499,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.39";
+    const WEB_VERSION = "2.40";
     let changelogLoaded = false;
 
     function isInAppShell() {
