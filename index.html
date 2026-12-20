@@ -3686,7 +3686,7 @@
       wordLastAnswer: {},     // 每词最近答对/答错时间戳：{ "A-1": {lastCorrectAt,lastWrongAt} }
       dailySnapshots: [],     // 每天第一次打开的快照：[{date:"2026-12-20",mastered,stubborn}]，上限最近 3650 天（v2.36 放宽，见 DAILY_SNAPSHOT_LIMIT）
       stubbornDismissedAt: {}, // v2.39：错题本直接移除（不标已掌握）的时间戳 { "A-1": 毫秒 }，可选字段旧备份默认空；错次保留，以后真答错自动回错题本并清掉此记录
-      answerLog: []           // v2.42/v2.45/v2.46/v2.47：轻量逐题日志[{w词id,t秒,c对1错0,m模式,s题库组合,r反应秒,f第一轮1巩固0,q轮次号,g答对自评2真会1推出来0猜的无=未评,d干扰类型SMDPTW,h/u/v为v2.47回忆优先历史字段（v2.49模式已取消、新题不再记，旧记录保留）}]，上限最近 50000 条约 4MB；可选字段旧备份默认空
+      answerLog: []           // v2.42/v2.45/v2.46/v2.47：轻量逐题日志[{w词id,t秒,c对1错0,m模式,s题库组合,r反应秒,f第一轮1巩固0,q轮次号,g答对自评2真会1推出来0猜的无=未评,d干扰类型SMDPTW,h想起方式答后自评1先想起0看选项想起2看选项也没想起无=未评,u/v历史分段用时}]，上限最近 50000 条约 4MB；可选字段旧备份默认空
     };
 
     let currentTab = "tab-guide";
@@ -3847,7 +3847,7 @@
       // d=v2.46 本题三个干扰项类型（聪明随机，逐个用 / 分隔，字母可叠加）：
       // S形状相近 M意思相近 D派生同族 P同词性 T同天/相邻天 W她错过/推猜过的弱词；无=旧记录
       if (distractorTags && /^[SMDPTW\/]{1,24}$/.test(distractorTags)) entry.d = distractorTags;
-      // h/u/v 是 v2.47 回忆优先历史字段：v2.49 模式取消后新题不再记，旧记录原样保留。
+      // h 答后回忆自评由 setRecallRating 回填（1/0/2，不点无此字段）；u/v 历史字段保留。
       appState.answerLog.push(entry);
       selfRatingCache = null;
       recallCache = null;
@@ -3872,6 +3872,24 @@
         b.classList.remove("picked-know", "picked-derived", "picked-guess");
       });
       if (btnEl) btnEl.classList.add(level === 2 ? "picked-know" : level === 1 ? "picked-derived" : "picked-guess");
+      scheduleLearningSave();
+    }
+    // v2.50 答后回忆自评（泰英澄清）：取消回忆优先开关/预先盖选项，改为
+    // 选完答案后像真会/推出来/猜的一样再加一排自评——没看选项就想起来了
+    // (h=1 回忆) / 看了选项才想起来 (h=0 认读) / 看了选项也没想起 (h=2)。
+    // 答对答错都可评（答错评 h=2 就是看了选项也没想起，答对评 h=2 是蒙对），
+    // 不点不强迫、记未评，下一题照常走。h 字段与 v2.47 历史记录同口径兼容
+    // （历史 h=1 选项前想起、h=0 没想起，统计时按对错拆认读/没想起）。
+    function setRecallRating(mark, btnEl) {
+      const e = quizState.lastLogEntry;
+      if (!e || (mark !== 0 && mark !== 1 && mark !== 2)) return;
+      e.h = mark;
+      recallCache = null;
+      const row = btnEl && btnEl.closest ? btnEl.closest(".recall-rate-row") : null;
+      if (row) row.querySelectorAll(".self-rate-btn").forEach((b) => {
+        b.classList.remove("picked-know", "picked-derived", "picked-guess");
+      });
+      if (btnEl) btnEl.classList.add(mark === 1 ? "picked-know" : mark === 0 ? "picked-derived" : "picked-guess");
       scheduleLearningSave();
     }
     // 每词自评累计（由逐题日志现算，带缓存；日志变了就失效重算）
@@ -3906,18 +3924,19 @@
       if (r.know) parts.push("真会 " + r.know + " 次");
       return parts.join(" · ");
     }
-    // v2.47 每词回忆累计：选项前想起（回忆）vs 选项后才想起答对（认读）。
-    // 选项后才想起 = h=0 且答对——看到选项才认出来，阅读里没选项容易想不起。
+    // 每词回忆累计（答后自评 h，v2.50）：没看选项想起（回忆）vs 看了选项
+    // 才想起答对（认读）。h=1 没看选项想起；h=0 看了选项才想起（历史 h=0
+    // 是没想起，答对才算认读、答错算没想起）；h=2 看了选项也没想起。
     function recallByWord() {
       ensureLearningData();
       if (recallCache && recallCache.ref === appState.answerLog &&
           recallCache.len === appState.answerLog.length) return recallCache.map;
       const map = new Map();
       appState.answerLog.forEach((e) => {
-        if (!e || (e.h !== 0 && e.h !== 1)) return;
+        if (!e || (e.h !== 0 && e.h !== 1 && e.h !== 2)) return;
         const cur = map.get(e.w) || { before: 0, afterCorrect: 0, afterWrong: 0, lastMark: null, lastAt: 0 };
         if (e.h === 1) cur.before++;
-        else if (e.c === 1) cur.afterCorrect++; else cur.afterWrong++;
+        else if (e.h === 0 && e.c === 1) cur.afterCorrect++; else cur.afterWrong++;
         if (e.t >= cur.lastAt) { cur.lastAt = e.t; cur.lastMark = e.h; }
         map.set(e.w, cur);
       });
@@ -3935,9 +3954,9 @@
       const r = recallByWord().get(wordId);
       if (!r || (!r.before && !r.afterCorrect && !r.afterWrong)) return "";
       const parts = [];
-      if (r.afterCorrect) parts.push("选项后才想起答对 " + r.afterCorrect + " 次");
-      if (r.before) parts.push("选项前想起 " + r.before + " 次");
-      if (r.afterWrong) parts.push("没想起且答错 " + r.afterWrong + " 次");
+      if (r.afterCorrect) parts.push("看选项想起答对 " + r.afterCorrect + " 次");
+      if (r.before) parts.push("先想起 " + r.before + " 次");
+      if (r.afterWrong) parts.push("看选项也没想起 " + r.afterWrong + " 次");
       return parts.join(" · ");
     }
     // 眼熟未熟练合口径：自评推/猜多，或回忆靠选项才想起多
@@ -5024,7 +5043,6 @@
       });
       const rated = first.know + first.derived + first.guess;
       const pct = (n) => rated ? Math.round((n / rated) * 100) : null;
-      const avg = (x) => x.n ? Math.round((x.sum / x.n) * 10) / 10 : null;
       const trend = [];
       for (let i = 13; i >= 0; i--) {
         const dk = localDateKey(now - i * DAY);
@@ -5112,6 +5130,149 @@
         (weakRows ? '<div class="learn-section-title" style="margin-top:16px">推出来 / 猜对多的词</div>' + weakRows : "") +
         '</div>';
     }
+    // ---- 想起方式统计：先想起 vs 看选项想起（答后自评 h） ----
+    // 泰英命名：想起方式，先想起 / 看选项想起。h=1先想起（没看选项就
+    // 想起来了）/0看选项想起/2看选项也没想起；v2.47 历史 h=1选项前想起/
+    // 0没想起按对错拆。先想起率/看选项想起率口径：当天第一轮已评答对
+    // 为分母，另报覆盖率（已评答对占第一轮答对多少）；14天走势同口径。
+    function computeRecallStats(nowTs) {
+      ensureLearningData();
+      const now = nowTs || Date.now(), DAY = 86400000;
+      const first = { before: 0, afterCorrect: 0, missCorrect: 0, rated: 0,
+        correctTotal: 0, wrongRated: 0 };
+      const react = { before: { sum: 0, n: 0 }, after: { sum: 0, n: 0 } };
+      const cross = { beforeKnow: 0, beforeDerived: 0, beforeGuess: 0,
+        afterKnow: 0, afterDerived: 0, afterGuess: 0 };
+      const byDay = new Map();
+      appState.answerLog.forEach((e) => {
+        if (!e || e.f !== 1) return;
+        if (e.c === 1) first.correctTotal++;
+        if (e.h !== 0 && e.h !== 1 && e.h !== 2) return;
+        if (e.c !== 1) { first.wrongRated++; return; }
+        first.rated++;
+        const dk = localDateKey(e.t * 1000);
+        const d = byDay.get(dk) || { before: 0, afterCorrect: 0, missCorrect: 0 };
+        if (e.h === 1) { first.before++; d.before++;
+          if (typeof e.r === "number") { react.before.sum += e.r; react.before.n++; } }
+        else if (e.h === 0) { first.afterCorrect++; d.afterCorrect++;
+          if (typeof e.r === "number") { react.after.sum += e.r; react.after.n++; } }
+        else { first.missCorrect++; d.missCorrect++; }
+        if ((e.h === 0 || e.h === 1) && (e.g === 0 || e.g === 1 || e.g === 2)) {
+          cross[(e.h === 1 ? "before" : "after") +
+            (e.g === 2 ? "Know" : e.g === 1 ? "Derived" : "Guess")]++;
+        }
+        byDay.set(dk, d);
+      });
+      const pct = (n) => first.rated ? Math.round((n / first.rated) * 100) : null;
+      const coveragePct = first.correctTotal
+        ? Math.round((first.rated / first.correctTotal) * 100) : null;
+      const avg = (x) => x.n ? Math.round((x.sum / x.n) * 10) / 10 : null;
+      const trend = [];
+      for (let i = 13; i >= 0; i--) {
+        const dk = localDateKey(now - i * DAY);
+        const d = byDay.get(dk) || { before: 0, afterCorrect: 0, missCorrect: 0 };
+        trend.push({ dateKey: dk, label: formatLearnDate(dk), ...d,
+          total: d.before + d.afterCorrect + d.missCorrect });
+      }
+      // 回忆进步：最近7天 vs 前7天先想起率（已评答对口径，样本够才下结论）
+      const half = (arr) => { const t = arr.reduce((a, x) => a + x.total, 0);
+        const b = arr.reduce((a, x) => a + x.before, 0);
+        return { total: t, pct: t ? Math.round((b / t) * 100) : null }; };
+      const recent7 = half(trend.slice(7)), prev7 = half(trend.slice(0, 7));
+      const wordById = new Map(VOCAB_DATA.map((w) => [w.id, w]));
+      const weakWords = Array.from(recallByWord().entries())
+        .map(([id, r]) => ({ word: wordById.get(id), ...r }))
+        .filter((x) => x.word && x.afterCorrect >= 2)
+        .sort((a, b) => (b.afterCorrect - a.afterCorrect) || (a.before - b.before))
+        .slice(0, 10);
+      const recallWeakN = Array.from(recallByWord().keys())
+        .filter((id) => isRecallWeak(id)).length;
+      let sentence;
+      if (!first.rated) {
+        sentence = "还没有想起方式记录。测验选完答案后顺手点一下「先想起 / 看选项想起 / 看选项也没想起」，这里就能看出多少是自己先想起、多少是看到选项才认出来。不点不强迫。";
+      } else {
+        sentence = "第一轮已评答对 " + first.rated + " 题（覆盖率 " +
+          (coveragePct === null ? "—" : coveragePct) + "%）：先想起率 " + pct(first.before) +
+          "%、看选项想起率 " + pct(first.afterCorrect) + "%、看选项也没想起蒙对 " +
+          pct(first.missCorrect) + "%。" +
+          (pct(first.afterCorrect) >= 40
+            ? "认读依赖偏重：不少词要看到选项才想起，阅读里没有选项容易卡住，这批优先回看。"
+            : pct(first.before) >= 60 ? "先想起占大头，回忆比较踏实，认读依赖低。"
+            : "先想起和看选项想起混在一起，盯走势里深蓝那段有没有变长。") +
+          (recent7.total >= 10 && prev7.total >= 10
+            ? "回忆进步：最近7天先想起率 " + recent7.pct + "%，前7天 " + prev7.pct + "%" +
+              (recent7.pct > prev7.pct ? "，在往上走。" : recent7.pct < prev7.pct
+                ? "，有点回落，多组合复习前几天。" : "，基本持平。")
+            : "回忆进步要攒够两周样本才看得准。") +
+          (avg(react.before) !== null && avg(react.after) !== null
+            ? "反应综合：先想起平均 " + avg(react.before) + " 秒、看选项想起平均 " +
+              avg(react.after) + " 秒" +
+              (avg(react.after) > avg(react.before)
+                ? "，看选项想起明显更慢，是眼熟未熟练的信号。" : "。")
+            : "") +
+          (recallWeakN ? "错次综合：看选项想起多、从没先想起的词有 " + recallWeakN +
+            " 个，已算已掌握但不稳优先回看。" : "") +
+          (first.rated < 20 ? "样本还少，仅供参考。" : "");
+      }
+      return { first, recallPct: pct(first.before), recogPct: pct(first.afterCorrect),
+        missPct: pct(first.missCorrect), coveragePct,
+        avgBeforeSec: avg(react.before), avgAfterSec: avg(react.after),
+        recent7, prev7, recallWeakN, cross, trend, weakWords, sentence };
+    }
+    function learnRecallHtml() {
+      const d = computeRecallStats();
+      const f = d.first;
+      const totalSeg = Math.max(1, f.rated);
+      const segBar = (cls, n, name) => n > 0
+        ? '<div class="learn-self-seg ' + cls + '" style="width:' + (n / totalSeg) * 100 +
+          '%" title="' + name + " " + n + ' 题"></div>' : "";
+      const card = (num, name, note) =>
+        '<div class="learn-stat-card"><div class="learn-stat-num">' + num + '</div>' +
+        '<div class="learn-mode-name">' + name + '</div><p class="learn-note">' + note + '</p></div>';
+      const maxTrend = Math.max(1, ...d.trend.map((x) => x.total));
+      const cols = d.trend.map((x) => {
+        const h = Math.round((x.total / maxTrend) * 84);
+        const part = (cls, n) => n > 0 && x.total
+          ? '<div class="' + cls + '" style="height:' + Math.max(2, Math.round(h * n / x.total)) + 'px"></div>' : "";
+        return '<div class="learn-self-col" title="' + x.label + "：先想起 " + x.before +
+          "、看选项想起 " + x.afterCorrect + "、看选项也没想起 " + x.missCorrect + '">' +
+          '<div class="learn-self-stack">' + part("know", x.before) + part("derived", x.afterCorrect) +
+          part("guess", x.missCorrect) + '</div></div>';
+      }).join("");
+      const c = d.cross;
+      const crossNote = (c.beforeKnow + c.beforeDerived + c.beforeGuess +
+          c.afterKnow + c.afterDerived + c.afterGuess)
+        ? "与真会/推出来/猜的交叉：先想起且真会 " + c.beforeKnow + " 题（最踏实）；看选项想起里推出来 " +
+          c.afterDerived + " 题、猜的 " + c.afterGuess + " 题（认读+半会，优先回看）。"
+        : "与真会/推出来/猜的交叉要两排都评了才算得准。";
+      const weakRows = d.weakWords.map((x, i) =>
+        '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
+        '<div class="learn-row-main"><div class="learn-stubborn-word">' + escapeHtml(x.word.word) +
+        ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
+        '<div class="learn-row-sub">' + recallWeakReason(x.word.id) +
+        (isRecallWeak(x.word.id) ? " · 已算已掌握但不稳，优先回看" : "") +
+        '</div></div><span class="learn-wrong-badge">看选项想起 ' + x.afterCorrect + ' 次</span></div>').join("");
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">想起方式：先想起 / 看选项想起</div>' +
+        '<div class="learn-self-bar" role="img" aria-label="第一轮已评答对想起方式分布">' +
+          segBar("know", f.before, "先想起") + segBar("derived", f.afterCorrect, "看选项想起") +
+          segBar("guess", f.missCorrect, "看选项也没想起") + '</div>' +
+        '<div class="learn-stat-grid">' +
+          card(d.recallPct === null ? "—" : d.recallPct + "%", "先想起率",
+            "第一轮已评答对里先想起 " + f.before + " 题，不看选项能想起意思") +
+          card(d.recogPct === null ? "—" : d.recogPct + "%", "看选项想起率",
+            "看选项想起答对 " + f.afterCorrect + " 题，眼熟未记住") +
+          card(d.coveragePct === null ? "—" : d.coveragePct + "%", "自评覆盖率",
+            "已评答对 " + f.rated + " / 第一轮答对 " + f.correctTotal + " 题" +
+            (f.wrongRated ? "；答错也评了 " + f.wrongRated + " 题" : "")) +
+        '</div>' +
+        '<div class="learn-self-trend" role="img" aria-label="最近14天第一轮想起方式走势">' + cols + '</div>' +
+        '<div class="learn-legend"><span>最近 14 天 · 柱高=当天第一轮已评答对题数</span>' +
+        '<span style="margin-left:auto">深蓝先想起 · 浅黄看选项想起 · 浅红看选项也没想起</span></div>' +
+        '<p class="learn-note">' + d.sentence + crossNote +
+        '口径：选完答案后自评想起方式（不点不记），先想起率/看选项想起率只算当天第一轮已评答对；答错评的记原始数据、不进这两个率。英选中想中文意思、中选英想英文单词，同口径。</p>' +
+        (weakRows ? '<div class="learn-section-title" style="margin-top:16px">看选项想起多、从没先想起的词</div>' + weakRows : "") +
+        '</div>';
+    }
     // 一句话学习情况（辅助，图表为主）：综合掌握/不稳/错题/第一轮/反应/自评/保留
     function computeOverallVerdict() {
       ensureLearningData();
@@ -5128,13 +5289,16 @@
         return "还没开始记录：读一天、测一轮，下面的图表就会把掌握情况画出来。";
       }
       let s = "已标掌握 " + layers.trueMastered + " 个" +
-        (unstable.total ? "（其中 " + unstable.total + " 个不稳：错多或自评推/猜多）" : "") +
+        (unstable.total ? "（其中 " + unstable.total + " 个不稳：错多、自评推/猜多或靠选项才想起多）" : "") +
         "，错题本 " + stubbornN + " 个还没记住";
       if (latestFirst) s += "；最近第一轮正确率 " + latestFirst.accuracy + "%" +
         (latestFirst.avgReactionSec !== null && latestFirst.avgReactionSec !== undefined
           ? "、答对平均反应 " + latestFirst.avgReactionSec + " 秒" : "");
       if (self.rated) s += "；第一轮答对自评真会 " + self.knowPct + "%、推出来 " +
         self.derivedPct + "%、猜的 " + self.guessPct + "%";
+      const recall = computeRecallStats();
+      if (recall.first.rated) s += "；第一轮先想起率 " + recall.recallPct +
+        "%、看选项想起率 " + recall.recogPct + "%";
       const keep = logStats.buckets[2].total >= 10 ? logStats.buckets[2]
         : logStats.buckets[1].total >= 10 ? logStats.buckets[1] : null;
       if (keep) s += "；" + keep.name + "真保留率 " + keep.pct + "%";
@@ -5149,7 +5313,7 @@
     // 自评图表→周对比→未来到期→热力格→顽固榜→已掌握但不稳→逐题深挖
     function learnOverviewHtml() {
       return learnVerdictHtml() + learnMasteryHtml() + learnLayersHtml() +
-        learnSelfRatingHtml() + learnWeekCompareHtml() +
+        learnSelfRatingHtml() + learnRecallHtml() + learnWeekCompareHtml() +
         learnFutureDueHtml() + learnDayHeatHtml() + learnStubbornTopHtml() +
         learnUnstableMasteredHtml() + learnAnswerLogHtml();
     }
@@ -5293,8 +5457,9 @@
       const unstableData = computeUnstableMastered(now);
       const logStats = computeAnswerLogStats();
       const selfData = computeSelfRatingStats(now);
+      const recallData = computeRecallStats(now);
       return {
-        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；v2.48 起测验选对直接自动标已掌握（错题选对自动移出错题本、无确认按钮）、选错直接自动进错题本；自动标掌握不等于牢固，已掌握但不稳仍按累计错次/答对自评/此前回忆记录算。反应解读口径：正确率与答对平均反应秒数、整轮用时一起看，答对但反应慢是眼熟未熟练、反应变快是真在变熟，趋势只用当天第一轮算。v2.42 新增：熟练度分层（还没学/眼熟还没记住/正在记/已掌握/牢固，互斥合计813，已掌握+牢固=真掌握）、26天热力格、未来7天到期回看（3/5/7天间隔）、本周vs上周（最近7天vs再往前7天）、顽固词榜Top10；逐题日志 answerLog 从 v2.42 开始记每道题（短键 w词id/t秒/c对1错0/m模式/s题库组合/r反应秒/f当天第一轮1巩固0/q轮次号，一条约80字节、上限50000条约4MB），真保留率/错题攻克回流/每词反应慢榜由此算，样本不足时字段里会明说。v2.44 泰英口径：她每天练到最后一遍全部过关才停，当天最后一轮必然100%，那是练到过关的结果、不代表真掌握，真掌握看隔天第一轮+累计错次+反应；已标掌握但累计错≥3次的词是「已掌握但不稳」（反反复复、过段时间容易再错），单独统计成层与清单、今日建议优先回看且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天），不要把这批当牢固。v2.45 答对自评三档（测验答对后顺手点、不点记未评不默认真会）：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会、眼熟未熟练；猜的=没印象蒙对。自评记在逐题日志 g 字段（2真会/1推出来/0猜的，无字段=未评）；真会率/推出来率/猜对率只用当天第一轮答对算，猜对≥2次或推+猜多的已掌握词算「已掌握但不稳」优先回看。原始数据全量保留在本存档顶层（见「原始数据清单」），本汇总只是辅助解读、不要只看汇总丢原始；其他AI分析请以原始数据为准、结合本说明口径。v2.46 聪明随机干扰项：干扰优先形状相近/意思相近/派生同族/同词性/同天相邻天/她错过推猜过的弱词混合（每档限取、不全同类），意思重叠词不做干扰保证唯一答案；逐题日志 d 字段记本题三个干扰类型（S形状相近 M意思相近 D派生同族 P同词性 T同天相邻天 W个人弱词，/分隔），可分析哪类干扰最容易让她错/猜。v2.47 曾有回忆优先模式、v2.49 已取消（泰英：原选项模糊效果一样，不需要按键和 UI；测验恢复悬停/点一下显示选项的原模糊节奏）；逐题日志 h=1选项前想起（回忆）/0没想起、u回忆用时秒、v选项后选择用时秒为历史字段，新题不再记、旧记录保留；数据页回忆图表与导出汇总回忆段已一并取消，靠选项才想起答对多的已掌握词仍按历史记录算已掌握但不稳优先回看。",
+        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；v2.48 起测验选对直接自动标已掌握（错题选对自动移出错题本、无确认按钮）、选错直接自动进错题本；自动标掌握不等于牢固，已掌握但不稳仍按累计错次/答对自评/此前回忆记录算。反应解读口径：正确率与答对平均反应秒数、整轮用时一起看，答对但反应慢是眼熟未熟练、反应变快是真在变熟，趋势只用当天第一轮算。v2.42 新增：熟练度分层（还没学/眼熟还没记住/正在记/已掌握/牢固，互斥合计813，已掌握+牢固=真掌握）、26天热力格、未来7天到期回看（3/5/7天间隔）、本周vs上周（最近7天vs再往前7天）、顽固词榜Top10；逐题日志 answerLog 从 v2.42 开始记每道题（短键 w词id/t秒/c对1错0/m模式/s题库组合/r反应秒/f当天第一轮1巩固0/q轮次号，一条约80字节、上限50000条约4MB），真保留率/错题攻克回流/每词反应慢榜由此算，样本不足时字段里会明说。v2.44 泰英口径：她每天练到最后一遍全部过关才停，当天最后一轮必然100%，那是练到过关的结果、不代表真掌握，真掌握看隔天第一轮+累计错次+反应；已标掌握但累计错≥3次的词是「已掌握但不稳」（反反复复、过段时间容易再错），单独统计成层与清单、今日建议优先回看且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天），不要把这批当牢固。v2.45 答对自评三档（测验答对后顺手点、不点记未评不默认真会）：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会、眼熟未熟练；猜的=没印象蒙对。自评记在逐题日志 g 字段（2真会/1推出来/0猜的，无字段=未评）；真会率/推出来率/猜对率只用当天第一轮答对算，猜对≥2次或推+猜多的已掌握词算「已掌握但不稳」优先回看。原始数据全量保留在本存档顶层（见「原始数据清单」），本汇总只是辅助解读、不要只看汇总丢原始；其他AI分析请以原始数据为准、结合本说明口径。v2.46 聪明随机干扰项：干扰优先形状相近/意思相近/派生同族/同词性/同天相邻天/她错过推猜过的弱词混合（每档限取、不全同类），意思重叠词不做干扰保证唯一答案；逐题日志 d 字段记本题三个干扰类型（S形状相近 M意思相近 D派生同族 P同词性 T同天相邻天 W个人弱词，/分隔），可分析哪类干扰最容易让她错/猜。v2.47 曾有回忆优先开关模式、v2.49 已取消开关与预先盖选项（恢复原选项模糊：悬停/点一下显示选项）；v2.50 改为选完答案后自评一排想起方式（先想起/看选项想起/看选项也没想起，答对答错都可评、不点不记），记逐题日志 h（1先想起=没看选项就想起来了/0看选项想起=认读依赖/2看选项也没想起；v2.47历史h=1选项前想起/0没想起按对错拆，u/v为历史分段用时字段保留）；先想起率/看选项想起率只用当天第一轮已评答对算并报覆盖率，14天走势与真会/推出来/猜的交叉、反应与错次综合解读，看选项想起多从没先想起的已掌握词算已掌握但不稳优先回看。",
         "生成时间": exportedAt || new Date().toISOString(),
         "总掌握情况": {
           "词库总词数": VOCAB_DATA.length,
@@ -5426,6 +5591,23 @@
             "是否已算眼熟未熟练优先回看": isSelfRatingWeak(x.word.id) })),
           "结论句": selfData.sentence
         },
+        "想起方式_先想起与看选项想起": {
+          "口径": "想起方式答后自评 h（1先想起=没看选项就想起来了/0看选项想起/2看选项也没想起，不点不记；v2.47历史h=1选项前想起/0没想起按对错拆）；先想起率/看选项想起率只算当天第一轮已评答对为分母，另报覆盖率；先想起=回忆，看选项想起答对=认读依赖（眼熟未记住，阅读里没选项容易想不起）；答错评的记原始数据不进这两个率；英选中想中文意思、中选英想英文单词同口径",
+          "第一轮已评答对题数": recallData.first.rated, "第一轮答对总题数": recallData.first.correctTotal, "自评覆盖率百分比": recallData.coveragePct,
+          "先想起题数": recallData.first.before, "先想起率百分比": recallData.recallPct,
+          "看选项想起答对题数": recallData.first.afterCorrect, "看选项想起率百分比": recallData.recogPct,
+          "看选项也没想起蒙对题数": recallData.first.missCorrect, "看选项也没想起百分比": recallData.missPct, "答错已评题数": recallData.first.wrongRated, "先想起平均反应秒": recallData.avgBeforeSec, "看选项想起平均反应秒": recallData.avgAfterSec, "最近7天先想起率百分比": recallData.recent7.pct, "前7天先想起率百分比": recallData.prev7.pct, "看选项想起多从没先想起不稳词数": recallData.recallWeakN,
+          "与自评交叉_第一轮答对": recallData.cross,
+          "最近14天走势_第一轮": recallData.trend.map((x) => ({
+            "日期": x.dateKey, "先想起题数": x.before,
+            "看选项想起答对题数": x.afterCorrect, "看选项也没想起题数": x.missCorrect })),
+          "看选项想起多从没先想起的词Top10": recallData.weakWords.map((x) => ({
+            "单词": x.word.word, "词条编号": x.word.id, "所属天": x.word.day,
+            "先想起次数": x.before, "看选项想起答对次数": x.afterCorrect,
+            "看选项也没想起次数": x.afterWrong,
+            "是否已算眼熟未熟练优先回看": isRecallWeak(x.word.id) })),
+          "结论句": recallData.sentence
+        },
         "学习情况一句话总览_辅助": computeOverallVerdict(),
         "原始数据清单": {
           "说明": "原始数据全量保留在本存档顶层、未截断（仅受下列上限约束，正常使用多年到不了）；分析请以原始数据为准，本汇总只作辅助。导入时汇总整段忽略、以原始数据重算",
@@ -5436,7 +5618,7 @@
             "stubbornDismissedAt 错题直接移除时间", "answerLog 逐题日志全量"],
           "逐题日志条数": appState.answerLog.length,
           "逐题日志上限条数": ANSWER_LOG_LIMIT,
-          "逐题日志字段": "w词id/t答题时间秒/c对1错0/m模式en英选中zh中选英/s题库组合用+连/r反应秒/f当天第一轮1巩固0/q轮次号/g答对自评2真会1推出来0猜的（无g=未评，仅答对题有）/d干扰类型SMDPTW/h选项前想起1没想起0、u回忆用时秒、v选项后选择用时秒（均为v2.47历史字段，v2.49取消模式后新题不再记）",
+          "逐题日志字段": "w词id/t答题时间秒/c对1错0/m模式en英选中zh中选英/s题库组合用+连/r反应秒/f当天第一轮1巩固0/q轮次号/g答对自评2真会1推出来0猜的（无g=未评，仅答对题有）/d干扰类型SMDPTW/h想起方式答后自评1先想起0看选项想起2看选项也没想起（无h=未评；v2.47历史h=1选项前想起/0没想起）、u/v历史分段用时秒",
           "测验历史轮数": appState.quizHistory.length,
           "测验历史上限轮数": QUIZ_HISTORY_LIMIT,
           "每日快照天数": appState.dailySnapshots.length,
@@ -6038,11 +6220,12 @@
           // W个人弱词，三个干扰用 / 分隔；旧备份无此字段照常导入，非法值丢弃。
           const dRaw = e.d !== undefined ? e.d : e.distractorTags;
           if (typeof dRaw === "string" && /^[SMDPTW\/]{1,24}$/.test(dRaw)) entry.d = dRaw;
-          // v2.47 回忆优先 h/u/v：h=1选项前想起/0没想起，u回忆用时秒，
-          // v选项后选择用时秒；兼容长键，旧备份无此字段照常导入、非法丢弃。
+          // 回忆自评 h：1没看选项想起/0看了选项才想起/2看了选项也没想起
+          // （v2.47 历史 h=1选项前想起/0没想起同值兼容）；u/v 历史分段用时。
+          // 兼容长键，旧备份无此字段照常导入、非法丢弃。
           const hRaw = e.h !== undefined ? e.h : (e.recallBefore !== undefined ? e.recallBefore : e.recalled);
-          if (hRaw === 1 || hRaw === 0 || hRaw === "1" || hRaw === "0" || hRaw === true || hRaw === false) {
-            entry.h = (hRaw === 1 || hRaw === "1" || hRaw === true) ? 1 : 0;
+          if (hRaw === 1 || hRaw === 0 || hRaw === 2 || hRaw === "1" || hRaw === "0" || hRaw === "2" || hRaw === true || hRaw === false) {
+            entry.h = (hRaw === 1 || hRaw === "1" || hRaw === true) ? 1 : (hRaw === 2 || hRaw === "2") ? 2 : 0;
           }
           const uRaw = Number(e.u !== undefined ? e.u : e.recallSec);
           if (Number.isFinite(uRaw) && uRaw >= 0) entry.u = Math.round(Math.min(60, uRaw) * 10) / 10;
@@ -11641,9 +11824,21 @@
             <button type="button" class="self-rate-btn" onclick="setSelfRating(1, this)">推出来</button>
             <button type="button" class="self-rate-btn" onclick="setSelfRating(0, this)">猜的</button>
             <span class="self-rate-hint">顺手点一下，不点也行</span>
+          </div>
+          <div class="self-rate-row recall-rate-row" aria-label="这题想起方式自评">
+            <span class="self-rate-label">想起方式？</span>
+            <button type="button" class="self-rate-btn" onclick="setRecallRating(1, this)">先想起</button>
+            <button type="button" class="self-rate-btn" onclick="setRecallRating(0, this)">看选项想起</button>
+            <button type="button" class="self-rate-btn" onclick="setRecallRating(2, this)">看选项也没想起</button>
           </div>`
         : `<div class="p-3.5 rounded-2xl bg-rose-100/80 border border-rose-300 text-rose-950 font-extrabold text-sm sm:text-base">
             ❌ 选错啦！已自动收入顽固生词本（累计错 ${appState.wrongCounts[target.id]} 次）
+          </div>
+          <div class="self-rate-row recall-rate-row" aria-label="这题想起方式自评">
+            <span class="self-rate-label">想起方式？</span>
+            <button type="button" class="self-rate-btn" onclick="setRecallRating(1, this)">先想起</button>
+            <button type="button" class="self-rate-btn" onclick="setRecallRating(0, this)">看选项想起</button>
+            <button type="button" class="self-rate-btn" onclick="setRecallRating(2, this)">看选项也没想起</button>
           </div>`;
 
       fb.innerHTML = `
@@ -12340,7 +12535,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.49";
+    const WEB_VERSION = "2.50";
     let changelogLoaded = false;
 
     function isInAppShell() {
