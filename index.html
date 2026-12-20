@@ -5043,6 +5043,7 @@
         byDay.set(dk, d);
       });
       const rated = first.know + first.derived + first.guess;
+      const avg = (x) => x.n ? Math.round((x.sum / x.n) * 10) / 10 : null; // v2.52 修复漏定义 avg：导出与学习数据页曾因此报错
       const pct = (n) => rated ? Math.round((n / rated) * 100) : null;
       const trend = [];
       for (let i = 13; i >= 0; i--) {
@@ -6257,6 +6258,21 @@
         }
       });
 
+      // v2.52 错题恢复：stubbornIds 丢了但逐题日志还在时，最后一次作答
+      // 是答错、且未掌握未直接移除的词重建回错题本，错次按日志答错数补齐。
+      {
+        const lastByWord = new Map(), wrongByWord = new Map();
+        parsedAnswerLog.forEach((e) => {
+          lastByWord.set(e.w, e);
+          if (e.c === 0) wrongByWord.set(e.w, (wrongByWord.get(e.w) || 0) + 1);
+        });
+        lastByWord.forEach((e, cid) => {
+          if (e.c === 0 && !parsedMastered.has(cid) && !parsedStubbornDismissedAt[cid]) {
+            parsedStubborn.add(cid); explicitStubborn.add(cid);
+            parsedWrongCounts[cid] = Math.max(parsedWrongCounts[cid] || 0, wrongByWord.get(cid) || 1);
+          }
+        });
+      }
       // v1.12 补丁：已掌握的词不再因错次记录被弹回错题本。
       // 进错题本只有两种情况——备份里明确在错题本里，或错次>0 且未掌握；
       // 同时在已掌握和明确错题本里的词仍算错题本（主栏规则）。
@@ -6327,41 +6343,45 @@
       }
       return _stubbornSetCache;
     }
+    const BACKUP_STORAGE_KEY = "zsb700_progress_backup_last_good";
     function loadState() {
       try {
         let raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
           for (const k of LEGACY_STORAGE_KEYS) {
             const legacyRaw = localStorage.getItem(k);
-            if (legacyRaw) {
-              raw = legacyRaw;
-              break;
-            }
+            if (legacyRaw) { raw = legacyRaw; break; }
           }
         }
-        if (raw) {
-          const parsed = universalImportParser(raw);
-          appState = {
-            masteredIds: parsed.masteredIds,
-            stubbornIds: parsed.stubbornIds,
-            wrongCounts: parsed.wrongCounts,
-            checkedTasks: parsed.checkedTasks,
-            accent: parsed.accent,
-            quizSeconds: parsed.quizSeconds,
-            batchReadRepeat: parsed.batchReadRepeat,
-            batchReadSpeed: parsed.batchReadSpeed,
-            quizAutoSpeak: parsed.quizAutoSpeak,
-            quizHistory: parsed.quizHistory,
-            wordLastAnswer: parsed.wordLastAnswer,
-            dailySnapshots: parsed.dailySnapshots,
-            stubbornDismissedAt: parsed.stubbornDismissedAt || {},
-            answerLog: parsed.answerLog || []
-          };
-          saveState(true); // v2.41 L6：初始化迁移立刻写，不进合并窗口
+        if (!raw) return;
+        let parsed = null;
+        try { parsed = universalImportParser(raw); } catch (e) { parsed = null; }
+        const hasData = (x) => x && (x.masteredIds.length || x.stubbornIds.length ||
+          Object.keys(x.wrongCounts).length || Object.keys(x.checkedTasks).length);
+        if (!hasData(parsed)) {
+          // v2.52 主存档损坏/为空不拿空进度覆盖，先试完好备份恢复
+          const backupRaw = localStorage.getItem(BACKUP_STORAGE_KEY);
+          if (backupRaw && backupRaw !== raw) {
+            try {
+              const bp = universalImportParser(backupRaw);
+              if (hasData(bp)) { parsed = bp; try { localStorage.setItem(STORAGE_KEY, backupRaw); } catch (e) {} }
+            } catch (e) {}
+          }
+          if (!hasData(parsed)) { console.warn("本地进度解析为空，保留原存档不覆盖"); return; }
+        } else {
+          try { localStorage.setItem(BACKUP_STORAGE_KEY, raw); } catch (e) {}
         }
-      } catch (e) {
-        console.warn("初始化读取本地进度异常，使用默认空进度", e);
-      }
+        appState = {
+          masteredIds: parsed.masteredIds, stubbornIds: parsed.stubbornIds,
+          wrongCounts: parsed.wrongCounts, checkedTasks: parsed.checkedTasks,
+          accent: parsed.accent, quizSeconds: parsed.quizSeconds,
+          batchReadRepeat: parsed.batchReadRepeat, batchReadSpeed: parsed.batchReadSpeed,
+          quizAutoSpeak: parsed.quizAutoSpeak, quizHistory: parsed.quizHistory,
+          wordLastAnswer: parsed.wordLastAnswer, dailySnapshots: parsed.dailySnapshots,
+          stubbornDismissedAt: parsed.stubbornDismissedAt || {}, answerLog: parsed.answerLog || []
+        };
+        saveState(true);
+      } catch (e) { console.warn("初始化读取本地进度异常，保留原存档不覆盖", e); }
     }
 
     // v2.41 L6：saveState 250ms 合并落盘——标掌握/加错题/答题连点时原来
@@ -9257,10 +9277,12 @@
       if (tabId === "tab-flash" || tabId === "tab-quiz") populateConqueredBankOptions(); // v2.15
       if (tabId === "tab-flash") { renderFlashCards(); warmupVisibleFlashWords(); } // v1.92：切回闪卡页，当前页的词再预热一遍（去重挡已取好的，不重复取）
       if (tabId === "tab-quiz") { populateDailyWrongQuizOptions(); }
-      if (tabId === "tab-data") renderLearningData(); // v2.37：进学习数据页签才渲染统计与建议
-      if (tabId === "tab-quiz" && quizState.questions.length === 0) startNewQuiz();
-      else if (tabId === "tab-quiz") warmupQuizAudio(); // v1.89：已有本轮时回测验页，把还没答的题再预热一遍（startNewQuiz 只在没题时才开新轮）
-      if (tabId === "tab-stubborn") renderStubbornCards();
+      // v2.52 各页渲染隔离：某一页统计报错不许拖死导航切换
+      const safeRender = (fn) => { try { fn(); } catch (e) { console.warn("页签渲染异常", e); } };
+      if (tabId === "tab-data") safeRender(renderLearningData);
+      if (tabId === "tab-quiz" && quizState.questions.length === 0) safeRender(startNewQuiz);
+      else if (tabId === "tab-quiz") safeRender(warmupQuizAudio);
+      if (tabId === "tab-stubborn") safeRender(renderStubbornCards);
       updateManualSingleSpacer(); // v1.50：切页签时垫高块跟着走——进闪卡单张就留着，离开就收回；连读进行中不动
     }
 
@@ -12204,7 +12226,7 @@
             <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-slate-200 space-y-3">
               <div class="text-5xl">🎉</div>
               <div class="text-xl font-extrabold text-slate-900">太棒了！顽固生词本目前干干净净！</div>
-              <p class="text-sm sm:text-base text-slate-600">在闪卡背诵中标记“有点模糊”，或在反应测验中答错的词会自动归集到这里进行集中歼灭。</p>
+              <p class="text-sm sm:text-base text-slate-600">在闪卡背诵中标记“有点模糊”，或在反应测验中答错的词会自动归集到这里。测验选对的错题会自动移到上方「已掌握栏」（现 ${masteredList.length} 词），错次记录保留、数据没有丢。</p>
             </div>
           `;
         }
@@ -12310,7 +12332,7 @@
         // v2.42/v2.45：逐题日志全量导出不截断（上限内全量，含 g 自评；旧版导入忽略、新版照常恢复）
         answerLog: Array.isArray(appState.answerLog) ? appState.answerLog : [],
         // v2.34：结构化汇总（可选字段，导入忽略、旧版忽略未知字段照常导入）
-        learningSummary: buildLearningSummary(exportedAt)
+        learningSummary: (() => { try { return buildLearningSummary(exportedAt); } catch (e) { return { "说明": "汇总生成异常，原始数据完整保留" }; } })()
       };
     }
 
@@ -12536,7 +12558,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.51";
+    const WEB_VERSION = "2.52";
     let changelogLoaded = false;
 
     function isInAppShell() {
