@@ -769,18 +769,19 @@
     #tab-data .learn-layer-grid { gap:14px; margin-top:18px; }
     #tab-data .learn-layer-num { font-size:24px; margin-top:2px; }
     #tab-data .learn-layer-num small { font-size:12px; font-weight:600; color:var(--ld-faint); }
-    /* 26 天格：单色蓝阶平面色块，无渐变无阴影无边框 */
+    /* 26 天格：v2.51 重设色阶——掌握率越高蓝越亮但不深（去掉深蓝底白字），
+       文字统一深蓝，逐档对比度 5.3–6.8:1；深色同理越掌握越亮、文字转深蓝 */
     #tab-data .learn-heat-grid { gap:6px; margin-top:16px; }
     #tab-data .learn-heat-cell { border:0; box-shadow:none; border-radius:14px; padding:10px 2px 9px; }
     #tab-data .learn-heat-cell:active { transform:scale(.98); }
-    #tab-data .learn-heat-day { font-size:10.5px; font-weight:600; opacity:.62; }
+    #tab-data .learn-heat-day { font-size:10.5px; font-weight:700; opacity:.92; }
     #tab-data .learn-heat-pct { font-size:18px; }
-    #tab-data .learn-heat-sub { font-size:10.5px; font-weight:600; opacity:.68; }
-    #tab-data .learn-heat-cell.heat-0 { background:#f1f5f9; color:#7c8aa0; }
-    #tab-data .learn-heat-cell.heat-1 { background:#e3edfb; color:#33527e; }
-    #tab-data .learn-heat-cell.heat-2 { background:#bcd4f6; color:#1e3a5f; }
-    #tab-data .learn-heat-cell.heat-3 { background:#5b8def; color:#ffffff; }
-    #tab-data .learn-heat-cell.heat-4 { background:#1d4ed8; color:#ffffff; }
+    #tab-data .learn-heat-sub { font-size:10.5px; font-weight:700; opacity:.95; }
+    #tab-data .learn-heat-cell.heat-0 { background:#edf1f6; color:#52657d; }
+    #tab-data .learn-heat-cell.heat-1 { background:#d9e9fb; color:#2c4f7c; }
+    #tab-data .learn-heat-cell.heat-2 { background:#bcd8f8; color:#1d4470; }
+    #tab-data .learn-heat-cell.heat-3 { background:#93c0f2; color:#123a66; }
+    #tab-data .learn-heat-cell.heat-4 { background:#6ea8e8; color:#0a2c52; }
     #tab-data .learn-heat-dot { width:7px; height:7px; background:#e11d48;
       box-shadow:0 0 0 2px rgba(255,255,255,.9); }
     #tab-data .learn-heat-cell.weakest { outline:1.5px solid #e11d48; outline-offset:2px; }
@@ -854,11 +855,11 @@
     html.dark #tab-data .learn-layer-seg.unstable { background:#96613a; }
     html.dark #tab-data .learn-layer-seg.mastered { background:#3d6cae; }
     html.dark #tab-data .learn-layer-seg.solid { background:#5b93dd; }
-    html.dark #tab-data .learn-heat-cell.heat-0 { background:#1e2a3f; color:#7e8ea6; }
-    html.dark #tab-data .learn-heat-cell.heat-1 { background:#22365a; color:#c7dbfa; }
-    html.dark #tab-data .learn-heat-cell.heat-2 { background:#2c4f8a; color:#e6effe; }
-    html.dark #tab-data .learn-heat-cell.heat-3 { background:#3d6cae; color:#ffffff; }
-    html.dark #tab-data .learn-heat-cell.heat-4 { background:#5b93dd; color:#0b1526; }
+    html.dark #tab-data .learn-heat-cell.heat-0 { background:#26344a; color:#b9cadd; }
+    html.dark #tab-data .learn-heat-cell.heat-1 { background:#2e4d75; color:#dcecff; }
+    html.dark #tab-data .learn-heat-cell.heat-2 { background:#35608f; color:#eef6ff; }
+    html.dark #tab-data .learn-heat-cell.heat-3 { background:#5f97d6; color:#082040; }
+    html.dark #tab-data .learn-heat-cell.heat-4 { background:#8abcf0; color:#0a2447; }
     html.dark #tab-data .learn-heat-dot { background:#fb7185; box-shadow:0 0 0 2px rgba(24,34,52,.9); }
     html.dark #tab-data .learn-due-bar { background:#33507e; }
     html.dark #tab-data .learn-due-bar.today { background:#5b93dd; }
@@ -12535,7 +12536,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.50";
+    const WEB_VERSION = "2.51";
     let changelogLoaded = false;
 
     function isInAppShell() {
