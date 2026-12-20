@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.43：学习数据页 UI 改版（泰英反馈太土，参考 Apple 健康/Fitness、Linear/Toss、Anki 统计的克制做法）——去掉每块标题 emoji 与彩虹渐变大条，全页只留浅蓝一个色阶、红/琥珀仅小面积语义提示；卡片去重边框去内高光改白色平面+发丝线，内层小卡改无框分栏不再卡套卡；数字近黑粗体等宽做主角、标签与说明退成小灰字，字阶拉开不再处处粗体；26 天格/走势柱/到期柱改平面单色阶。数据口径、功能、入口、开测逻辑全保留，只改视觉排列；深色同口径平面化，静态样式不用实时模糊不掉帧。网页-only 热更新，apk 保持 2.06/27。",
+  "releaseNotes": "v2.44：新增「已掌握但不稳」统计（泰英口径：每天练到最后一遍全部过关才停，当天最后一轮必然100%不代表真掌握，错很多次反反复复的词过段时间容易再错）——已标掌握但累计错≥3次的词单独成块（大数字+清单含错次/最近对错/距上次答对天数+一键专练）、熟练度分层改六层不与牢固混、今日建议与到期回看优先不稳词且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天）、结论与导出汇总同步写清100%口径。UI沿v2.43克制风格深色适配，存档字段不变。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "b69741c7e086db28fa673aea5266c0c8c370c98e034793b09bd82af5650bcf26",
-  "webVersion": "2.43"
+  "webSha256": "2297b02894a992347d4dbea2dee2b1dbcf287e45be30318c97ac235baa7a8dd9",
+  "webVersion": "2.44"
 }
