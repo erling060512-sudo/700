@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.64：自评/想起方式按钮选中后鼠标悬停字色修复——选中蓝/黄/红底悬停不再变蓝字看不清（黄底改深棕字对比达标），未选中悬停不变，深浅色同口径。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.65：68个新增派生词位置核查——23个与主词被拆到相邻天的归回主词同一天、紧挨主词，词族不拆开；每天31–39词（Day26为24词）量大致均衡不硬凑同一；自评速查补evidence→evident例子与推出来也是会。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "55b0df916db5fd1e894c4472c51a1340c07e2de422c2eefb44ae24d3d293e8bc",
-  "webVersion": "2.64"
+  "webSha256": "916cad87feaefa784e8490115f440a9876c6e8e1214d9748d52618be71086351",
+  "webVersion": "2.65"
 }
