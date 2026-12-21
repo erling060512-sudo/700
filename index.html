@@ -1367,6 +1367,19 @@
       max-height: calc(100dvh - 32px); overflow-y: auto;
     }
     #changelog-body { max-height: none; overflow-y: visible; }
+    /* v2.66：单词详细卡片弹窗不透明实底（泰英 2026-12-21 复查：推出来/
+       猜对榜点 frustration 仍透出底下榜单）。根因：详细卡复用闪卡本体，
+       已掌握卡在闪卡页是 bg-emerald-50/35 半透明浅绿（压在页面浅底上
+       没事），搬进弹窗后压在深色遮罩+榜单上，底下文字透上来；v2.56
+       说修了但这条半透明类一直在。修法只作用弹窗内：卡面强制 98%
+       不透明实底——未掌握白/深灰、已掌握浅绿/深绿，遮罩照常；
+       闪卡页/错题本卡面原样不动。所有入口（今日建议/补学/顽固榜/
+       不稳榜/反应慢榜/推出来猜对榜/看选项想起榜）都走同一个
+       learn-word-modal，一处覆盖全部。 */
+    #learn-word-card-body > div { background-color: rgba(255,255,255,0.98); }
+    #learn-word-card-body > div.bg-emerald-50\/35 { background-color: rgba(236,253,245,0.98); }
+    html.dark #learn-word-card-body > div { background-color: rgba(30,41,59,0.98); }
+    html.dark #learn-word-card-body > div.bg-emerald-50\/35 { background-color: rgba(2,44,34,0.98); }
     /* C 学习数据手机：走势柱偶数标签隐藏（visibility 保高度、柱底对齐不变）；
        learn-head 左侧可收缩、右侧按钮不换行不被压；≤400 三卡收紧 */
     .learn-head > div:first-child { flex: 1 1 auto; min-width: 0; }
@@ -13086,7 +13099,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.65";
+    const WEB_VERSION = "2.66";
     let changelogLoaded = false;
 
     function isInAppShell() {

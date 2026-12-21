@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.65：68个新增派生词位置核查——23个与主词被拆到相邻天的归回主词同一天、紧挨主词，词族不拆开；每天31–39词（Day26为24词）量大致均衡不硬凑同一；自评速查补evidence→evident例子与推出来也是会。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.66：单词详细卡片弹窗改98%不透明实底，浅色深色都不再透出底下榜单（已掌握卡半透明浅绿是根因，只改弹窗内，闪卡页卡面不动）；所有词榜入口同一弹窗全覆盖。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "916cad87feaefa784e8490115f440a9876c6e8e1214d9748d52618be71086351",
-  "webVersion": "2.65"
+  "webSha256": "78ab1faecba613dce39b685afe12a63e66852a0f3cbc543e722c7ba9dc430aeb",
+  "webVersion": "2.66"
 }
