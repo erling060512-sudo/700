@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.66：单词详细卡片弹窗改98%不透明实底，浅色深色都不再透出底下榜单（已掌握卡半透明浅绿是根因，只改弹窗内，闪卡页卡面不动）；所有词榜入口同一弹窗全覆盖。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.67：学习数据加评价层——顶部总评（当前阶段/最大短板/今天最该做一件事），每块统计后加评价+行动建议（熟练度/自评/想起方式/反应慢榜/真保留率/错题攻克回流/本周对比等），基于真实阈值、第一轮口径、样本不足明说、不夸大，导出汇总同步评价；单词详细卡片弹窗统一白底（深色统一深色实底），不分掌握状态、已掌握不再浅绿底。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "78ab1faecba613dce39b685afe12a63e66852a0f3cbc543e722c7ba9dc430aeb",
-  "webVersion": "2.66"
+  "webSha256": "3def58d8e8749b0399ca12fad529324d943af37b956371b2062a42fbde0f3de9",
+  "webVersion": "2.67"
 }
