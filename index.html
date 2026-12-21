@@ -2076,6 +2076,11 @@
       <div id="quiz-stage" class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/90">
         <!-- JS 动态渲染 -->
       </div>
+      <!-- v2.57：测验底部垫高块——只往下撑页面，让题卡顶端能精确滚到
+           页面最顶端（页面不够长时 scrollIntoView 会被最大滚动量截住、
+           差一截对不齐）。高度由 scrollQuizStageToTop 按缺口现算，
+           刚好够用不留整屏空白；成绩页收回 0。 -->
+      <div id="quiz-bottom-spacer" style="height: 0;" aria-hidden="true"></div>
     </section>
 
     <!-- ========================================================================= -->
@@ -4567,8 +4572,7 @@
       // 复用带组开测：整组词原样进一轮（打乱顺序，免得按卡片顺序背）
       startQuizFromWords(shuffleArray(list.map((x) => x.word)),
         { scopes: ["REVIEW_TODAY"] });
-      const stage = document.getElementById("quiz-stage");
-      if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollQuizStageToTop();
     }
     // ---- 学习数据页签（v2.37：统计与建议从测验页/历史弹窗搬到独立页签，
     // 进页签才渲染；成绩页「看学习数据」走 openQuizHistory 跳过来）----
@@ -5007,8 +5011,7 @@
       if (!d.list.length) { showToast("错题本是空的，先测一轮看看", "📕", 2400); return; }
       jumpToTab("tab-quiz");
       startQuizFromWords(shuffleArray(d.list.map((x) => x.word)), { scopes: ["STUBBORN_TOP10"] });
-      const stage = document.getElementById("quiz-stage");
-      if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollQuizStageToTop();
     }
     function learnStubbornTopHtml() {
       const d = computeStubbornTop(10);
@@ -5067,8 +5070,7 @@
       jumpToTab("tab-quiz");
       startQuizFromWords(shuffleArray(d.list.slice(0, 20).map((x) => x.word)),
         { scopes: ["MASTERED_UNSTABLE"] });
-      const stage = document.getElementById("quiz-stage");
-      if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollQuizStageToTop();
     }
     function learnUnstableMasteredHtml() {
       const d = computeUnstableMastered();
@@ -12133,6 +12135,43 @@
       } catch (e) {}
     }
 
+    // v2.57：下一题/开测后把题卡顶端精确对齐页面最顶端。
+    // 根因：v2.53 桌面收紧后题卡+反馈变矮，答完点下一题新题无反馈区、
+    // 整页高度不够，scrollIntoView 被最大滚动量截住，题卡顶端差一截
+    // （泰英截图约一百多像素）对不齐页面顶端。修法同闪卡垫高口径：
+    // 先按缺口垫高底部（刚好够滚到顶），再按题卡绝对位置精确滚动，
+    // 滚动后复测纠偏（用户手动滚则取消纠偏，不抢滚动）。
+    let quizScrollToken = 0;
+    function scrollQuizStageToTop() {
+      const stage = document.getElementById("quiz-stage");
+      if (!stage) return;
+      const spacer = document.getElementById("quiz-bottom-spacer");
+      const stageTop = () => stage.getBoundingClientRect().top + window.scrollY;
+      if (spacer) {
+        const curH = spacer.getBoundingClientRect().height;
+        const docH = document.documentElement.scrollHeight;
+        const need = Math.max(0, Math.ceil(curH + stageTop() + window.innerHeight + 2 - docH));
+        if (Math.abs(need - curH) > 1) spacer.style.height = need + "px";
+      }
+      suppressHeaderShow = true;
+      const token = ++quizScrollToken;
+      const cancel = () => { if (quizScrollToken === token) quizScrollToken++; };
+      window.addEventListener("wheel", cancel, { once: true, passive: true });
+      window.addEventListener("touchmove", cancel, { once: true, passive: true });
+      const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      requestAnimationFrame(() => {
+        if (quizScrollToken !== token) return;
+        window.scrollTo({ top: stageTop(), behavior: reduce ? "auto" : "smooth" });
+      });
+      [420, 820].forEach((ms) => setTimeout(() => {
+        if (quizScrollToken !== token) return;
+        const off = stage.getBoundingClientRect().top;
+        if (Math.abs(off) > 2) window.scrollTo({ top: stageTop(), behavior: reduce ? "auto" : "smooth" });
+        if (ms === 820) suppressHeaderShow = false;
+      }, ms));
+      setTimeout(() => { if (quizScrollToken === token) suppressHeaderShow = false; }, 1100);
+    }
+
     function nextQuizQuestion() {
       quizState.index++;
       // v1.71：顺序反过来——先补接下来 3 题的高档预载，再渲染出题。原来是先渲染
@@ -12144,11 +12183,10 @@
       // 再按倒序全提到队首，当前题最终在最前面；失败不阻塞出题。
       preloadQuizWindow(quizState.index); // v2.09：滚动补齐接下来 16 题，不再整轮剩余全排队
       renderQuizQuestion();
-      // v1.33：点了“下一题”后，把新题目的卡片顶端平滑滚回屏幕最顶端（卡片顶端对齐屏幕顶端），不管之前页面滚到多下还是多上，点了下一题就对齐到那个位置，不用自己往回滚，直接安心作答
-      // v1.34：滚回期间不让顶栏滑下来（顶栏如果已经收起来了就保持收起），免得顶栏盖住卡片顶端
-      suppressHeaderShow = true;
-      document.getElementById("quiz-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      setTimeout(() => { suppressHeaderShow = false; }, 700);
+      // v1.33 口径保留、v2.57 精确对齐：点了“下一题”后新题卡顶端
+      // 平滑滚到页面最顶端对齐（垫高+精确位置+复测纠偏，见
+      // scrollQuizStageToTop），滚回期间不让顶栏滑下来盖住卡顶。
+      scrollQuizStageToTop();
     }
 
     function renderQuizSummary() {
@@ -12165,6 +12203,8 @@
       showToast("恭喜你完成本日测验！", "🎉");
       // v1.31：测验结束，藏起手机底部固定条
       document.getElementById("quiz-next-bottom-bar")?.classList.add("hidden");
+      const quizSpacer = document.getElementById("quiz-bottom-spacer");
+      if (quizSpacer) quizSpacer.style.height = "0px"; // v2.57：成绩页收回垫高
       const total = quizState.questions.length;
       const pct = Math.round((quizState.score / total) * 100);
       const avgSec = quizState.reactionTimes.length > 0
@@ -12777,7 +12817,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.56";
+    const WEB_VERSION = "2.57";
     let changelogLoaded = false;
 
     function isInAppShell() {
