@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.61：学习数据自评/想起方式百分比只算已评第一轮答对、最大余数法合计100%，未评未学不拼入分层条，覆盖率单独小字说明。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.62：熟练度分层重新设计——删正在记空层，还没学单独一行不进条不进百分比，分层条只拼学过的四层（眼熟还没记住/已掌握但不稳/已掌握/牢固）百分比合计100%，五层口径文案与导出同步。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "222798c8e001ff5885d6b11043b1660a9975f54d3ef3f17ea835de7afae06edb",
-  "webVersion": "2.61"
+  "webSha256": "6941ed0070abf26f64d2929799d174bbcf8e4ea6c1b7ee311cb49099b9c93cfa",
+  "webVersion": "2.62"
 }
