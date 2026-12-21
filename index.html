@@ -903,14 +903,21 @@
     /* v2.58 选错自评：真会灰掉不可点（选错不成立），推出来/猜的可点 */
     .self-rate-btn:disabled { background:#f1f5f9; border-color:#e2e8f0; color:#94a3b8; cursor:not-allowed; opacity:.65; }
     .self-rate-btn.picked-know { background:#2563eb; border-color:#2563eb; color:#ffffff; }
-    .self-rate-btn.picked-derived { background:#d99a2b; border-color:#d99a2b; color:#ffffff; }
+    .self-rate-btn.picked-derived { background:#d99a2b; border-color:#d99a2b; color:#2a1503; }
     .self-rate-btn.picked-guess { background:#be123c; border-color:#be123c; color:#ffffff; }
+    /* v2.64：选中态悬停/聚焦字色不被未选中悬停蓝字盖掉（悬停规则优先级更高，红底蓝字看不清） */
+    .self-rate-btn.picked-know:not(:disabled):hover, .self-rate-btn.picked-know:focus-visible { border-color:#2563eb; color:#ffffff; filter:brightness(1.07); }
+    .self-rate-btn.picked-derived:not(:disabled):hover, .self-rate-btn.picked-derived:focus-visible { border-color:#d99a2b; color:#2a1503; filter:brightness(1.05); }
+    .self-rate-btn.picked-guess:not(:disabled):hover, .self-rate-btn.picked-guess:focus-visible { border-color:#be123c; color:#ffffff; filter:brightness(1.07); }
     .self-rate-hint { font-size:12px; color:#94a3b8; font-weight:600; }
     html.dark .self-rate-label { color:#a8b6c9; }
     html.dark .self-rate-btn { background:#1e2a3f; border-color:#334155; color:#cbd5e1; }
-    html.dark .self-rate-btn.picked-know { background:#2563eb; color:#ffffff; }
-    html.dark .self-rate-btn.picked-derived { background:#b97f22; color:#ffffff; }
-    html.dark .self-rate-btn.picked-guess { background:#9f1239; color:#ffffff; }
+    html.dark .self-rate-btn.picked-know { background:#2563eb; border-color:#2563eb; color:#ffffff; }
+    html.dark .self-rate-btn.picked-derived { background:#b97f22; border-color:#b97f22; color:#1c0a00; }
+    html.dark .self-rate-btn.picked-guess { background:#9f1239; border-color:#9f1239; color:#ffffff; }
+    html.dark .self-rate-btn.picked-know:not(:disabled):hover, html.dark .self-rate-btn.picked-know:focus-visible { border-color:#2563eb; color:#ffffff; }
+    html.dark .self-rate-btn.picked-derived:not(:disabled):hover, html.dark .self-rate-btn.picked-derived:focus-visible { border-color:#b97f22; color:#1c0a00; }
+    html.dark .self-rate-btn.picked-guess:not(:disabled):hover, html.dark .self-rate-btn.picked-guess:focus-visible { border-color:#9f1239; color:#ffffff; }
     html.dark .self-rate-btn:disabled { background:#16202f; border-color:#26344a; color:#5b6b82; }
     /* v2.54 自评速查：入口小字不抢眼，弹窗/首页小卡共用克制样式 */
     .self-rate-help { font-size:12px; font-weight:700; color:#64748b; background:none; border:none;
@@ -13077,7 +13084,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.63";
+    const WEB_VERSION = "2.64";
     let changelogLoaded = false;
 
     function isInAppShell() {
