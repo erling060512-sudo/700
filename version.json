@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.55：学习数据词榜点单词本体弹详细卡片（今日建议/顽固词榜/已掌握但不稳/反应慢榜/推出来猜对榜/看选项想起榜，只点单词本身、横栏其余不弹，复用闪卡本体含短语派生发音按钮，只看词不改数据），深色适配。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.56：补重要派生词68张（813→881，词族同天/相邻天均衡、修饰人/物标清、今日建议推新增未学）+硬伤确定错修复（音标词性/短语串位截断重复/搭配谨慎修，口径争议不改）+单词详细卡片弹窗不透明。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "155166afd97c58588f1f1655720985366fde9df7ac184de60795073438636b53",
-  "webVersion": "2.55"
+  "webSha256": "bfd3b7635639a81de9b090daaae491b50c72c458bfdcbb2ca747dc7eeefce659",
+  "webVersion": "2.56"
 }

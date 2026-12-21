@@ -4,7 +4,7 @@
 // 用法：node tools/check-web.js
 // 查什么（只读，不改任何文件）：
 //   1. index.html 全部内联 <script> 语法（vm.Script 编译，等价 node --check）
-//   2. 词库结构：813 词、26 天、id 不重复、必填字段齐全（只读校验，不改词库）
+//   2. 词库结构：881 词、26 天、id 不重复、必填字段齐全（只读校验，不改词库）
 //   3. 存档导入解析冒烟：现行 JSON / ZSB700_ 存档码 / 旧格式（旧字段名、
 //      单词键、旧编号、wordMap、completedDays/dayProgress）/ 坏输入报错
 //   4. 版本三处一致：index.html WEB_VERSION = version.json webVersion
@@ -218,12 +218,12 @@ try {
 
 if (api) {
   // 2. 词库结构（只读校验）
-  section("[2] 词库结构（813 词 / 26 天，只读）");
+  section("[2] 词库结构（881 词 / 26 天，只读）");
   const { PLAN_DAYS, VOCAB_DATA } = api;
   check("PLAN_DAYS 共 26 天", PLAN_DAYS.length === 26, "实际 " + PLAN_DAYS.length);
   check("PLAN_DAYS 天数 1..26 连续",
     PLAN_DAYS.every((d, i) => d.day === i + 1 && typeof d.title === "string" && d.title.length > 0));
-  check("VOCAB_DATA 共 813 词", VOCAB_DATA.length === 813, "实际 " + VOCAB_DATA.length);
+  check("VOCAB_DATA 共 881 词", VOCAB_DATA.length === 881, "实际 " + VOCAB_DATA.length);
   const ids = new Set(VOCAB_DATA.map((w) => w.id));
   check("词条 id 不重复", ids.size === VOCAB_DATA.length,
     "唯一 " + ids.size + " / 共 " + VOCAB_DATA.length);
