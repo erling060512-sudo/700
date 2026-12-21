@@ -896,7 +896,9 @@
     .self-rate-label { font-size:13px; font-weight:700; color:#475569; }
     .self-rate-btn { padding:7px 16px; border-radius:999px; border:1px solid #cbd5e1;
       background:#ffffff; color:#334155; font-size:13.5px; font-weight:700; cursor:pointer; transition:background .15s,color .15s,border-color .15s; }
-    .self-rate-btn:hover { border-color:#2563eb; color:#1d4ed8; }
+    .self-rate-btn:not(:disabled):hover { border-color:#2563eb; color:#1d4ed8; }
+    /* v2.58 选错自评：真会灰掉不可点（选错不成立），推出来/猜的可点 */
+    .self-rate-btn:disabled { background:#f1f5f9; border-color:#e2e8f0; color:#94a3b8; cursor:not-allowed; opacity:.65; }
     .self-rate-btn.picked-know { background:#2563eb; border-color:#2563eb; color:#ffffff; }
     .self-rate-btn.picked-derived { background:#d99a2b; border-color:#d99a2b; color:#ffffff; }
     .self-rate-btn.picked-guess { background:#be123c; border-color:#be123c; color:#ffffff; }
@@ -906,6 +908,7 @@
     html.dark .self-rate-btn.picked-know { background:#2563eb; color:#ffffff; }
     html.dark .self-rate-btn.picked-derived { background:#b97f22; color:#ffffff; }
     html.dark .self-rate-btn.picked-guess { background:#9f1239; color:#ffffff; }
+    html.dark .self-rate-btn:disabled { background:#16202f; border-color:#26344a; color:#5b6b82; }
     /* v2.54 自评速查：入口小字不抢眼，弹窗/首页小卡共用克制样式 */
     .self-rate-help { font-size:12px; font-weight:700; color:#64748b; background:none; border:none;
       padding:2px 0; cursor:pointer; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
@@ -1744,7 +1747,7 @@
         <details class="cheat-home">
           <summary>自评怎么点 · 速查（答完顺手点两排，拿不准展开看）</summary>
           <div class="cheat-rule" style="margin-top:12px">
-            第一排问「靠什么选对的」：直接知道＝<strong>真会</strong>，靠判断＝<strong>推出来</strong>，靠蒙＝<strong>猜的</strong>。<br>
+            第一排问「靠什么选的」：直接知道＝<strong>真会</strong>，靠判断＝<strong>推出来</strong>，靠蒙＝<strong>猜的</strong>。选错时真会灰掉，推出来＝判断错、猜的＝没印象蒙错，照样点。<br>
             第二排问「什么时候想起来的」：选项前＝<strong>先想起</strong>，看了选项才锁定＝<strong>看选项想起</strong>，看了也没想起＝<strong>看选项也没想起</strong>。
           </div>
           <table class="cheat-table" style="margin-top:6px">
@@ -1755,8 +1758,10 @@
             <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
             <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
             <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
+            <tr><td>靠排除/派生判断了，但选错了</td><td><span class="cheat-tag derived">推出来</span>（真会灰掉）</td><td>看选项才锁定→<span class="cheat-tag recall">看选项想起</span>；没想起→<span class="cheat-tag recall">看选项也没想起</span></td></tr>
+            <tr><td>完全没印象，纯蒙错</td><td><span class="cheat-tag guess">猜的</span>（真会灰掉）</td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
           </table>
-          <p class="cheat-note" style="margin-top:10px">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。</p>
+          <p class="cheat-note" style="margin-top:10px">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。选错自评单独统计，不进真会率。</p>
         </details>
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="jumpToTab('tab-flash')" class="px-4 py-2.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">🎧 去读一轮</button>
@@ -2389,7 +2394,7 @@
         <button onclick="closeSelfRateCheat()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center">✕</button>
       </div>
       <div class="cheat-rule">
-        第一排问「靠什么选对的」：直接知道＝<strong>真会</strong>，靠判断＝<strong>推出来</strong>，靠蒙＝<strong>猜的</strong>。<br>
+        第一排问「靠什么选的」：直接知道＝<strong>真会</strong>，靠判断＝<strong>推出来</strong>，靠蒙＝<strong>猜的</strong>。选错时真会灰掉，推出来＝判断错、猜的＝没印象蒙错，照样点。<br>
         第二排问「什么时候想起来的」：选项前＝<strong>先想起</strong>，看了选项才锁定＝<strong>看选项想起</strong>，看了也没想起＝<strong>看选项也没想起</strong>。
       </div>
       <table class="cheat-table">
@@ -2400,8 +2405,10 @@
         <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
         <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
         <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
+            <tr><td>靠排除/派生判断了，但选错了</td><td><span class="cheat-tag derived">推出来</span>（真会灰掉）</td><td>看选项才锁定→<span class="cheat-tag recall">看选项想起</span>；没想起→<span class="cheat-tag recall">看选项也没想起</span></td></tr>
+            <tr><td>完全没印象，纯蒙错</td><td><span class="cheat-tag guess">猜的</span>（真会灰掉）</td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
       </table>
-      <p class="cheat-note">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。</p>
+      <p class="cheat-note">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。选错自评单独统计，不进真会率。</p>
       <button onclick="closeSelfRateCheat()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
     </div>
   </div>
@@ -3886,7 +3893,7 @@
       wordLastAnswer: {},     // 每词最近答对/答错时间戳：{ "A-1": {lastCorrectAt,lastWrongAt} }
       dailySnapshots: [],     // 每天第一次打开的快照：[{date:"2026-12-20",mastered,stubborn}]，上限最近 3650 天（v2.36 放宽，见 DAILY_SNAPSHOT_LIMIT）
       stubbornDismissedAt: {}, // v2.39：错题本直接移除（不标已掌握）的时间戳 { "A-1": 毫秒 }，可选字段旧备份默认空；错次保留，以后真答错自动回错题本并清掉此记录
-      answerLog: []           // v2.42/v2.45/v2.46/v2.47：轻量逐题日志[{w词id,t秒,c对1错0,m模式,s题库组合,r反应秒,f第一轮1巩固0,q轮次号,g答对自评2真会1推出来0猜的无=未评,d干扰类型SMDPTW,h想起方式答后自评1先想起0看选项想起2看选项也没想起无=未评,u/v历史分段用时}]，上限最近 50000 条约 4MB；可选字段旧备份默认空
+      answerLog: []           // v2.42/v2.45/v2.46/v2.47：轻量逐题日志[{w词id,t秒,c对1错0,m模式,s题库组合,r反应秒,f第一轮1巩固0,q轮次号,g自评2真会1推出来0猜的无=未评（选错只能1推出来/0猜的，真会灰掉）,d干扰类型SMDPTW,h想起方式答后自评1先想起0看选项想起2看选项也没想起无=未评,u/v历史分段用时}]，上限最近 50000 条约 4MB；可选字段旧备份默认空
     };
 
     let currentTab = "tab-guide";
@@ -4001,7 +4008,7 @@
       historyRecorded: false,
       logRoundId: 0,   // v2.42：逐题日志轮次号（开轮时间秒）
       logIsFirst: true, // v2.42：本轮是否当天第一轮（同日同组合同模式）
-      lastLogEntry: null // v2.45：本题逐题日志条目引用，答对自评回填 g 字段
+      lastLogEntry: null // v2.45：本题逐题日志条目引用，自评回填 g 字段（v2.58 选错也可回填推出来/猜的）
     };
 
     // =========================================================================
@@ -4042,7 +4049,7 @@
         r: Math.round(Math.min(60, Math.max(0, Number(reactionSec) || 0)) * 10) / 10,
         f: quizState.logIsFirst ? 1 : 0,
         q: quizState.logRoundId || Math.floor(Date.now() / 1000)
-        // g=v2.45 答对自评（仅答对后点选才有）：2真会/1推出来/0猜的；没点=无此字段=未评
+        // g=v2.45 自评（答完点选才有，v2.58 选错也可评）：2真会（仅答对）/1推出来/0猜的；没点=无此字段=未评
       };
       // d=v2.46 本题三个干扰项类型（聪明随机，逐个用 / 分隔，字母可叠加）：
       // S形状相近 M意思相近 D派生同族 P同词性 T同天/相邻天 W她错过/推猜过的弱词；无=旧记录
@@ -4064,7 +4071,11 @@
     let recallCache = null; // v2.47 每词回忆累计缓存
     function setSelfRating(level, btnEl) {
       const e = quizState.lastLogEntry;
-      if (!e || e.c !== 1) return;
+      // v2.58 泰英确认：选错也点自评，真会灰掉不可点（选错真会不成立），
+      // 推出来=判断错、猜的=没印象蒙错，照常记 g；选错自评统计单独算、
+      // 不进真会率/推出来率/猜对率（那三个率只算第一轮答对）。
+      if (!e || (level !== 0 && level !== 1 && level !== 2)) return;
+      if (e.c !== 1 && level === 2) return;
       e.g = level;
       selfRatingCache = null;
       const row = btnEl && btnEl.closest ? btnEl.closest(".self-rate-row") : null;
@@ -4099,9 +4110,15 @@
           selfRatingCache.len === appState.answerLog.length) return selfRatingCache.map;
       const map = new Map();
       appState.answerLog.forEach((e) => {
-        if (!e || e.c !== 1 || (e.g !== 0 && e.g !== 1 && e.g !== 2)) return;
-        const cur = map.get(e.w) || { know: 0, derived: 0, guess: 0, lastLevel: null, lastAt: 0 };
-        if (e.g === 2) cur.know++; else if (e.g === 1) cur.derived++; else cur.guess++;
+        if (!e || (e.g !== 0 && e.g !== 1 && e.g !== 2)) return;
+        const cur = map.get(e.w) || { know: 0, derived: 0, guess: 0,
+          wrongDerived: 0, wrongGuess: 0, lastLevel: null, lastAt: 0 };
+        // v2.58：选错自评单独累计（推错/猜错），不混进答对的推出来/猜对
+        // 累计——自评弱/已掌握但不稳口径不变，不被选错自评污染。
+        if (e.c === 1) {
+          if (e.g === 2) cur.know++; else if (e.g === 1) cur.derived++; else cur.guess++;
+        } else if (e.g === 1) cur.wrongDerived++;
+        else if (e.g === 0) cur.wrongGuess++;
         if (e.t >= cur.lastAt) { cur.lastAt = e.t; cur.lastLevel = e.g; }
         map.set(e.w, cur);
       });
@@ -5229,10 +5246,19 @@
       ensureLearningData();
       const now = nowTs || Date.now(), DAY = 86400000;
       const first = { know: 0, derived: 0, guess: 0, unrated: 0, correct: 0 };
+      // v2.58 选错自评单独算：第一轮选错里推出来（判断错）/猜的（蒙错）
+      const wrong = { derived: 0, guess: 0, unrated: 0, total: 0 };
       const react = { know: { sum: 0, n: 0 }, derived: { sum: 0, n: 0 }, guess: { sum: 0, n: 0 } };
       const byDay = new Map();
       appState.answerLog.forEach((e) => {
-        if (!e || e.c !== 1 || e.f !== 1) return;
+        if (!e || e.f !== 1) return;
+        if (e.c !== 1) {
+          wrong.total++;
+          if (e.g === 1) wrong.derived++;
+          else if (e.g === 0) wrong.guess++;
+          else wrong.unrated++;
+          return;
+        }
         first.correct++;
         const dk = localDateKey(e.t * 1000);
         const d = byDay.get(dk) || { know: 0, derived: 0, guess: 0 };
@@ -5247,6 +5273,8 @@
         byDay.set(dk, d);
       });
       const rated = first.know + first.derived + first.guess;
+      const wrongRated = wrong.derived + wrong.guess;
+      const wrongPct = (n) => wrongRated ? Math.round((n / wrongRated) * 100) : null;
       const avg = (x) => x.n ? Math.round((x.sum / x.n) * 10) / 10 : null; // v2.52 修复漏定义 avg：导出与学习数据页曾因此报错
       const pct = (n) => rated ? Math.round((n / rated) * 100) : null;
       const trend = [];
@@ -5265,7 +5293,7 @@
         .slice(0, 10);
       let sentence;
       if (!rated) {
-        sentence = "还没有自评记录。测验答对后顺手点一下真会/推出来/猜的，这里就能看出答对里有多少是真会、多少是推出来的、多少是蒙的——不点也不影响答题。";
+        sentence = "还没有自评记录。测验答完顺手点一下真会/推出来/猜的（选错真会灰掉，点推出来或猜的），这里就能看出答对里有多少是真会、多少是推出来的、多少是蒙的——不点也不影响答题。";
       } else {
         sentence = "第一轮答对里评了 " + rated + " 题：真会 " + pct(first.know) + "%、推出来 " +
           pct(first.derived) + "%、猜的 " + pct(first.guess) + "%" +
@@ -5274,9 +5302,15 @@
            : pct(first.derived) >= 40 ? "推出来占比高，说明眼熟未熟练的词多，靠派生/排除能做对、直接认还不稳，多读几轮把它们推成真会。"
            : pct(first.know) >= 70 ? "真会占大头，答对比较踏实。"
            : "真会、推出来、猜的混在一起，看走势里真会那段有没有变长。") +
-          (rated < 20 ? "样本还少，仅供参考。" : "");
+          (rated < 20 ? "样本还少，仅供参考。" : "") +
+          (wrongRated ? "选错自评单独算：第一轮选错评了 " + wrongRated + " 题，推出来 " +
+            wrongPct(wrong.derived) + "%（判断错）、猜的 " + wrongPct(wrong.guess) +
+            "%（没印象蒙错），不进上面的真会率。" : "");
       }
-      return { first, rated, knowPct: pct(first.know), derivedPct: pct(first.derived),
+      return { first, rated, wrong, wrongRated,
+        wrongDerivedPct: wrongPct(wrong.derived), wrongGuessPct: wrongPct(wrong.guess),
+        wrongCoveragePct: wrong.total ? Math.round((wrongRated / wrong.total) * 100) : null,
+        knowPct: pct(first.know), derivedPct: pct(first.derived),
         guessPct: pct(first.guess),
         coveragePct: first.correct ? Math.round((rated / first.correct) * 100) : null,
         reaction: { know: avg(react.know), derived: avg(react.derived), guess: avg(react.guess),
@@ -5332,7 +5366,10 @@
         '<div class="learn-legend"><span>最近 14 天 · 柱高=当天第一轮已评答对题数</span>' +
         '<span style="margin-left:auto">深蓝真会 · 浅黄推出来 · 浅红猜的</span></div>' +
         '<p class="learn-note">' + d.sentence + reactNote +
-        '口径：只算当天第一轮答对；推出来含排除法（知道另外三个选项对应英文）、派生词性推断、有印象想起；没点自评记未评、不默认真会。</p>' +
+        '口径：真会率/推出来率/猜对率只算当天第一轮答对；推出来含排除法（知道另外三个选项对应英文）、派生词性推断、有印象想起；没点自评记未评、不默认真会。' +
+        (d.wrongRated ? '选错自评单独算：第一轮选错已评 ' + d.wrongRated + ' 题（推出来 ' +
+          d.wrong.derived + ' 题判断错、猜的 ' + d.wrong.guess + ' 题蒙错），不进真会率。'
+          : '选错也可点推出来/猜的（真会灰掉），选错自评单独算、不进真会率。') + '</p>' +
         (weakRows ? '<div class="learn-section-title" style="margin-top:16px">推出来 / 猜对多的词</div>' + weakRows : "") +
         '</div>';
     }
@@ -5665,7 +5702,7 @@
       const selfData = computeSelfRatingStats(now);
       const recallData = computeRecallStats(now);
       return {
-        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；v2.48 起测验选对直接自动标已掌握（错题选对自动移出错题本、无确认按钮）、选错直接自动进错题本；自动标掌握不等于牢固，已掌握但不稳仍按累计错次/答对自评/此前回忆记录算。反应解读口径：正确率与答对平均反应秒数、整轮用时一起看，答对但反应慢是眼熟未熟练、反应变快是真在变熟，趋势只用当天第一轮算。v2.42 新增：熟练度分层（还没学/眼熟还没记住/正在记/已掌握/牢固，互斥合计881，已掌握+牢固=真掌握）、26天热力格、未来7天到期回看（3/5/7天间隔）、本周vs上周（最近7天vs再往前7天）、顽固词榜Top10；逐题日志 answerLog 从 v2.42 开始记每道题（短键 w词id/t秒/c对1错0/m模式/s题库组合/r反应秒/f当天第一轮1巩固0/q轮次号，一条约80字节、上限50000条约4MB），真保留率/错题攻克回流/每词反应慢榜由此算，样本不足时字段里会明说。v2.44 泰英口径：她每天练到最后一遍全部过关才停，当天最后一轮必然100%，那是练到过关的结果、不代表真掌握，真掌握看隔天第一轮+累计错次+反应；已标掌握但累计错≥3次的词是「已掌握但不稳」（反反复复、过段时间容易再错），单独统计成层与清单、今日建议优先回看且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天），不要把这批当牢固。v2.45 答对自评三档（测验答对后顺手点、不点记未评不默认真会）：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会、眼熟未熟练；猜的=没印象蒙对。自评记在逐题日志 g 字段（2真会/1推出来/0猜的，无字段=未评）；真会率/推出来率/猜对率只用当天第一轮答对算，猜对≥2次或推+猜多的已掌握词算「已掌握但不稳」优先回看。原始数据全量保留在本存档顶层（见「原始数据清单」），本汇总只是辅助解读、不要只看汇总丢原始；其他AI分析请以原始数据为准、结合本说明口径。v2.46 聪明随机干扰项：干扰优先形状相近/意思相近/派生同族/同词性/同天相邻天/她错过推猜过的弱词混合（每档限取、不全同类），意思重叠词不做干扰保证唯一答案；逐题日志 d 字段记本题三个干扰类型（S形状相近 M意思相近 D派生同族 P同词性 T同天相邻天 W个人弱词，/分隔），可分析哪类干扰最容易让她错/猜。v2.47 曾有回忆优先开关模式、v2.49 已取消开关与预先盖选项（恢复原选项模糊：悬停/点一下显示选项）；v2.50 改为选完答案后自评一排想起方式（先想起/看选项想起/看选项也没想起，答对答错都可评、不点不记），记逐题日志 h（1先想起=没看选项就想起来了/0看选项想起=认读依赖/2看选项也没想起；v2.47历史h=1选项前想起/0没想起按对错拆，u/v为历史分段用时字段保留）；先想起率/看选项想起率只用当天第一轮已评答对算并报覆盖率，14天走势与真会/推出来/猜的交叉、反应与错次综合解读，看选项想起多从没先想起的已掌握词算已掌握但不稳优先回看。",
+        "说明": "本汇总由原始学习数据自动算出，供直接分析掌握情况；导入时忽略、以原始数据为准重算。时间均为 ISO 8601（UTC）。真掌握指已标掌握且不在错题本。学习方法：每天先读一轮今日单词，再测一轮（答对进已掌握、答错进错题本），经常选之前几天的词库组合复习，练出错误重新再来一轮反复练熟；现在以英选中为主、中选英暂时还不行。解读口径：同一本地日期+同一题库组合+同一模式的第一轮看真掌握，后续同日重练轮是巩固、不等于真掌握，模式正确率与差距只用当天第一轮算；今日建议复习跳过今天已答过的词。错题本里单独点直接移除的词既不算错题也不算已掌握、单列清单，错次保留，以后真答错会回错题本；v2.48 起测验选对直接自动标已掌握（错题选对自动移出错题本、无确认按钮）、选错直接自动进错题本；自动标掌握不等于牢固，已掌握但不稳仍按累计错次/答对自评/此前回忆记录算。反应解读口径：正确率与答对平均反应秒数、整轮用时一起看，答对但反应慢是眼熟未熟练、反应变快是真在变熟，趋势只用当天第一轮算。v2.42 新增：熟练度分层（还没学/眼熟还没记住/正在记/已掌握/牢固，互斥合计881，已掌握+牢固=真掌握）、26天热力格、未来7天到期回看（3/5/7天间隔）、本周vs上周（最近7天vs再往前7天）、顽固词榜Top10；逐题日志 answerLog 从 v2.42 开始记每道题（短键 w词id/t秒/c对1错0/m模式/s题库组合/r反应秒/f当天第一轮1巩固0/q轮次号，一条约80字节、上限50000条约4MB），真保留率/错题攻克回流/每词反应慢榜由此算，样本不足时字段里会明说。v2.44 泰英口径：她每天练到最后一遍全部过关才停，当天最后一轮必然100%，那是练到过关的结果、不代表真掌握，真掌握看隔天第一轮+累计错次+反应；已标掌握但累计错≥3次的词是「已掌握但不稳」（反反复复、过段时间容易再错），单独统计成层与清单、今日建议优先回看且间隔更短（错≥6次隔1天/错≥3次隔2天/错过隔5天/没错过隔7天），不要把这批当牢固。v2.45 自评三档（测验答完顺手点、不点记未评不默认真会；v2.58 起选错也点、真会灰掉，推出来=判断错/猜的=蒙错，选错自评单独统计不进真会率）：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会、眼熟未熟练；猜的=没印象蒙对。自评记在逐题日志 g 字段（2真会/1推出来/0猜的，无字段=未评）；真会率/推出来率/猜对率只用当天第一轮答对算，猜对≥2次或推+猜多的已掌握词算「已掌握但不稳」优先回看。原始数据全量保留在本存档顶层（见「原始数据清单」），本汇总只是辅助解读、不要只看汇总丢原始；其他AI分析请以原始数据为准、结合本说明口径。v2.46 聪明随机干扰项：干扰优先形状相近/意思相近/派生同族/同词性/同天相邻天/她错过推猜过的弱词混合（每档限取、不全同类），意思重叠词不做干扰保证唯一答案；逐题日志 d 字段记本题三个干扰类型（S形状相近 M意思相近 D派生同族 P同词性 T同天相邻天 W个人弱词，/分隔），可分析哪类干扰最容易让她错/猜。v2.47 曾有回忆优先开关模式、v2.49 已取消开关与预先盖选项（恢复原选项模糊：悬停/点一下显示选项）；v2.50 改为选完答案后自评一排想起方式（先想起/看选项想起/看选项也没想起，答对答错都可评、不点不记），记逐题日志 h（1先想起=没看选项就想起来了/0看选项想起=认读依赖/2看选项也没想起；v2.47历史h=1选项前想起/0没想起按对错拆，u/v为历史分段用时字段保留）；先想起率/看选项想起率只用当天第一轮已评答对算并报覆盖率，14天走势与真会/推出来/猜的交叉、反应与错次综合解读，看选项想起多从没先想起的已掌握词算已掌握但不稳优先回看。",
         "生成时间": exportedAt || new Date().toISOString(),
         "总掌握情况": {
           "词库总词数": VOCAB_DATA.length,
@@ -5760,7 +5797,7 @@
           "结论句": unstableData.sentence
         },
         "逐题日志深挖": {
-          "口径": "answerLog 从 v2.42 开始逐题记录（v2.45 起答对题可带 g 自评：2真会/1推出来/0猜的，无 g=未评），之前的答题不在日志里；真保留率只算当天第一轮、上次答对后隔天还答对的比例",
+          "口径": "answerLog 从 v2.42 开始逐题记录（v2.45 起答对题可带 g 自评、v2.58 起选错也可带 g：2真会仅答对/1推出来/0猜的，无 g=未评），之前的答题不在日志里；真保留率只算当天第一轮、上次答对后隔天还答对的比例",
           "逐题日志条数": logStats.logCount,
           "逐题日志上限条数": ANSWER_LOG_LIMIT,
           "真保留率": logStats.buckets.map((b) => ({ "间隔": b.name, "样本次数": b.total,
@@ -5775,7 +5812,7 @@
             ? "样本还少，答对1次的也列入，仅供参考" : "至少答对2次才上榜"
         },
         "答对自评_真会推出来猜的": {
-          "口径": "测验答对后自评三档：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会眼熟未熟练；猜的=没印象蒙对。不点记未评、不默认真会。占比只用当天第一轮答对算（巩固轮只进每词累计）；自评弱（猜对≥2，或猜过且推出来≥2，或推+猜≥3且从没真会过）的已掌握词算已掌握但不稳、优先回看、间隔缩短",
+          "口径": "测验答完自评三档（选错真会灰掉、只点推出来/猜的，选错自评见下单独算不进真会率）：真会=一眼知道意思；推出来=排除法（知道另外三个选项对应的英文）/派生词性推断/有印象想起，算半会眼熟未熟练；猜的=没印象蒙对。不点记未评、不默认真会。占比只用当天第一轮答对算（巩固轮只进每词累计）；自评弱（猜对≥2，或猜过且推出来≥2，或推+猜≥3且从没真会过）的已掌握词算已掌握但不稳、优先回看、间隔缩短",
           "第一轮答对题数": selfData.first.correct,
           "第一轮已评题数": selfData.rated,
           "第一轮未评题数": selfData.first.unrated,
@@ -5783,6 +5820,13 @@
           "真会题数_第一轮": selfData.first.know, "真会率百分比_已评中": selfData.knowPct,
           "推出来题数_第一轮": selfData.first.derived, "推出来率百分比_已评中": selfData.derivedPct,
           "猜对题数_第一轮": selfData.first.guess, "猜对率百分比_已评中": selfData.guessPct,
+          "选错自评_单独算不进真会率": {
+            "口径": "v2.58 起选错也点自评（真会灰掉不可点）：推出来=靠排除/派生判断了但判断错，猜的=没印象蒙错；只用当天第一轮选错算，与答对三率分开、不污染真会率",
+            "第一轮选错题数": selfData.wrong.total, "第一轮选错已评题数": selfData.wrongRated,
+            "第一轮选错未评题数": selfData.wrong.unrated, "选错自评覆盖率百分比": selfData.wrongCoveragePct,
+            "选错推出来题数_第一轮": selfData.wrong.derived, "选错推出来率百分比_已评中": selfData.wrongDerivedPct,
+            "选错猜的题数_第一轮": selfData.wrong.guess, "选错猜的率百分比_已评中": selfData.wrongGuessPct
+          },
           "反应交叉_第一轮答对平均反应秒数": {
             "真会": selfData.reaction.know, "真会样本题数": selfData.reaction.knowN,
             "推出来": selfData.reaction.derived, "推出来样本题数": selfData.reaction.derivedN,
@@ -5824,7 +5868,7 @@
             "stubbornDismissedAt 错题直接移除时间", "answerLog 逐题日志全量"],
           "逐题日志条数": appState.answerLog.length,
           "逐题日志上限条数": ANSWER_LOG_LIMIT,
-          "逐题日志字段": "w词id/t答题时间秒/c对1错0/m模式en英选中zh中选英/s题库组合用+连/r反应秒/f当天第一轮1巩固0/q轮次号/g答对自评2真会1推出来0猜的（无g=未评，仅答对题有）/d干扰类型SMDPTW/h想起方式答后自评1先想起0看选项想起2看选项也没想起（无h=未评；v2.47历史h=1选项前想起/0没想起）、u/v历史分段用时秒",
+          "逐题日志字段": "w词id/t答题时间秒/c对1错0/m模式en英选中zh中选英/s题库组合用+连/r反应秒/f当天第一轮1巩固0/q轮次号/g自评2真会仅答对1推出来0猜的（无g=未评；v2.58起选错也可有g=1推出来判断错/0猜的蒙错，真会灰掉）/d干扰类型SMDPTW/h想起方式答后自评1先想起0看选项想起2看选项也没想起（无h=未评；v2.47历史h=1选项前想起/0没想起）、u/v历史分段用时秒",
           "测验历史轮数": appState.quizHistory.length,
           "测验历史上限轮数": QUIZ_HISTORY_LIMIT,
           "每日快照天数": appState.dailySnapshots.length,
@@ -6414,13 +6458,17 @@
             f: (e.f !== undefined ? e.f : e.isFirst) ? 1 : 0,
             q: Math.floor(Number(e.q !== undefined ? e.q : e.roundId)) || t
           };
-          // v2.45 答对自评 g：2真会/1推出来/0猜的，也兼容长键/中文写法；
-          // 只认答对题，非法值丢弃记未评，旧备份无此字段照常导入。
-          if (c === 1) {
+          // v2.45 自评 g：2真会/1推出来/0猜的（v2.58 选错也可带 1/0），也兼容长键/中文写法；
+          // 答对认 2/1/0，选错只认 1推出来/0猜的（真会灰掉，g=2 丢弃）；
+          // 非法值丢弃记未评，旧备份无此字段照常导入。
+          {
             const gRaw = e.g !== undefined ? e.g : (e.selfRating !== undefined ? e.selfRating : e.rating);
             const gMap = { "2": 2, "1": 1, "0": 0, know: 2, derived: 1, guess: 0,
               "真会": 2, "推出来": 1, "猜的": 0 };
-            if (gRaw !== undefined && gRaw !== null && String(gRaw) in gMap) entry.g = gMap[String(gRaw)];
+            if (gRaw !== undefined && gRaw !== null && String(gRaw) in gMap) {
+              const gv = gMap[String(gRaw)];
+              if (c === 1 || gv !== 2) entry.g = gv;
+            }
           }
           // v2.46 干扰类型 d：S形状相近 M意思相近 D派生同族 P同词性 T同天/相邻天
           // W个人弱词，三个干扰用 / 分隔；旧备份无此字段照常导入，非法值丢弃。
@@ -12076,12 +12124,19 @@
             ❌ 选错啦！已自动收入顽固生词本（累计错 ${appState.wrongCounts[target.id]} 次）
           </div>
           <div class="self-rate-groups">
+          <div class="self-rate-row" aria-label="这题选错自评">
+            <span class="self-rate-label">这题是？</span>
+            <button type="button" class="self-rate-btn" disabled aria-disabled="true" title="选错了，真会不成立">真会</button>
+            <button type="button" class="self-rate-btn" onclick="setSelfRating(1, this)">推出来</button>
+            <button type="button" class="self-rate-btn" onclick="setSelfRating(0, this)">猜的</button>
+            <span class="self-rate-hint">顺手点一下，不点也行</span>
+            <button type="button" class="self-rate-help" onclick="openSelfRateCheat()">自评速查</button>
+          </div>
           <div class="self-rate-row recall-rate-row" aria-label="这题想起方式自评">
             <span class="self-rate-label">想起方式？</span>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(1, this)">先想起</button>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(0, this)">看选项想起</button>
             <button type="button" class="self-rate-btn" onclick="setRecallRating(2, this)">看选项也没想起</button>
-            <button type="button" class="self-rate-help" onclick="openSelfRateCheat()">自评速查</button>
           </div>
           </div>`;
 
@@ -12817,7 +12872,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.57";
+    const WEB_VERSION = "2.58";
     let changelogLoaded = false;
 
     function isInAppShell() {

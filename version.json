@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.57：修复测验点下一题题卡顶端没滚到页面最顶端对齐（v2.53收紧后整页不够长、滚动被最大滚动量截住差一截；加底部垫高按缺口现算+按题卡绝对位置精确滚动+复测纠偏，手机桌面同口径）。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.58：选错也点自评（真会灰掉不可点，推出来=判断错/猜的=没印象蒙错，想起方式照常；手机两排、电脑横着同一排；选错自评单独统计不进真会率，导出汇总同步，速查补充选错例子）。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "b6d4106b419a723b299f9d6fbf3458f81ca7e351f9077f310f92646c6c96f273",
-  "webVersion": "2.57"
+  "webSha256": "d53e65cff5203949dc19cc6372db4382d6a76d0cac7fdad2f042984736f2964b",
+  "webVersion": "2.58"
 }
