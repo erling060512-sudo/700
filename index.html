@@ -923,10 +923,11 @@
     .cheat-table th { font-size:12px; color:#64748b; white-space:nowrap; }
     .cheat-tag { display:inline-block; padding:1px 9px; border-radius:999px; font-weight:700;
       font-size:12.5px; white-space:nowrap; }
-    .cheat-tag.know { background:#dbeafe; color:#1d4ed8; }
+    .cheat-tag.know, .cheat-tag.recall-first { background:#dcfce7; color:#166534; }
     .cheat-tag.derived { background:#fef3c7; color:#92400e; }
     .cheat-tag.guess { background:#ffe4e6; color:#9f1239; }
-    .cheat-tag.recall { background:#e0e7ff; color:#3730a3; }
+    .cheat-tag.recall-after { background:#fef3c7; color:#92400e; }
+    .cheat-tag.recall-miss { background:#ffe4e6; color:#9f1239; }
     .cheat-note { font-size:13px; line-height:1.75; color:#64748b; }
     .cheat-home { background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px;
       padding:14px 16px; space-y:0; }
@@ -934,10 +935,11 @@
     html.dark .cheat-rule { background:#1c2f4d; border-color:#2c4a73; color:#dbeafe; }
     html.dark .cheat-table th, html.dark .cheat-table td { border-color:#26344a; color:#cbd5e1; }
     html.dark .cheat-table th { color:#8fa3bd; }
-    html.dark .cheat-tag.know { background:#1e3a8a; color:#bfdbfe; }
+    html.dark .cheat-tag.know, html.dark .cheat-tag.recall-first { background:#14532d; color:#bbf7d0; }
     html.dark .cheat-tag.derived { background:#713f12; color:#fde68a; }
     html.dark .cheat-tag.guess { background:#881337; color:#fecdd3; }
-    html.dark .cheat-tag.recall { background:#312e81; color:#c7d2fe; }
+    html.dark .cheat-tag.recall-after { background:#713f12; color:#fde68a; }
+    html.dark .cheat-tag.recall-miss { background:#881337; color:#fecdd3; }
     html.dark .cheat-note { color:#8fa3bd; }
     html.dark .cheat-home { background:#16233a; border-color:#26344a; }
     html.dark .cheat-home summary { color:#a8b6c9; }
@@ -1752,14 +1754,14 @@
           </div>
           <table class="cheat-table" style="margin-top:6px">
             <tr><th>情况</th><th>第一排</th><th>第二排</th></tr>
-            <tr><td>选项前就想起准确意思，一眼选对</td><td><span class="cheat-tag know">真会</span></td><td><span class="cheat-tag recall">先想起</span></td></tr>
-            <tr><td>先想的答案不在选项里，再靠选项判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
-            <tr><td>派生词靠词根关系＋后缀词性判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td>选项前想起大概意思→<span class="cheat-tag recall">先想起</span>；看到选项才锁定→<span class="cheat-tag recall">看选项想起</span></td></tr>
-            <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
-            <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
-            <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
-            <tr><td>靠排除/派生判断了，但选错了</td><td><span class="cheat-tag derived">推出来</span>（真会灰掉）</td><td>看选项才锁定→<span class="cheat-tag recall">看选项想起</span>；没想起→<span class="cheat-tag recall">看选项也没想起</span></td></tr>
-            <tr><td>完全没印象，纯蒙错</td><td><span class="cheat-tag guess">猜的</span>（真会灰掉）</td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
+            <tr><td>选项前就想起准确意思，一眼选对</td><td><span class="cheat-tag know">真会</span></td><td><span class="cheat-tag recall-first">先想起</span></td></tr>
+            <tr><td>先想的答案不在选项里，再靠选项判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
+            <tr><td>派生词靠词根关系＋后缀词性判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td>选项前想起大概意思→<span class="cheat-tag recall-first">先想起</span>；看到选项才锁定→<span class="cheat-tag recall-after">看选项想起</span></td></tr>
+            <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
+            <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
+            <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
+            <tr><td>靠排除/派生判断了，但选错了</td><td><span class="cheat-tag derived">推出来</span>（真会灰掉）</td><td>看选项才锁定→<span class="cheat-tag recall-after">看选项想起</span>；没想起→<span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
+            <tr><td>完全没印象，纯蒙错</td><td><span class="cheat-tag guess">猜的</span>（真会灰掉）</td><td><span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
           </table>
           <p class="cheat-note" style="margin-top:10px">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。选错自评单独统计，不进真会率。</p>
         </details>
@@ -2399,14 +2401,14 @@
       </div>
       <table class="cheat-table">
         <tr><th>情况</th><th>第一排</th><th>第二排</th></tr>
-        <tr><td>选项前就想起准确意思，一眼选对</td><td><span class="cheat-tag know">真会</span></td><td><span class="cheat-tag recall">先想起</span></td></tr>
-        <tr><td>先想的答案不在选项里，再靠选项判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
-        <tr><td>派生词靠词根关系＋后缀词性判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td>选项前想起大概意思→<span class="cheat-tag recall">先想起</span>；看到选项才锁定→<span class="cheat-tag recall">看选项想起</span></td></tr>
-        <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
-        <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall">看选项想起</span></td></tr>
-        <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
-            <tr><td>靠排除/派生判断了，但选错了</td><td><span class="cheat-tag derived">推出来</span>（真会灰掉）</td><td>看选项才锁定→<span class="cheat-tag recall">看选项想起</span>；没想起→<span class="cheat-tag recall">看选项也没想起</span></td></tr>
-            <tr><td>完全没印象，纯蒙错</td><td><span class="cheat-tag guess">猜的</span>（真会灰掉）</td><td><span class="cheat-tag recall">看选项也没想起</span></td></tr>
+        <tr><td>选项前就想起准确意思，一眼选对</td><td><span class="cheat-tag know">真会</span></td><td><span class="cheat-tag recall-first">先想起</span></td></tr>
+        <tr><td>先想的答案不在选项里，再靠选项判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
+        <tr><td>派生词靠词根关系＋后缀词性判断选对</td><td><span class="cheat-tag derived">推出来</span></td><td>选项前想起大概意思→<span class="cheat-tag recall-first">先想起</span>；看到选项才锁定→<span class="cheat-tag recall-after">看选项想起</span></td></tr>
+        <tr><td>不知道目标词意思，靠另外三个选项排除选对</td><td><span class="cheat-tag derived">推出来</span></td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
+        <tr><td>靠「这个中文对应的英文不在所选词库里」排除选对</td><td><span class="cheat-tag derived">推出来</span>（不是猜，但更弱一层）</td><td><span class="cheat-tag recall-after">看选项想起</span></td></tr>
+        <tr><td>完全没印象，纯蒙对</td><td><span class="cheat-tag guess">猜的</span></td><td><span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
+            <tr><td>靠排除/派生判断了，但选错了</td><td><span class="cheat-tag derived">推出来</span>（真会灰掉）</td><td>看选项才锁定→<span class="cheat-tag recall-after">看选项想起</span>；没想起→<span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
+            <tr><td>完全没印象，纯蒙错</td><td><span class="cheat-tag guess">猜的</span>（真会灰掉）</td><td><span class="cheat-tag recall-miss">看选项也没想起</span></td></tr>
       </table>
       <p class="cheat-note">拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。选错自评单独统计，不进真会率。</p>
       <button onclick="closeSelfRateCheat()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
@@ -12872,7 +12874,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.58";
+    const WEB_VERSION = "2.59";
     let changelogLoaded = false;
 
     function isInAppShell() {
