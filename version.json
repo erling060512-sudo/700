@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.54：自评速查卡两处低调加入——测验答完自评旁小字入口点开速查弹窗、首页学习方法下折叠小卡（第一排靠什么选对/第二排什么时候想起、几种情况例子、拿不准往弱一档），深色适配不挤压。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.55：学习数据词榜点单词本体弹详细卡片（今日建议/顽固词榜/已掌握但不稳/反应慢榜/推出来猜对榜/看选项想起榜，只点单词本身、横栏其余不弹，复用闪卡本体含短语派生发音按钮，只看词不改数据），深色适配。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "671651fe156c11a551386749a8d8d41376c9f715160accd11518b1498abf5281",
-  "webVersion": "2.54"
+  "webSha256": "155166afd97c58588f1f1655720985366fde9df7ac184de60795073438636b53",
+  "webVersion": "2.55"
 }

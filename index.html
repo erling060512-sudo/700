@@ -624,6 +624,15 @@
     html.dark .learn-rank { color:#fecdd3; background:linear-gradient(160deg,#881337,#4c0519); border-color:#e11d48; }
     .learn-stubborn-word { font-size:17px; font-weight:900; color:#0f172a; overflow-wrap:anywhere; }
     html.dark .learn-stubborn-word { color:#f1f5f9; }
+    /* v2.55：学习数据词榜只点单词本体弹详细卡片——虚线下划线克制提示，
+       横栏其余区域（名次/Day/说明/徽章）不带点击；按钮只包单词文本本身 */
+    .learn-word-link { font:inherit; color:inherit; background:none; border:0; padding:0; margin:0;
+      cursor:pointer; text-align:left; overflow-wrap:anywhere;
+      text-decoration:underline dotted rgba(37,99,235,.55); text-underline-offset:3px; }
+    .learn-word-link:hover { color:#1d4ed8; text-decoration-color:#1d4ed8; }
+    .learn-word-link:focus-visible { outline:2px solid #2563eb; outline-offset:2px; border-radius:4px; }
+    html.dark .learn-word-link { text-decoration-color:rgba(147,197,253,.6); }
+    html.dark .learn-word-link:hover { color:#93c5fd; text-decoration-color:#93c5fd; }
     .learn-wrong-badge { flex-shrink:0; font-size:14px; font-weight:900; color:#be123c; background:#ffe4e6;
       border-radius:999px; padding:4px 11px; white-space:nowrap; }
     html.dark .learn-wrong-badge { color:#fecdd3; background:#881337; }
@@ -1299,7 +1308,8 @@
     /* v2.13：弹窗打开时滚动不穿透到底下页面（滚轮/触摸滑动链截断，
        弹窗内部可滚区照常滚）；背景锁定见 syncModalScrollLock */
     #word-popup-modal, #backup-modal, #changelog-modal, #about-modal,
-    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm, #self-rate-cheat-modal {
+    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm, #self-rate-cheat-modal,
+    #learn-word-modal {
       overscroll-behavior: contain;
     }
     @media (min-width: 1024px) {
@@ -1331,12 +1341,14 @@
     /* C 弹窗统一：最高 calc(100dvh-32px)、内部滚动、安全区内边距；
        更新日志去掉内层双滚（只外层滚） */
     #word-popup-modal, #backup-modal, #changelog-modal, #about-modal,
-    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm, #self-rate-cheat-modal {
+    #update-modal, #voice-pack-modal, #voice-pack-delete-confirm, #self-rate-cheat-modal,
+    #learn-word-modal {
       padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
     }
     #word-popup-modal > div, #backup-modal > div, #changelog-modal > div,
     #about-modal > div, #update-modal > div, #voice-pack-modal > div,
-    #voice-pack-delete-confirm > div, #self-rate-cheat-modal > div {
+    #voice-pack-delete-confirm > div, #self-rate-cheat-modal > div,
+    #learn-word-modal > div {
       max-height: calc(100dvh - 32px); overflow-y: auto;
     }
     #changelog-body { max-height: none; overflow-y: visible; }
@@ -2250,6 +2262,20 @@
       <button id="word-popup-speak-btn" onclick="speakPopupWord()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
         🔊 读这个单词
       </button>
+    </div>
+  </div>
+
+  <!-- v2.55：学习数据详细卡片弹窗——点词榜里的单词本体弹出，内容复用闪卡
+       本体（词/音标/释义/短语/派生/发音按钮）；z 74 低于单词小弹卡 75，
+       派生里的可点词仍能压在上面弹小卡。关闭走遮罩/✕/Esc/返回键，
+       滚动锁走 MODAL_IDS。 -->
+  <div id="learn-word-modal" class="hidden fixed inset-0 z-[74] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeLearnWordCard()">
+    <div class="w-full max-w-2xl">
+      <div class="flex items-center justify-between gap-3 pb-2.5">
+        <span class="text-sm font-extrabold text-white/90">单词详细卡片</span>
+        <button onclick="closeLearnWordCard()" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-extrabold transition">✕ 关闭</button>
+      </div>
+      <div id="learn-word-card-body"></div>
     </div>
   </div>
 
@@ -3758,6 +3784,33 @@
       document.getElementById("word-popup-modal").classList.add("hidden");
       popupWordText = "";
     }
+    // v2.55：学习数据词榜的单词本体按钮——只包单词文本，横栏其余区域
+    // （名次/Day/说明/徽章/专练按钮）一律不带这个点击，泰英明确要求。
+    function learnWordLinkHtml(word) {
+      return '<button type="button" class="learn-word-link" title="点看详细卡片" ' +
+        'aria-label="查看 ' + escapeHtml(word.word) + ' 的详细卡片" ' +
+        'onclick="openLearnWordCard(\'' + escapeJsString(word.id) + '\')">' +
+        escapeHtml(word.word) + '</button>';
+    }
+    // v2.55：详细卡片复用闪卡本体 buildWordCardElement（词/音标/释义/
+    // 短语/派生/读单词/慢速跟读/连读3遍/朗读短语都在）；detailPopup 只
+    // 去掉会改学习数据的标掌握与底部加入/移出错题本操作，并换独立 id
+    // 防与闪卡页同词卡片撞 id；盲测不遮中文（disableBlind）。
+    function openLearnWordCard(wordId) {
+      const item = CANONICAL_BY_ID.get(wordId) || VOCAB_DATA.find((w) => w.id === wordId);
+      if (!item) return;
+      const body = document.getElementById("learn-word-card-body");
+      if (!body) return;
+      body.replaceChildren(buildWordCardElement(item,
+        { disableBlind: true, detailPopup: true }));
+      document.getElementById("learn-word-modal").classList.remove("hidden");
+      if (!voicePackFullCoverage()) preloadAudioChain(item.word.trim(), "lo");
+    }
+    function closeLearnWordCard() {
+      document.getElementById("learn-word-modal").classList.add("hidden");
+      const body = document.getElementById("learn-word-card-body");
+      if (body) body.replaceChildren();
+    }
 
     // =========================================================================
     // 4. 持久化状态管理（Schema v3 永久向后兼容规范）
@@ -4438,7 +4491,7 @@
         '</div>' +
         '<button class="learn-primary-btn" onclick="startTodayReviewQuiz()">用这组词开测</button></div>' +
         '<div class="learn-chip-grid">' + shown.map((x) =>
-          '<div class="learn-chip"><div class="learn-chip-word">' + escapeHtml(x.word.word) + '</div>' +
+          '<div class="learn-chip"><div class="learn-chip-word">' + learnWordLinkHtml(x.word) + '</div>' +
           '<div class="learn-chip-reason">' + escapeHtml(x.reason) + '</div></div>'
         ).join("") + '</div>' +
         (list.length > 8
@@ -4911,7 +4964,7 @@
       const d = computeStubbornTop(10);
       const rows = d.list.map((x, i) =>
         '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
-        '<div class="learn-row-main"><div class="learn-stubborn-word">' + escapeHtml(x.word.word) +
+        '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
         ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
         '<div class="learn-row-sub">' +
         (x.lastWrongAt ? "最近答错 " + formatLearnDateTime(x.lastWrongAt) : "还没有答题时间记录") +
@@ -4972,7 +5025,7 @@
       const shown = d.list.slice(0, 20);
       const rows = shown.map((x, i) =>
         '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
-        '<div class="learn-row-main"><div class="learn-stubborn-word">' + escapeHtml(x.word.word) +
+        '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
         ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
         '<div class="learn-row-sub">' +
         (x.lastWrongAt ? "最近答错 " + formatLearnDateTime(x.lastWrongAt) : "还没有答错时间记录") +
@@ -5094,7 +5147,7 @@
            "。错题本在往小里走。");
       const slowRows = d.slow.map((x, i) =>
         '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
-        '<div class="learn-row-main"><div class="learn-stubborn-word">' + escapeHtml(x.word.word) +
+        '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
         ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
         '<div class="learn-row-sub">答对 ' + x.count + ' 次 · 最近答对 ' +
         formatLearnDateTime(x.lastAt * 1000) + '</div></div>' +
@@ -5208,7 +5261,7 @@
         : "反应交叉要攒够自评样本才算得准。";
       const weakRows = d.weakWords.map((x, i) =>
         '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
-        '<div class="learn-row-main"><div class="learn-stubborn-word">' + escapeHtml(x.word.word) +
+        '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
         ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
         '<div class="learn-row-sub">自评：' + selfRatingWeakReason(x.word.id) +
         (isSelfRatingWeak(x.word.id) ? " · 已算眼熟未熟练，优先回看" : "") +
@@ -5348,7 +5401,7 @@
         : "与真会/推出来/猜的交叉要两排都评了才算得准。";
       const weakRows = d.weakWords.map((x, i) =>
         '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
-        '<div class="learn-row-main"><div class="learn-stubborn-word">' + escapeHtml(x.word.word) +
+        '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
         ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
         '<div class="learn-row-sub">' + recallWeakReason(x.word.id) +
         (isRecallWeak(x.word.id) ? " · 已算已掌握但不稳，优先回看" : "") +
@@ -7239,6 +7292,7 @@
       };
       if (visible("voice-pack-delete-confirm")) { cancelVoicePackDelete(); return true; }
       if (visible("word-popup-modal")) { closeWordPopup(); return true; }
+      if (visible("learn-word-modal")) { closeLearnWordCard(); return true; } // v2.55 学习数据详细卡片
       if (visible("voice-pack-modal")) {
         if (voicePackBusy) showToast("资源包导入进行中，后台继续", "⏳", 3000);
         closeVoicePackModal();
@@ -7271,7 +7325,7 @@
     // 函数不用逐个改；叠开（删除确认压在资源包弹窗上）只锁一次。
     const MODAL_IDS = ["word-popup-modal", "backup-modal", "changelog-modal",
       "about-modal", "update-modal", "voice-pack-modal", "voice-pack-delete-confirm",
-      "self-rate-cheat-modal"];
+      "self-rate-cheat-modal", "learn-word-modal"];
     window.__modalScrollLockY = null;
     function syncModalScrollLock() {
       const anyOpen = MODAL_IDS.some((id) => {
@@ -10466,7 +10520,8 @@
         : "";
 
       const card = document.createElement("div");
-      card.id = `word-card-${item.id}`;
+      // v2.55：学习数据详细卡片弹窗里的卡换独立 id，防与闪卡页同词卡撞 id
+      card.id = options.detailPopup ? `learn-word-card-${item.id}` : `word-card-${item.id}`;
       card.className = `rounded-3xl p-4 border-2 transition flex flex-col justify-between space-y-4 ${
         isMastered ? "bg-emerald-50/35 border-emerald-300" : "bg-white border-slate-200/90 shadow-sm"
       }`;
@@ -10479,13 +10534,13 @@
               <span class="bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold px-2.5 py-0.5 rounded-lg">[${item.num}]</span>
               ${wrongBadgeHtml}
             </div>
-            <button onclick="toggleMastered('${item.id}')" class="px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border transition ${
+            ${options.detailPopup ? "" : `<button onclick="toggleMastered('${item.id}')" class="px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border transition ${
               isMastered
                 ? "bg-emerald-600 text-white border-emerald-600"
                 : "bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 border-slate-200"
             }">
               ${isMastered ? "✅ 已掌握" : "⭕ 标为已掌握"}
-            </button>
+            </button>`}
           </div>
 
           ${singleNavHtml}
@@ -10520,8 +10575,8 @@
           ${derivativesHtml}
         </div>
 
-        <!-- 底部操作栏 -->
-        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <!-- 底部操作栏（v2.55 学习数据详细卡片弹窗不带：只看词不改数据） -->
+        ${options.detailPopup ? "" : `<div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
           ${options.isStubbornView
             ? `<div class="w-full space-y-2">
                 <button onclick="removeWordFromStubborn('${item.id}')" class="w-full py-2.5 px-4 sm:py-3 sm:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-base font-extrabold transition shadow-sm">
@@ -10535,7 +10590,7 @@
                 📕 有点模糊，加入顽固生词本 (+1错次)
               </button>`
           }
-        </div>
+        </div>`}
       `;
       return card;
     }
@@ -12672,7 +12727,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.54";
+    const WEB_VERSION = "2.55";
     let changelogLoaded = false;
 
     function isInAppShell() {
