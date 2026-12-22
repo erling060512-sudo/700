@@ -739,6 +739,12 @@
     #tab-data .learn-section-title::before { content:""; display:inline-block; width:3px;
       height:14px; border-radius:2px; background:var(--ld-accent);
       margin-right:9px; vertical-align:-2px; }
+    /* v2.71 学习数据分组标题：总评/组合走势/掌握/自评/节奏/榜单分开，
+       手机上一眼知道滑到哪一组，不靠猜；低调小字不抢数据 */
+    #tab-data .learn-group-title { margin:26px 2px 2px; font-size:12px;
+      font-weight:800; letter-spacing:.14em; color:var(--ld-faint); }
+    #tab-data .learn-group-title:first-child { margin-top:2px; }
+    html.dark #tab-data .learn-group-title { color:#94a3b8; }
     #tab-data .learn-big, #tab-data .learn-stat-num, #tab-data .learn-mode-pct,
     #tab-data .learn-week-num, #tab-data .learn-layer-num, #tab-data .learn-row-pct,
     #tab-data .learn-due-num, #tab-data .learn-heat-pct {
@@ -5946,11 +5952,33 @@
     }
     // 数据页总览顺序（图表为主，一句话总览只作辅助）：总览→掌握→分层→
     // 自评图表→周对比→未来到期→热力格→顽固榜→已掌握但不稳→逐题深挖
-    function learnOverviewHtml() {
-      return learnVerdictHtml() + learnMasteryHtml() + learnLayersHtml() +
-        learnSelfRatingHtml() + learnRecallHtml() + learnWeekCompareHtml() +
-        learnFutureDueHtml() + learnDayHeatHtml() + learnStubbornTopHtml() +
+    // v2.71 学习数据重新规划排序分组（泰英要求）：行动卡（今日建议/
+    // 补学）在页顶，卡内依次总评→按词库组合走势→掌握结构→自评与
+    // 想起方式→节奏与到期→重点词榜→全部轮次明细；图表各归一组不
+    // 重复堆叠，手机滑动时分组标题标明位置。
+    function learnGroupTitle(t) {
+      return '<div class="learn-group-title">' + t + '</div>';
+    }
+    function learnMasteryGroupHtml() {
+      return learnGroupTitle("掌握结构") + learnMasteryHtml() +
+        learnLayersHtml() + learnDayHeatHtml();
+    }
+    function learnSelfGroupHtml() {
+      return learnGroupTitle("自评与想起方式") + learnSelfRatingHtml() +
+        learnRecallHtml();
+    }
+    function learnRhythmGroupHtml() {
+      return learnGroupTitle("节奏与到期") + learnWeekCompareHtml() +
+        learnFutureDueHtml() + learnSnapshotHtml();
+    }
+    function learnRankGroupHtml() {
+      return learnGroupTitle("重点词榜") + learnStubbornTopHtml() +
         learnUnstableMasteredHtml() + learnAnswerLogHtml();
+    }
+    function learnOverviewHtml() {
+      return learnGroupTitle("一眼结论") + learnVerdictHtml() +
+        learnMasteryGroupHtml() + learnSelfGroupHtml() +
+        learnWeekCompareHtml() + learnFutureDueHtml() + learnRankGroupHtml();
     }
     // 导出存档的结构化汇总（v2.34）：原始数据之外再附一份自解释汇总，
     // 让 AI 拿到存档不用懂代码就能直接分析掌握情况。字段名写全、时间用
@@ -6331,7 +6359,7 @@
           '<div class="learn-section-title">还没有测验记录</div>' +
           '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率与反应速度走势，' +
           '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
-          learnOverviewHtml() + learnSnapshotHtml() + capNote;
+          learnGroupTitle("一眼结论") + learnVerdictHtml() + learnMasteryGroupHtml() + learnSelfGroupHtml() + learnRhythmGroupHtml() + learnRankGroupHtml() + capNote;
         return;
       }
       const latest = hist[hist.length - 1];
@@ -6516,7 +6544,8 @@
             '</span> · 整轮 <span class="learn-reaction-strong">' + formatLearnDuration(h.durationSec) + '</span></div>' +
         '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>';
       }).join("");
-      body.innerHTML = learnOverviewHtml() +
+      body.innerHTML = learnGroupTitle("一眼结论") + learnVerdictHtml() +
+        learnGroupTitle("按词库组合看走势") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
           (latest.mode === "zh" ? "中选英" : "英选中") + " · " + escapeHtml(latest.scopeLabel || "") + '）</span>' +
@@ -6537,7 +6566,10 @@
           '<span style="margin-left:auto">左旧 → 右新 · 可横向滚动</span></div>' +
           '<p class="learn-note">' + trendSentence + '</p>' +
           learnEvalHtml("走势评价：第一轮柱看隔天保留、巩固轮柱看反复练的进步，全部轮次一起分析，不以第一轮为唯一标准。") + '</div>' +
-        reactionSectionHtml + learnSnapshotHtml() +
+        reactionSectionHtml +
+        learnMasteryGroupHtml() + learnSelfGroupHtml() +
+        learnRhythmGroupHtml() + learnRankGroupHtml() +
+        learnGroupTitle("全部轮次明细") +
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮明细</div>' +
           '<div class="learn-rows-scroll">' + rows + '</div></div>' + capNote;
     }
@@ -13389,7 +13421,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.70";
+    const WEB_VERSION = "2.71";
     let changelogLoaded = false;
 
     function isInAppShell() {
