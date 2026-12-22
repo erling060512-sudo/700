@@ -4324,7 +4324,12 @@
     }
     // 本地日期键（按用户所在时区的日历日，不是 UTC）
     function localDateKey(ts) {
-      const d = new Date(ts || Date.now());
+      // v2.76：时间戳单位归一——秒级时间戳（导入/空间版同步可能带入）
+      // 按毫秒解会落到 1970 年、把同日轮次拆成不同日期误判多个第一轮
+      let ms = Number(ts);
+      if (!Number.isFinite(ms) || ms <= 0) ms = Date.now();
+      else if (ms < 1e11) ms *= 1000;
+      const d = new Date(ms);
       const pad = (n) => String(n).padStart(2, "0");
       return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     }
@@ -4386,7 +4391,10 @@
     // 多选含 ALL 时实际按全部随机抽 10 题出题，组合归一为 ["ALL"]。
     function normalizeQuizScopes(scopes) {
       const list = (Array.isArray(scopes) ? scopes : [scopes])
-        .map((x) => String(x || "")).filter((x) => /^[A-Za-z0-9_+-]+$/.test(x));
+        // v2.76：组合标识表示归一——["DAY_11+DAY_12"] 与 ["DAY_11","DAY_12"]
+        // 是同一组合，不拆开会被当成两组、第一轮判定各算一个
+        .flatMap((x) => String(x || "").split("+"))
+        .filter((x) => /^[A-Za-z0-9_-]+$/.test(x));
       if (!list.length) return ["ALL"];
       if (list.includes("ALL")) return ["ALL"];
       return [...new Set(list)];
@@ -4431,14 +4439,67 @@
     // 不以第一轮为终点/实际掌握唯一标准。全部轮次全量纳入走势与评价，
     // 图表可滚动看全部，不截断只看最近/第一轮。
     // 返回与 hist 等长的标注数组：{roundOfDay: 当天第几轮, isFirst: 是否第一轮}
+    function quizHistoryTsMs(h) {
+      let ms = Number(h && h.t);
+      if (!Number.isFinite(ms) || ms <= 0) return 0;
+      if (ms < 1e11) ms *= 1000; // 秒级时间戳归一到毫秒
+      return ms;
+    }
     function annotateQuizRounds(hist) {
-      const seen = new Map();
-      return hist.map((h) => {
-        const key = localDateKey(h.t) + "|" + quizHistoryGroupKeyOf(h) + "|" + (h.mode === "zh" ? "zh" : "en");
-        const n = (seen.get(key) || 0) + 1;
-        seen.set(key, n);
-        return { roundOfDay: n, isFirst: n === 1 };
+      // v2.76 修复（泰英截图：Day 11、12 同一天练 3 轮全是深蓝实心柱、
+      // 被标成 3 个当天第一轮）：判定不再只靠轮次汇总的 t 与组合字符串。
+      // ① 时间戳秒/毫秒归一、组合标识拆 + 归一（见 localDateKey /
+      // normalizeQuizScopes）；② 与逐题日志交叉核对——按 roundId 或
+      // 同组合+同模式+题数/答对数顺序匹配日志轮次，用日志实际答题日期
+      // 定当天、日志 f=0（开轮时已判定巩固轮）强制巩固轮。历史数据
+      // 每次呈现都按此重判，不改原始记录；同日同组合同模式只有第一轮
+      // 实心、后续巩固轮淡色。
+      const list = hist || [];
+      const logRounds = new Map();
+      ((typeof appState !== "undefined" && appState.answerLog) || []).forEach((e) => {
+        if (!e || !e.q) return;
+        const g = logRounds.get(e.q) || { q: e.q, mode: e.m === "zh" ? "zh" : "en",
+          scopeKey: String(e.s || "").split("+").filter(Boolean).sort().join("|"),
+          firstT: e.t, lastT: e.t, count: 0, correct: 0, f0: 0, f1: 0 };
+        g.firstT = Math.min(g.firstT, e.t); g.lastT = Math.max(g.lastT, e.t);
+        g.count++; if (e.c === 1) g.correct++;
+        if (e.f === 0) g.f0++; else if (e.f === 1) g.f1++;
+        logRounds.set(e.q, g);
       });
+      const logList = [...logRounds.values()].sort((a, b) => a.firstT - b.firstT);
+      const usedLog = new Set();
+      const order = list.map((h, i) => i).sort((a, b) => quizHistoryTsMs(list[a]) - quizHistoryTsMs(list[b]));
+      const effective = new Array(list.length);
+      order.forEach((i) => {
+        const h = list[i];
+        const mode = h.mode === "zh" ? "zh" : "en";
+        const scopeKey = quizHistoryGroupKeyOf(h);
+        let g = null;
+        if (h.roundId && logRounds.has(h.roundId) && !usedLog.has(h.roundId)) g = logRounds.get(h.roundId);
+        if (!g) {
+          const finishSec = Math.floor(quizHistoryTsMs(h) / 1000);
+          const exact = logList.filter((c) => !usedLog.has(c.q) && c.mode === mode &&
+            c.scopeKey === scopeKey && c.count === h.total && c.correct === h.correct);
+          g = exact.find((c) => c.lastT <= finishSec + 300) || exact[0] || null;
+        }
+        if (g) usedLog.add(g.q);
+        effective[i] = { ts: g ? g.firstT * 1000 : quizHistoryTsMs(h),
+          forceConsolidation: !!(g && g.f0 > 0 && g.f1 === 0) };
+      });
+      const seen = new Map();
+      const marks = new Array(list.length);
+      list.map((h, i) => i)
+        .sort((a, b) => effective[a].ts - effective[b].ts)
+        .forEach((i) => {
+          const h = list[i];
+          const key = localDateKey(effective[i].ts) + "|" + quizHistoryGroupKeyOf(h) +
+            "|" + (h.mode === "zh" ? "zh" : "en");
+          let n = (seen.get(key) || 0) + 1;
+          if (effective[i].forceConsolidation && n === 1) n = 2;
+          seen.set(key, n);
+          marks[i] = { roundOfDay: n, isFirst: n === 1 };
+        });
+      return marks;
     }
 
     // v2.40 D（泰英补充）：反应时间一起解读——只看正确率会高估掌握：
@@ -7101,12 +7162,13 @@
         const seenHist = new Set();
         root.quizHistory.forEach((h) => {
           if (!h || typeof h !== "object") return;
-          const t = Number(h.t);
+          let t = Number(h.t);
+          if (Number.isFinite(t) && t > 0 && t < 1e11) t *= 1000; // v2.76 秒级归一毫秒
           const total = Math.floor(Number(h.total));
           if (!Number.isFinite(t) || t <= 0 || !Number.isFinite(total) || total < 1 || total > 1000) return;
           const correct = Math.min(total, Math.max(0, Math.floor(Number(h.correct) || 0)));
           let scopes = Array.isArray(h.scopes)
-            ? h.scopes.map((x) => String(x || "")).filter((x) => /^[A-Za-z0-9_+-]+$/.test(x))
+            ? h.scopes.flatMap((x) => String(x || "").split("+")).filter((x) => /^[A-Za-z0-9_-]+$/.test(x))
             : [];
           if (!scopes.length && typeof h.scope === "string" && /^[A-Za-z0-9_+-]+$/.test(h.scope)) {
             scopes = h.scope.split("+").filter(Boolean);
@@ -7125,6 +7187,7 @@
             scopeLabel: typeof h.scopeLabel === "string" && h.scopeLabel.trim()
               ? h.scopeLabel.trim().slice(0, 160) : scopes.join(" + "),
             total, correct,
+            roundId: Number.isFinite(Number(h.roundId)) && Number(h.roundId) > 0 ? Number(h.roundId) : null,
             accuracy: Math.round((correct / total) * 100),
             avgReactionSec: h.avgReactionSec !== null && h.avgReactionSec !== undefined &&
               Number.isFinite(avgRaw) && avgRaw >= 0 && avgRaw <= 60
@@ -13794,7 +13857,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.75";
+    const WEB_VERSION = "2.76";
     let changelogLoaded = false;
 
     function isInAppShell() {
