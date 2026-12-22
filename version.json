@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.69：顺序连读暂停保存可继续——暂停后点拓展考点弹窗词等其他发音不清除暂停，底部条明示已暂停与读到哪，回来点继续接着读；卡片发音排加低调小按钮「从这里连读」，从该词往后顺序连读。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.70：知识点描写准确性修正——12条派生说法方向/同族改正、4条可能错改严谨说法、修饰人/物模板句删改（非-ing/-ed去模板、多修饰不绝对二分）、6条关系对应改正；没把握的不硬改。只改描写，编号进度不动。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "a2a87c175b39f23aefe832bb6aed59328d8d835e18efd8bb295793bf8a1bce4d",
-  "webVersion": "2.69"
+  "webSha256": "6cb79e11074f6c564e7c71fb21cb4e8b386d554cea05245ce8c96b773bfca2ec",
+  "webVersion": "2.70"
 }
