@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.72：学习事件原始日志（连读每词/词库/暂停继续/从这里连读/点读全记，旧备份兼容导出全量）+ 学习投入块 + 借鉴Anki lapses/成熟保留、多邻国活跃天、扇贝新学复习比现算汇总。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.73：按词库组合每一轮加自评（真会/推出来/猜的）与想起方式（先想起/看选项想起/看选项也没想起）走势图+明细，口径只算已评答对合计100%、样本不足明说、导出同步；知识点措辞7处修正（emergent不动）。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "04eb9657823fe9cba8438471ff0e63144737a2aba82ac9814cae36da677b5196",
-  "webVersion": "2.72"
+  "webSha256": "e6c3c1bb3773203161562244a12806dafc91dd4ea12cb30e0fab58d2277bbd0e",
+  "webVersion": "2.73"
 }
