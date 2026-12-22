@@ -6840,11 +6840,14 @@
           '<p class="learn-note">' + trendSentence + '</p>' +
           learnEvalHtml("走势评价：第一轮柱看隔天保留、巩固轮柱看反复练的进步，全部轮次一起分析，不以第一轮为唯一标准。") + '</div>' +
         reactionSectionHtml + roundTrendHtml("self") + roundTrendHtml("recall") +
-        learnMasteryGroupHtml() + learnSelfGroupHtml() +
-        learnRhythmGroupHtml() + learnRankGroupHtml() +
-        learnGroupTitle("全部轮次明细") +
+        // v2.74 泰英：需要连一起看的放一起不要分散——全部轮次明细
+        // 不再垫底，移到按词库组合走势组内紧跟正确率/反应/自评/
+        // 想起方式走势，同一组合的图和每轮明细连着看。
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮明细</div>' +
-          '<div class="learn-rows-scroll">' + rows + '</div></div>' + capNote;
+          '<p class="learn-note">紧跟上面四张走势图：每一轮的正确率、反应、自评与想起方式在这里逐轮对着看。</p>' +
+          '<div class="learn-rows-scroll">' + rows + '</div></div>' +
+        learnMasteryGroupHtml() + learnSelfGroupHtml() +
+        learnRhythmGroupHtml() + learnRankGroupHtml() + capNote;
     }
 
     // =========================================================================
@@ -13738,7 +13741,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.73";
+    const WEB_VERSION = "2.74";
     let changelogLoaded = false;
 
     function isInAppShell() {
