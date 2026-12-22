@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.74：学习数据全部轮次明细移到按词库组合走势组内紧跟正确率/反应/自评/想起方式走势，连一起看不分散。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.75：干扰项强化同首字母/形近/词长相近/意思相近优先，中选英同首字母优先至少2个（候选足够时），意思完全相同不进同一题、唯一答案、没练过优先与已掌握熟悉最多1个保留。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "7e1419b92dcafa29b35925142f6dc36d88fa2e5c88bc6d413b84176c2295e460",
-  "webVersion": "2.74"
+  "webSha256": "d31273ab8537fe9459b7478953b970aa8ae490167ce77c966c82e0534c367022",
+  "webVersion": "2.75"
 }
