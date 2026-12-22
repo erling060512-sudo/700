@@ -3966,7 +3966,8 @@
       wordLastAnswer: {},     // 每词最近答对/答错时间戳：{ "A-1": {lastCorrectAt,lastWrongAt} }
       dailySnapshots: [],     // 每天第一次打开的快照：[{date:"2026-12-20",mastered,stubborn}]，上限最近 3650 天（v2.36 放宽，见 DAILY_SNAPSHOT_LIMIT）
       stubbornDismissedAt: {}, // v2.39：错题本直接移除（不标已掌握）的时间戳 { "A-1": 毫秒 }，可选字段旧备份默认空；错次保留，以后真答错自动回错题本并清掉此记录
-      answerLog: []           // v2.42/v2.45/v2.46/v2.47：轻量逐题日志[{w词id,t秒,c对1错0,m模式,s题库组合,r反应秒,f第一轮1巩固0,q轮次号,g自评2真会1推出来0猜的无=未评（选错只能1推出来/0猜的，真会灰掉）,d干扰类型SMDPTWNK（N未练过/K已掌握熟悉）,h想起方式答后自评1先想起0看选项想起2看选项也没想起无=未评,u/v历史分段用时}]，上限最近 50000 条约 4MB；可选字段旧备份默认空
+      answerLog: [],          // v2.42/v2.45/v2.46/v2.47：轻量逐题日志[{w词id,t秒,c对1错0,m模式,s题库组合,r反应秒,f第一轮1巩固0,q轮次号,g自评2真会1推出来0猜的无=未评（选错只能1推出来/0猜的，真会灰掉）,d干扰类型SMDPTWNK（N未练过/K已掌握熟悉）,h想起方式答后自评1先想起0看选项想起2看选项也没想起无=未评,u/v历史分段用时}]，上限最近 50000 条约 4MB；可选字段旧备份默认空
+      studyEventLog: []       // v2.72 学习事件原始日志（泰英：尽可能多统计先记下来）：[{t秒,k事件,w词id,s来源/词库,n组词数,i位置,r遍数,x文本摘要}]，连读开始/每词/暂停/继续/停止/完成/从这里连读、单次点读/三遍/短语都记，上限50000条；可选字段旧备份默认空
     };
 
     let currentTab = "tab-guide";
@@ -4094,7 +4095,8 @@
     const QUIZ_HISTORY_LIMIT = 5000;   // v2.36（泰英：后台记录尽可能多加、没必要限制）：200→5000 轮。每条只是汇总约 200 字节，5000 轮约 1MB，正常用几年也到不了；留大上限只防异常无限膨胀
     const DAILY_SNAPSHOT_LIMIT = 3650; // v2.36：180→3650 天（约十年）。每天一条约 50 字节，3650 条约 180KB，体积可忽略
     const TODAY_REVIEW_LIMIT = 20;     // 今日建议复习最多推 20 词
-    const ANSWER_LOG_LIMIT = 50000;    // v2.42：逐题日志上限最近 50000 条。短键一条约 80 字节 JSON，50000 条约 4MB；按每天测 200 题算能记 250 天，正常用一两年到不了。留上限只防异常膨胀撑爆浏览器存储；超了滚掉最旧的（分块滚，不每题搬数组）
+    const ANSWER_LOG_LIMIT = 50000;
+    const STUDY_EVENT_LIMIT = 50000; // v2.72 学习事件上限同逐题日志量级    // v2.42：逐题日志上限最近 50000 条。短键一条约 80 字节 JSON，50000 条约 4MB；按每天测 200 题算能记 250 天，正常用一两年到不了。留上限只防异常膨胀撑爆浏览器存储；超了滚掉最旧的（分块滚，不每题搬数组）
     let todayReviewExpanded = false;
     let quizHistoryGroupKey = null; // 历史弹窗当前看的题库组合（null=最近一轮的组合）
     let learningSaveTimer = null;
@@ -4105,6 +4107,7 @@
       if (!Array.isArray(appState.dailySnapshots)) appState.dailySnapshots = [];
       if (!appState.stubbornDismissedAt || typeof appState.stubbornDismissedAt !== "object" || Array.isArray(appState.stubbornDismissedAt)) appState.stubbornDismissedAt = {};
       if (!Array.isArray(appState.answerLog)) appState.answerLog = []; // v2.42 可选字段
+      if (!Array.isArray(appState.studyEventLog)) appState.studyEventLog = []; // v2.72 可选字段
     }
     // v2.42：逐题日志写入——只往内存数组尾巴推一条（O(1)），落盘走答题
     // 原有 saveState 250ms 合并窗口，不新增写盘、不卡判题动画。字段短键
@@ -4136,6 +4139,42 @@
         appState.answerLog.splice(0, appState.answerLog.length - ANSWER_LOG_LIMIT);
       }
       return entry;
+    }
+    // v2.72 学习事件原始记录（泰英：尽可能多统计，哪怕暂时没想好怎么
+    // 体现先统计下来）：顺序连读对词/词库连读多少次、暂停继续、从这里
+    // 连读、单次点读/三遍/短语都记原始事件，导出全量，后续再做图表。
+    // 借鉴 Anki 的 lapses/成熟保留/未来负荷、多邻国活跃天、扇贝熟悉度
+    // 动态间隔——那些维度多可由 answerLog+本日志现算，不另存冗余。
+    // 落盘走 5 秒合并，避免连读每词都序列化全存档卡动画；关页 flush。
+    let studyEventSaveTimer = null;
+    function recordStudyEvent(kind, fields) {
+      try {
+        ensureLearningData();
+        const e = { t: Math.floor(Date.now() / 1000), k: String(kind || "").slice(0, 32) };
+        if (fields) Object.keys(fields).forEach((key) => {
+          const v = fields[key];
+          if (v === undefined || v === null || v === "") return;
+          e[key] = typeof v === "string" ? v.slice(0, 80) : v;
+        });
+        appState.studyEventLog.push(e);
+        if (appState.studyEventLog.length > STUDY_EVENT_LIMIT + 1000) {
+          appState.studyEventLog.splice(0, appState.studyEventLog.length - STUDY_EVENT_LIMIT);
+        }
+        if (!studyEventSaveTimer) {
+          studyEventSaveTimer = setTimeout(() => {
+            studyEventSaveTimer = null;
+            if (typeof saveState === "function") saveState();
+          }, 5000);
+        }
+      } catch (err) {}
+    }
+    function mergeStudyEventLog(a, b) {
+      const map = new Map();
+      [...(a || []), ...(b || [])].forEach((e) => {
+        if (!e || !e.t || !e.k) return;
+        map.set([e.t, e.k, e.w || "", e.s || "", e.i || "", e.x || ""].join("|"), e);
+      });
+      return Array.from(map.values()).sort((x, y) => x.t - y.t).slice(-STUDY_EVENT_LIMIT);
     }
     // v2.45 答对自评三档（泰英口径）：真会=一眼知道意思；推出来=排除法
     // （知道另外三个选项对应英文）/派生词性推断/有印象想起，算半会；
@@ -5967,9 +6006,35 @@
       return learnGroupTitle("自评与想起方式") + learnSelfRatingHtml() +
         learnRecallHtml();
     }
+    function learnStudyEventHtml() {
+      ensureLearningData();
+      const log = appState.studyEventLog || [];
+      const cnt = (k) => log.filter((e) => e.k === k).length;
+      const batchWords = log.filter((e) => e.k === "batch_word");
+      const perWord = {};
+      batchWords.forEach((e) => { if (e.w) perWord[e.w] = (perWord[e.w] || 0) + 1; });
+      const top = Object.entries(perWord).sort((a, b) => b[1] - a[1]).slice(0, 5)
+        .map(([id, n]) => { const w = VOCAB_DATA.find((x) => x.id === id);
+          return (w ? w.word : id) + " " + n + " 次"; }).join("、");
+      const activeDays = new Set();
+      [...log, ...appState.answerLog].forEach((e) => {
+        if (e && e.t) activeDays.add(localDateKey(e.t * 1000));
+      });
+      const sentence = log.length
+        ? "顺序连读共读过 " + batchWords.length + " 个词次（开读 " + cnt("batch_start") +
+          " 次、从中间词开始 " + cnt("batch_from") + " 次、暂停 " + cnt("batch_pause") +
+          " 次、继续 " + cnt("batch_resume") + " 次、读完 " + cnt("batch_complete") +
+          " 次）；单次点读/三遍/短语共 " + cnt("speak") + " 次。有记录的活跃天 " +
+          activeDays.size + " 天。" + (top ? "连读最多的词：" + top + "。" : "") +
+          "原始事件全量保留在存档里，后续想看哪种统计都能再算。"
+        : "从这一版开始，顺序连读读了哪些词、哪个词库读了多少次、暂停继续、从这里连读、单次点读都会记下来，先统计、后体现，导出备份全量带上。";
+      return '<div class="learn-section"><div class="learn-section-title">学习投入（连读与点读）</div>' +
+        '<p class="learn-note">' + sentence + '</p>' +
+        learnEvalHtml(log.length ? "投入评价：连读是输入、测验是检验，两边一起看——连读多的天若第一轮保留也涨，说明读进去的在转化；只连读不测则容易眼熟。" : "投入评价：还没有事件记录，先连读一轮或点读几个词，这里就会有数。") + '</div>';
+    }
     function learnRhythmGroupHtml() {
       return learnGroupTitle("节奏与到期") + learnWeekCompareHtml() +
-        learnFutureDueHtml() + learnSnapshotHtml();
+        learnFutureDueHtml() + learnSnapshotHtml() + learnStudyEventHtml();
     }
     function learnRankGroupHtml() {
       return learnGroupTitle("重点词榜") + learnStubbornTopHtml() +
@@ -6325,16 +6390,53 @@
           "推出来答对题数": distractorFamData.derivedQ,
           "推出来答对且带熟悉干扰题数": distractorFamData.derivedWithK
         },
+        "借鉴维度_现算": (() => {
+          // Anki lapses/成熟保留、多邻国活跃天、扇贝新学复习比：由现有
+          // answerLog 现算，不另存；样本不足明说。
+          const log = [...appState.answerLog].sort((a, b) => a.t - b.t);
+          const lastByWord = new Map(); let lapses = 0;
+          const mature = { n: 0, ok: 0 }, young = { n: 0, ok: 0 };
+          let newQ = 0, reviewQ = 0; const seenWord = new Set();
+          log.forEach((e) => {
+            const prev = lastByWord.get(e.w);
+            if (prev && prev.c === 1 && e.c === 0) lapses++;
+            if (prev && e.f === 1) {
+              const gapDays = (e.t - prev.t) / 86400;
+              const bucket = gapDays >= 7 ? mature : young;
+              bucket.n++; if (e.c === 1) bucket.ok++;
+            }
+            if (seenWord.has(e.w)) reviewQ++; else { newQ++; seenWord.add(e.w); }
+            lastByWord.set(e.w, e);
+          });
+          const ev = appState.studyEventLog || [];
+          const activeDays = new Set();
+          [...log, ...ev].forEach((e) => { if (e.t) activeDays.add(localDateKey(e.t * 1000)); });
+          return {
+            "口径": "借鉴 Anki（lapses 攻克后又错、成熟/年轻保留、未来负荷已有未来7天到期）、多邻国（活跃天）、扇贝（新学/复习比、熟悉度动态间隔已有不稳缩短间隔）；由逐题日志+学习事件现算",
+            "lapses_答对后又答错次数": lapses,
+            "成熟保留_间隔7天以上第一轮": mature.n >= 10 ? Math.round(mature.ok / mature.n * 100) + "%（" + mature.ok + "/" + mature.n + "）" : "样本不足（" + mature.n + " 题）",
+            "年轻保留_间隔7天内第一轮": young.n >= 10 ? Math.round(young.ok / young.n * 100) + "%（" + young.ok + "/" + young.n + "）" : "样本不足（" + young.n + " 题）",
+            "新学题数": newQ, "复习题数": reviewQ,
+            "活跃天数_有答题或连读点读记录": activeDays.size,
+            "连读词次": ev.filter((e) => e.k === "batch_word").length,
+            "连读开读次数": ev.filter((e) => e.k === "batch_start" || e.k === "batch_from").length,
+            "点读次数": ev.filter((e) => e.k === "speak").length
+          };
+        })(),
         "原始数据清单": {
           "说明": "原始数据全量保留在本存档顶层、未截断（仅受下列上限约束，正常使用多年到不了）；分析请以原始数据为准，本汇总只作辅助。导入时汇总整段忽略、以原始数据重算",
           "顶层原始字段": ["masteredIds 已掌握词id", "stubbornIds 错题本词id",
             "wrongCounts 每词累计错次", "checkedTasks 26天打卡", "wordMap 每词状态冗余",
             "dayProgress 每天打卡进度", "quizHistory 每轮测验汇总全量",
             "wordLastAnswer 每词最近答对/答错时间", "dailySnapshots 每日掌握快照全量",
-            "stubbornDismissedAt 错题直接移除时间", "answerLog 逐题日志全量"],
+            "stubbornDismissedAt 错题直接移除时间", "answerLog 逐题日志全量",
+            "studyEventLog 学习事件原始日志全量（连读/点读）"],
           "逐题日志条数": appState.answerLog.length,
           "逐题日志上限条数": ANSWER_LOG_LIMIT,
           "逐题日志字段": "w词id/t答题时间秒/c对1错0/m模式en英选中zh中选英/s题库组合用+连/r反应秒/f当天第一轮1巩固0/q轮次号/g自评2真会仅答对1推出来0猜的（无g=未评；v2.58起选错也可有g=1推出来判断错/0猜的蒙错，真会灰掉）/d干扰类型SMDPTWNK（N未练过/K已掌握熟悉）/h想起方式答后自评1先想起0看选项想起2看选项也没想起（无h=未评；v2.47历史h=1选项前想起/0没想起）、u/v历史分段用时秒",
+          "学习事件条数": (appState.studyEventLog || []).length,
+          "学习事件上限条数": STUDY_EVENT_LIMIT,
+          "学习事件字段": "t时间秒/k事件(batch_start开读 batch_from从中间词连读 batch_word连读到该词 batch_pause暂停 batch_resume继续 batch_stop停止 batch_complete读完 speak单次点读三遍短语)/w词id/s来源或点读类型/n组词数/i位置/r遍数或语速/d所属天/x点读文本摘要",
           "测验历史轮数": appState.quizHistory.length,
           "测验历史上限轮数": QUIZ_HISTORY_LIMIT,
           "每日快照天数": appState.dailySnapshots.length,
@@ -6974,6 +7076,27 @@
         if (parsedAnswerLog.length > ANSWER_LOG_LIMIT) parsedAnswerLog.splice(0, parsedAnswerLog.length - ANSWER_LOG_LIMIT);
       }
 
+      // studyEventLog：v2.72 学习事件原始日志（可选，旧备份默认空）
+      const parsedStudyEventLog = [];
+      if (Array.isArray(root.studyEventLog)) {
+        const seenEv = new Set();
+        root.studyEventLog.forEach((e) => {
+          if (!e || typeof e !== "object") return;
+          let t = Number(e.t); const k = String(e.k || "").slice(0, 32);
+          if (!Number.isFinite(t) || t <= 0 || !k) return;
+          if (t > 1e11) t = Math.floor(t / 1000);
+          const entry = { t: Math.floor(t), k };
+          ["w","s","x","d"].forEach((f) => { if (e[f] !== undefined && e[f] !== "") entry[f] = String(e[f]).slice(0, 80); });
+          ["n","i"].forEach((f) => { const v = Number(e[f]); if (Number.isFinite(v)) entry[f] = Math.floor(v); });
+          if (e.r !== undefined) entry.r = (typeof e.r === "number") ? e.r : String(e.r).slice(0, 16);
+          const key = [entry.t, entry.k, entry.w || "", entry.s || "", entry.i || "", entry.x || ""].join("|");
+          if (seenEv.has(key)) return;
+          seenEv.add(key); parsedStudyEventLog.push(entry);
+        });
+        parsedStudyEventLog.sort((a, b) => a.t - b.t);
+        if (parsedStudyEventLog.length > STUDY_EVENT_LIMIT) parsedStudyEventLog.splice(0, parsedStudyEventLog.length - STUDY_EVENT_LIMIT);
+      }
+
       // 计算涉及的天数统计
       const activeDaySet = new Set();
       Object.keys(parsedCheckedTasks).forEach(tk => {
@@ -7037,6 +7160,7 @@
         dailySnapshots: parsedDailySnapshots,
         stubbornDismissedAt: parsedStubbornDismissedAt,
         answerLog: parsedAnswerLog,
+        studyEventLog: parsedStudyEventLog,
         summary: {
           daysTouched: activeDaySet.size,
           taskCheckCount: Object.values(parsedCheckedTasks).filter(Boolean).length,
@@ -7102,7 +7226,8 @@
           batchReadRepeat: parsed.batchReadRepeat, batchReadSpeed: parsed.batchReadSpeed,
           quizAutoSpeak: parsed.quizAutoSpeak, quizHistory: parsed.quizHistory,
           wordLastAnswer: parsed.wordLastAnswer, dailySnapshots: parsed.dailySnapshots,
-          stubbornDismissedAt: parsed.stubbornDismissedAt || {}, answerLog: parsed.answerLog || []
+          stubbornDismissedAt: parsed.stubbornDismissedAt || {}, answerLog: parsed.answerLog || [],
+          studyEventLog: parsed.studyEventLog || []
         };
         saveState(true);
       } catch (e) { console.warn("初始化读取本地进度异常，保留原存档不覆盖", e); }
@@ -8308,6 +8433,8 @@
         // v2.69：连读暂停中点别的发音（拓展考点弹窗词/读单词/短语等）不清除
         // 暂停状态——泰英暂停后去听弹窗发音，回来还要接着连读；只有连读
         // 正在读（未暂停）时新点按才整轮打断（v2.23 语义保留）。
+        if (owner !== "batch") recordStudyEvent("speak", {
+          s: owner || "single", x: cleanText, r: isSlow ? "slow" : "normal" });
         if (owner !== "batch" && batchController.active && !batchController.paused) stopBatchSequence();
         else stopAllAudio();
         const myGen = ++speakGeneration; // v1.91/v2.23：停掉旧的之后再领这一遍的代次，旧遍的异步回调凭它自认过期；停播作废代次也不会误伤自己
@@ -9731,6 +9858,13 @@
       // v2.11：预载窗口按遍数适配——读3遍消耗慢，领先 4 张足够；读1遍保持领先 10 张
       const batchAhead = appState.batchReadRepeat === 3 ? 4 : 10;
       const batchStart = Math.max(0, Math.min(Number(startIndex) || 0, list.length - 1));
+      batchController.currentWordId = list[batchStart] ? list[batchStart].id : null;
+      recordStudyEvent(batchStart > 0 ? "batch_from" : "batch_start", {
+        s: source, n: list.length, i: batchStart,
+        w: list[batchStart] ? list[batchStart].id : "",
+        r: appState.batchReadRepeat === 3 ? 3 : 1,
+        d: [...new Set(list.map((x) => x.day))].join("+")
+      });
       for (let k = batchStart; k < Math.min(batchStart + batchAhead, list.length); k++) preloadCardAudio(list[k], true);
 
       const bar = document.getElementById("batch-floating-bar");
@@ -9751,6 +9885,9 @@
         if (!batchAlive()) break;
 
         const item = list[i];
+        batchController.currentWordId = item.id;
+        recordStudyEvent("batch_word", { w: item.id, s: source, n: list.length,
+          i: i, r: appState.batchReadRepeat === 3 ? 3 : 1, d: item.day });
         // v2.19：推进到新词就重新钉卡——上一词期间手动滑开只松开当前词，
         // 不再一路松到底；新词卡片重新顶到页面最上方。暂停中不推进到这里，
         // 停止后循环退出，都不会误钉；读3遍的同一词重复不走这里、不重钉。
@@ -9822,6 +9959,8 @@
       // 已被停止/重开/新点按取代的旧循环静默退出，绝不误杀新一轮。
       if (batchToken === batchSeqToken) {
         if (!batchController.abort) {
+          batchController.completed = true;
+          recordStudyEvent("batch_complete", { s: source, n: list.length });
           showToast("本组单词顺序连读已完成！", "🎉");
         }
         stopBatchSequence();
@@ -9831,6 +9970,8 @@
     function toggleBatchPause() {
       if (!batchController.active) return;
       batchController.paused = !batchController.paused;
+      recordStudyEvent(batchController.paused ? "batch_pause" : "batch_resume",
+        { s: batchController.source || "", w: batchController.currentWordId || "" });
       const pauseBtn = document.getElementById("btn-batch-pause");
       const barMode = document.getElementById("batch-bar-mode");
       if (batchController.paused) {
@@ -9851,6 +9992,10 @@
       // v2.19：停止掐断未走完的钉卡平滑滚动，停止后不再继续滑向卡顶；
       // 收垫高块引起的滚动锚定微调也在末尾钉回停止瞬间的滚动位
       const stopScrollY = batchController.active ? window.scrollY : null;
+      if (batchController.active && !batchController.completed) {
+        recordStudyEvent("batch_stop", { s: batchController.source || "",
+          w: batchController.currentWordId || "" });
+      }
       if (stopScrollY !== null) window.scrollTo({ top: stopScrollY, behavior: "auto" });
       batchSeqToken++; // v2.23：停止即作废本轮令牌，旧循环醒来（暂停等待/词间间隔/发音返回）凭它退出；随后立刻重开领新令牌，旧循环不会续跑也不会误杀新一轮
       batchController.abort = true;
@@ -13331,6 +13476,7 @@
         appState.wordLastAnswer = mergeWordLastAnswer(appState.wordLastAnswer, parsed.wordLastAnswer);
         appState.dailySnapshots = mergeDailySnapshots(appState.dailySnapshots, parsed.dailySnapshots);
         appState.answerLog = mergeAnswerLog(appState.answerLog, parsed.answerLog); // v2.42 逐题日志去重合并
+        appState.studyEventLog = mergeStudyEventLog(appState.studyEventLog, parsed.studyEventLog); // v2.72 学习事件去重合并
         // v2.39 直接移除合并：两边移除记录逐词取最新时间；移除时间不早于
         // 合并后最近答错时间的，词从合并结果里移出错题本且不算已掌握
         // （旧备份里还在错题本、这边已直接移除的，以移除为准不弹回）；
@@ -13421,7 +13567,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.71";
+    const WEB_VERSION = "2.72";
     let changelogLoaded = false;
 
     function isInAppShell() {

@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.71：学习数据重新规划排序分组——今日建议/补学在页顶，总评后按词库组合走势靠前，其后掌握结构、自评与想起方式、节奏与到期、重点词榜、全部轮次明细，分组标题标明位置，图表不重复。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.72：学习事件原始日志（连读每词/词库/暂停继续/从这里连读/点读全记，旧备份兼容导出全量）+ 学习投入块 + 借鉴Anki lapses/成熟保留、多邻国活跃天、扇贝新学复习比现算汇总。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "e3918cea04d669507e0d7b9f97b981c606fc272c6ee0bc28b0a987c97a4af97a",
-  "webVersion": "2.71"
+  "webSha256": "04eb9657823fe9cba8438471ff0e63144737a2aba82ac9814cae36da677b5196",
+  "webVersion": "2.72"
 }
