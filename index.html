@@ -356,6 +356,17 @@
       animation: pulseRingStrong 0.8s infinite;
     }
 
+        /* v2.69：卡片「从这里连读」低调小按钮（泰英：不打乱原卡片 UI、
+       不要太小看不到、也不要太大抢眼）——发音排末尾幽灵钮，高度与
+       读单词钮同档好点，灰字细边不抢连读3遍的深蓝实底。 */
+    .batch-from-btn { padding:8px 10px; border-radius:12px; background:transparent;
+      border:1px solid #e2e8f0; color:#64748b; font-size:12px; font-weight:700;
+      white-space:nowrap; transition:background-color .15s, color .15s; }
+    .batch-from-btn:hover { background:#f1f5f9; color:#334155; }
+    @media (min-width:640px) { .batch-from-btn { padding:10px 12px; font-size:14px; } }
+    html.dark .batch-from-btn { border-color:#334155; color:#cbd5e1; }
+    html.dark .batch-from-btn:hover { background:#334155; color:#f1f5f9; }
+
     /* 正在连读的卡片边框呼吸高亮 */
     .card-active-reading {
       border-color: #2563eb !important;
@@ -8262,7 +8273,10 @@
         }
         if (owner !== "triple") tripleSeqToken++;
         if (owner !== "phrase") phraseSeqToken++;
-        if (owner !== "batch" && batchController.active) stopBatchSequence(); // v2.23：新点按打断顺序连读（内部 stopAllAudio 停当前词并作废旧代次）
+        // v2.69：连读暂停中点别的发音（拓展考点弹窗词/读单词/短语等）不清除
+        // 暂停状态——泰英暂停后去听弹窗发音，回来还要接着连读；只有连读
+        // 正在读（未暂停）时新点按才整轮打断（v2.23 语义保留）。
+        if (owner !== "batch" && batchController.active && !batchController.paused) stopBatchSequence();
         else stopAllAudio();
         const myGen = ++speakGeneration; // v1.91/v2.23：停掉旧的之后再领这一遍的代次，旧遍的异步回调凭它自认过期；停播作废代次也不会误伤自己
         const localVoiceKey = voicePackLocalKey(cleanText); // v2.00：本地资源包命中就不走网络、也不打断预加载
@@ -8693,7 +8707,7 @@
     // 另：新三遍开始就让旧短语序列停下（phraseSeqToken++），不然短语序列醒来
     // 还会接着读下一段、盖掉新三遍。
     async function speakTriple(word, btnEl = null) {
-      if (batchController.active) stopBatchSequence();
+      if (batchController.active && !batchController.paused) stopBatchSequence(); // v2.69：暂停中听连读3遍不清除暂停
       const token = ++tripleSeqToken;
       phraseSeqToken++; // v1.91：新三遍开始，旧短语序列停下
       try {
@@ -8727,7 +8741,7 @@
       });
     }
     async function speakPhraseSequence(texts, isSlow, btnEl) {
-      if (batchController.active) stopBatchSequence(); // v2.23：短语序列开始就打断顺序连读（与 speakTriple 同口径）
+      if (batchController.active && !batchController.paused) stopBatchSequence(); // v2.23 打断正在读的连读；v2.69 暂停中听短语不清除暂停
       const token = ++phraseSeqToken;
       for (const t of texts) {
         if (token !== phraseSeqToken) return;
@@ -9656,7 +9670,7 @@
       }
     }
 
-    async function runBatchSequence(list, source) {
+    async function runBatchSequence(list, source, startIndex = 0) { // v2.69：startIndex=从第几个词开始连读（卡片「从这里连读」），进度/单张切卡仍按全组位置算
       if (!list || list.length === 0) {
         showToast("当前列表没有可朗读的单词", "ℹ️");
         return;
@@ -9684,7 +9698,8 @@
       // v1.89：预热 10 张——连读是顺序往下读，往后多备几张，读到时语音已就绪
       // v2.11：预载窗口按遍数适配——读3遍消耗慢，领先 4 张足够；读1遍保持领先 10 张
       const batchAhead = appState.batchReadRepeat === 3 ? 4 : 10;
-      for (let k = 0; k < Math.min(batchAhead, list.length); k++) preloadCardAudio(list[k], true);
+      const batchStart = Math.max(0, Math.min(Number(startIndex) || 0, list.length - 1));
+      for (let k = batchStart; k < Math.min(batchStart + batchAhead, list.length); k++) preloadCardAudio(list[k], true);
 
       const bar = document.getElementById("batch-floating-bar");
       const barMode = document.getElementById("batch-bar-mode");
@@ -9696,7 +9711,7 @@
       pauseBtn.textContent = "⏸ 暂停";
       updateBatchTriggerButtons();
 
-      for (let i = 0; i < list.length; i++) {
+      for (let i = batchStart; i < list.length; i++) {
         if (!batchAlive()) break; // v2.23：每词核对令牌，过期（已停止/重开/被打断）立刻退出
         while (batchController.paused && batchAlive()) {
           await sleep(200);
@@ -9785,13 +9800,18 @@
       if (!batchController.active) return;
       batchController.paused = !batchController.paused;
       const pauseBtn = document.getElementById("btn-batch-pause");
+      const barMode = document.getElementById("batch-bar-mode");
       if (batchController.paused) {
         // v2.19：暂停掐断未走完的钉卡平滑滚动，停在原地不继续滑
         window.scrollTo({ top: window.scrollY, behavior: "auto" });
         stopAllAudio();
         pauseBtn.textContent = "▶️ 继续";
+        // v2.69：底部条明示已暂停+读到哪（词/进度条上已有），去点弹窗
+        // 发音/切页签回来条还在，点继续接着读
+        if (barMode) barMode.textContent = `连读已暂停 · 读${appState.batchReadRepeat === 3 ? 3 : 1}遍`;
       } else {
         pauseBtn.textContent = "⏸ 暂停";
+        if (barMode) barMode.textContent = `连读进行中 · 读${appState.batchReadRepeat === 3 ? 3 : 1}遍`;
       }
     }
 
@@ -10758,6 +10778,16 @@
       });
     }
 
+    // v2.69：从这张卡开始顺序连读（泰英要求：不打乱原卡片 UI，小按钮
+    // 低调不抢眼、但不要太小看不到）。按当前显示顺序（闪卡含打乱顺序、
+    // 错题本当前子栏顺序）从该词往后读，进度按全组位置显示。
+    function startBatchFromWord(wordId, source) {
+      const list = source === "stubborn" ? getCurrentStubbornList() : applyFlashShuffle(getFilteredFlashWords());
+      const idx = list.findIndex(w => w.id === wordId);
+      if (idx < 0) { showToast("这个词不在当前列表里", "ℹ️"); return; }
+      runBatchSequence(list, source === "stubborn" ? "stubborn" : "flash", idx);
+    }
+
     function toggleFlashBatchPlay() {
       if (batchController.active && batchController.source === "flash") {
         stopBatchSequence();
@@ -11097,6 +11127,9 @@
             <button onclick="speakTriple('${item.word.replace(/'/g, "\\'")}', this)" class="px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-base font-extrabold transition shadow-sm">
               🔁 连读3遍
             </button>
+            ${options.detailPopup ? "" : `<button onclick="startBatchFromWord('${item.id}', '${options.isStubbornView ? "stubborn" : "flash"}')" title="从这个单词开始顺序连读" class="batch-from-btn">
+              ▶ 从这里连读
+            </button>`}
           </div>
 
           <!-- 词性与中文释义（盲测模式可模糊） -->
@@ -13356,7 +13389,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.68";
+    const WEB_VERSION = "2.69";
     let changelogLoaded = false;
 
     function isInAppShell() {

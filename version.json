@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.68：口径修正——以练代学全部轮次全量纳入，反应速度走势不再只看第一轮：正确率/反应走势含全部轮次（实心第一轮看隔天保留、淡色巩固轮看进步，横向滚动不截断），明细全量滚动，之前几天数据全在；评价同时看保留与巩固进步，不以第一轮为唯一标准，导出走势/反应全量同步。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.69：顺序连读暂停保存可继续——暂停后点拓展考点弹窗词等其他发音不清除暂停，底部条明示已暂停与读到哪，回来点继续接着读；卡片发音排加低调小按钮「从这里连读」，从该词往后顺序连读。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
     "size": 78259018,
@@ -13,6 +13,6 @@
     "version": "1.1"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "44938cf063d9571b4c8474649685ec704e14d336f364ba44c4e19298c90f39aa",
-  "webVersion": "2.68"
+  "webSha256": "a2a87c175b39f23aefe832bb6aed59328d8d835e18efd8bb295793bf8a1bce4d",
+  "webVersion": "2.69"
 }
