@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.90：紧急修复页面顶部显示代码注释文字——v2.88插入快捷键小字时劈开一条注释，尾巴露在页面上，已拼回完整注释并全站扫描无其他泄漏。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.91：补学新增词已学完，去掉补学新增词词库/入口（闪卡与测验下拉、学习数据补学卡、总评今日分支、导出摘要字段）；历史测验记录里的补学新增词组合标签保留显示。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "bc89783c23321a1deac90fe3e5f492946a965a9b60d224cae327adbbfdc27954",
-  "webVersion": "2.90"
+  "webSha256": "996de8a7f883317ae2430e4bcf5ad63867579a951aca1963a75e1b7a951a9a43",
+  "webVersion": "2.91"
 }

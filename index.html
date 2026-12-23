@@ -2107,7 +2107,6 @@
               <!-- v2.27：闪卡补「错题本主栏（全部错题）」——此前闪卡只有每日错题/已攻克错题，
                    想整本错词一起读再点橙色按钮测没有这一组；口径与测验 STUBBORN 一致 -->
               <option value="STUBBORN">📕 错题本主栏（未攻克的全部错题）</option>
-              <option value="NEW_V256">🌱 补学新增词（已学天数内还没练过的新增派生词）</option>
               <option value="UNMASTERED">⏳ 仅看尚未掌握的生词</option>
               <option value="MASTERED">✅ 仅看已掌握的单词（含从未错过）</option>
               <!-- v2.15：「✅ 已攻克错题」选项由 JS 动态插入这里（错过后已掌握、标词数，0 词不显示） -->
@@ -2256,7 +2255,6 @@
             <select id="quiz-scope-select" onchange="startNewQuiz()" class="hidden" aria-hidden="true" tabindex="-1">
               <option value="ALL">📚 全部高频词库（随机抽10题）</option>
               <option value="STUBBORN">📕 错题本主栏（未攻克的全部错题）</option>
-              <option value="NEW_V256">🌱 补学新增词（已学天数内还没练过的新增派生词）</option>
               <!-- v2.27：闪卡下拉的「尚未掌握/已掌握」在测验题库里此前没有对应项，
                    从闪卡点橙色按钮带过来时会无处落——补上同口径两项，测验页也能直接选 -->
               <option value="UNMASTERED">⏳ 仅测尚未掌握的生词</option>
@@ -2439,10 +2437,6 @@
 
       <!-- 今日建议复习卡（有到期词才显示，renderTodayReviewCard 懒渲染） -->
       <div id="today-review-card" class="hidden"></div>
-
-      <!-- v2.63：补学新增词卡（已学天数内 v2.56 新增未练词才显示，
-           renderNewWordCatchupCard 懒渲染；补完自动消失） -->
-      <div id="new-word-catchup-card" class="hidden"></div>
 
       <!-- 掌握结论/走势/差距/按天掌握率/快照/明细（renderQuizHistory 渲染） -->
       <div class="learn-card"><div id="quiz-history-body"></div></div>
@@ -4930,99 +4924,6 @@
       }
       return picked;
     }
-    // ---- v2.63：补学新增词（泰英 2026-12-21 同意加入口）----
-    // 背景：泰英已学到 Day 12，v2.56 新增派生词在 Day 1–12 的 33 个（v2.65 词族归位后）散在
-    // 各天里、界面里单独找不好学，靠今日建议每天推 6 个要拖 6 天。
-    // 口径：只收「已学天数范围内」v2.56 新增且还没练过的词，后面天数的
-    // 新增词不提前拉出来，学到那天自然遇到；练过一个少一个，补完卡片
-    // 自动消失。已学最大天动态算：某天练过的非新增词 ≥8 个算学过那天
-    // （防全库随机抽题偶然碰到后面天的词、把未来天数误判成已学；
-    // 新增词本身不算学过证据，免得补学反过来把范围越推越远）。
-    // 没练过 = 已掌握/错题本/错次/最近对错/逐题日志都无记录，
-    // 直接移除暂不学的也不收。存档字段不动、不新增。
-    let newWordCatchupCache = { sig: null, result: null };
-    function computeNewWordCatchupWords() {
-      ensureLearningData();
-      const sig = [appState.masteredIds.length, appState.stubbornIds.length,
-        appState.answerLog.length, Object.keys(appState.wordLastAnswer).length,
-        Object.keys(appState.wrongCounts).length,
-        Object.keys(appState.stubbornDismissedAt || {}).length].join("|");
-      if (newWordCatchupCache.sig === sig && newWordCatchupCache.result) {
-        return newWordCatchupCache.result;
-      }
-      const mSet = masteredSet(), sbSet = stubbornSet();
-      const logIds = new Set();
-      appState.answerLog.forEach((e) => { if (e && e.w) logIds.add(e.w); });
-      const practiced = (w) => {
-        const rec = appState.wordLastAnswer[w.id] || {};
-        return mSet.has(w.id) || sbSet.has(w.id) ||
-          (appState.wrongCounts[w.id] || 0) > 0 ||
-          !!(rec.lastCorrectAt || rec.lastWrongAt) || logIds.has(w.id);
-      };
-      const perDay = {};
-      VOCAB_DATA.forEach((w) => {
-        if (NEW_WORD_IDS_V256.has(w.id)) return;
-        if (practiced(w)) perDay[w.day] = (perDay[w.day] || 0) + 1;
-      });
-      let maxDay = 0;
-      Object.keys(perDay).forEach((d) => {
-        if (perDay[d] >= 8 && Number(d) > maxDay) maxDay = Number(d);
-      });
-      const words = maxDay === 0 ? [] : VOCAB_DATA.filter((w) =>
-        NEW_WORD_IDS_V256.has(w.id) && w.day <= maxDay &&
-        !practiced(w) && !isStubbornDismissed(w.id));
-      // 按天顺序（同天保持词库原顺序，即字母/词族顺序）
-      words.sort((a, b) => a.day - b.day);
-      const result = { maxDay, words };
-      newWordCatchupCache = { sig, result };
-      return result;
-    }
-    function renderNewWordCatchupCard() {
-      const el = document.getElementById("new-word-catchup-card");
-      if (!el) return;
-      const d = computeNewWordCatchupWords();
-      if (!d.words.length) { el.className = "hidden"; el.innerHTML = ""; return; }
-      el.className = "learn-card learn-review-card";
-      el.innerHTML =
-        '<div class="learn-head"><div>' +
-          '<div class="learn-title">补学新增词 <span class="learn-big">' + d.words.length + '</span> 词</div>' +
-          '<p class="learn-note">v2.56 新增的派生词里，你已学到的 Day 1–' + d.maxDay +
-            ' 还有这 ' + d.words.length + ' 个没练过。先闪卡读一轮、再用这组词测一轮；' +
-            '练过自动减少，补完这张卡自动消失。Day ' + (d.maxDay + 1) +
-            ' 往后的新增词不提前拉出来，学到那天自然遇到。</p>' +
-        '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:8px;flex-shrink:0;">' +
-          '<button class="learn-secondary-btn" onclick="startNewWordCatchupFlash()">先闪卡读一轮</button>' +
-          '<button class="learn-primary-btn" onclick="startNewWordCatchupQuiz()">用这组词测验</button>' +
-        '</div></div>' +
-        '<div class="learn-chip-grid">' + d.words.map((w) =>
-          '<div class="learn-chip"><div class="learn-chip-word">' + learnWordLinkHtml(w) + '</div>' +
-          '<div class="learn-chip-reason">Day ' + w.day + ' 新增 · 还没练过</div></div>'
-        ).join("") + '</div>';
-    }
-    function startNewWordCatchupFlash() {
-      const d = computeNewWordCatchupWords();
-      if (!d.words.length) { renderNewWordCatchupCard(); return; }
-      flashBankMulti = [];
-      const sel = document.getElementById("flash-day-select");
-      if (sel) sel.value = "NEW_V256";
-      const search = document.getElementById("flash-search-input");
-      if (search) search.value = "";
-      syncBankButtonLabel("flash");
-      jumpToTab("tab-flash"); // switchTab 里 renderFlashCards 按补学组渲染
-    }
-    function startNewWordCatchupQuiz() {
-      const d = computeNewWordCatchupWords();
-      if (!d.words.length) { renderNewWordCatchupCard(); return; }
-      quizBankMulti = [];
-      const sel = document.getElementById("quiz-scope-select");
-      if (sel) sel.value = "NEW_V256";
-      syncBankButtonLabel("quiz");
-      jumpToTab("tab-quiz");
-      // 整组原样进一轮（打乱顺序，免得按卡片顺序背）；题库组合如实记补学新增词
-      startQuizFromWords(shuffleArray(d.words.slice()), { scopes: ["NEW_V256"] });
-      scrollQuizStageToTop();
-    }
     function renderTodayReviewCard() {
       const el = document.getElementById("today-review-card");
       if (!el) return;
@@ -5074,7 +4975,6 @@
     // 进页签才渲染；成绩页「看学习数据」走 openQuizHistory 跳过来）----
     function renderLearningData() {
       renderTodayReviewCard();
-      try { renderNewWordCatchupCard(); } catch (e) {} // v2.63：补学卡出错不拖垮学习数据页
       renderQuizHistory();
     }
     function openQuizHistory() {
@@ -6134,7 +6034,6 @@
       const self = computeSelfRatingStats();
       const recall = computeRecallStats();
       const logStats = computeAnswerLogStats();
-      const catchup = computeNewWordCatchupWords();
       const stubbornN = VOCAB_DATA.filter((w) => stubbornSet().has(w.id) && !isStubbornDismissed(w.id)).length;
       if (!layers.learnedTotal) {
         return { stage: "还没开始", weakness: "暂无数据，评不了短板",
@@ -6164,10 +6063,9 @@
       cands.sort((a, b) => b.score - a.score);
       const weakness = cands.length ? cands[0].text
         : "暂无明显短板（样本够的指标都没报警；样本不足的指标不硬评）";
-      // 今天最该做一件事：补学 > 不稳到期 > 错题积压 > 今日建议 > 推进新天
+      // 今天最该做一件事：不稳到期 > 错题积压 > 今日建议 > 推进新天（v2.91 补学新增词已学完、入口去掉）
       let today;
-      if (catchup.words.length) today = "补学新增词 " + catchup.words.length + " 个：先闪卡读一轮，再用这组测一轮";
-      else if (unstable.dueNow >= 5) today = "专练已掌握但不稳里到期的 " + Math.min(20, unstable.dueNow) + " 词，防成批再错";
+      if (unstable.dueNow >= 5) today = "专练已掌握但不稳里到期的 " + Math.min(20, unstable.dueNow) + " 词，防成批再错";
       else if (stubbornN >= 10) today = "专练顽固词榜 Top 10，先把错题本压下去";
       else {
         const review = computeTodayReviewWords();
@@ -6455,11 +6353,6 @@
         "错题本清单": wrongList,
         "已直接移出错题本清单_未标记掌握": dismissedList,
         "高频错词清单_错3次以上": wrongList.filter((x) => x["累计错次"] >= 3),
-        "补学新增词_已学天数内新增未练": (() => { const d = computeNewWordCatchupWords(); return {
-          "已学最大天": d.maxDay, "待补词数": d.words.length,
-          "口径": "v2.63：v2.56 新增派生词中、所属天不超过已学最大天（某天练过的非新增词≥8个算学过）且还没练过的词；后面天数不提前，练过自动减少",
-          "词清单": d.words.map((w) => ({ "单词": w.word, "词条编号": w.id, "所属天": w.day }))
-        }; })(),
         "今日建议复习词": computeTodayReviewWords().map((x) => ({
           "单词": x.word.word, "词条编号": x.word.id, "所属天": x.word.day,
           "累计错次": x.wrongCount, "推荐理由": x.reason
@@ -11138,7 +11031,6 @@
     // 出题仍随机抽 10 题（文案里写明）；其余按各自口径实数。
     function bankCountFor(kind, value) {
       if (value === "ALL") return VOCAB_DATA.length;
-      if (value === "NEW_V256") return computeNewWordCatchupWords().words.length; // v2.63 补学新增词（动态组）
       if (value === "STUBBORN") return appState.stubbornIds.length;
       if (value === "MASTERED_WRONG") return conqueredWrongWords().length;
       if (value === "STUBBORN_HIGH_RISK") { const sb = stubbornSet(); return VOCAB_DATA.filter(w => sb.has(w.id) && (appState.wrongCounts[w.id] || 0) >= 3).length; }
@@ -11588,7 +11480,6 @@
         const count = bankCountFor("flash", val);
         if (val === "ALL") label = "⚡ 用全部词库随机抽10题进行反应测验";
         else if (val === "STUBBORN") label = `⚡ 用错题本这组词进行反应测验（${count}词）`;
-        else if (val === "NEW_V256") label = `⚡ 用补学新增词这组词进行反应测验（${count}词）`;
         else if (val === "UNMASTERED") label = `⚡ 用尚未掌握这组词进行反应测验（${count}词）`;
         else if (val === "MASTERED") label = `⚡ 用已掌握这组词进行反应测验（${count}词）`;
         else if (val === "MASTERED_WRONG") label = `⚡ 用已攻克错题这组词进行反应测验（${count}词）`;
@@ -11615,7 +11506,6 @@
         if (seen.size === 0) {
           const emptyTips = {
             STUBBORN: "错题本主栏目前为空，先去背词或测验吧！",
-            NEW_V256: "补学新增词已经补完啦，已学天数内没有没练过的新增词！",
             UNMASTERED: "尚未掌握的生词目前为空，全部都掌握啦！",
             MASTERED: "已掌握的单词目前为空，先去背词标掌握吧！",
             MASTERED_WRONG: "已攻克错题目前为空，先去攻克几道错题吧！",
@@ -11658,9 +11548,6 @@
     function flashValueMatches(item, filterVal) {
       // v2.27：错题本主栏全部（与测验 STUBBORN 同口径）
       if (filterVal === "STUBBORN" && !stubbornSet().has(item.id)) return false;
-      // v2.63：补学新增词动态组（已学天数内新增未练，compute 内有缓存）
-      if (filterVal === "NEW_V256" &&
-          !computeNewWordCatchupWords().words.some(w => w.id === item.id)) return false;
       if (filterVal === "UNMASTERED" && masteredSet().has(item.id)) return false;
       if (filterVal === "MASTERED" && !masteredSet().has(item.id)) return false;
       // v2.15：已攻克错题（错过后已掌握）——与「仅看已掌握」不同：从未错过的已掌握词不算，在主栏的也不算
@@ -12997,9 +12884,6 @@
         // v2.27：已掌握（含从未错过）——与闪卡同口径
         const mSetM = masteredSet();
         return VOCAB_DATA.filter(w => mSetM.has(w.id));
-      } else if (scope === "NEW_V256") {
-        // v2.63：补学新增词——已学天数内 v2.56 新增未练词（动态组）
-        return computeNewWordCatchupWords().words.slice();
       } else if (scope === "STUBBORN") {
         const sbSet3 = stubbornSet();
         return VOCAB_DATA.filter(w => sbSet3.has(w.id));
@@ -14364,7 +14248,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.90";
+    const WEB_VERSION = "2.91";
     let changelogLoaded = false;
 
     function isInAppShell() {
