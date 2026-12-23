@@ -5,14 +5,14 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.77：语音包补齐至1.2（881词美英全真人，短语真人优先百度兜底）+拓展弹窗音标补齐显示。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.78：语音包1.2改单独Release/文件名（voice-pack-v1.2/zsb700-voice-pack-v1.2.zip），旧包1.1的Release/文件保留不替换；已装旧包照常能用，打开资源包弹窗自动检测新包并提示下载，新包导入/下载成功才自动删旧、失败保留旧。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
-    "url": "https://github.com/erling060512-sudo/700/releases/download/voice-pack-v1/zsb700-voice-pack-v1.zip",
+    "url": "https://github.com/erling060512-sudo/700/releases/download/voice-pack-v1.2/zsb700-voice-pack-v1.2.zip",
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "ef5495932e375980c80b7896be707b059908692d56a998f2a4ce0f0f809e9830",
-  "webVersion": "2.77"
+  "webSha256": "a00d7ad704c548dd0c07bd560d879d7fc0dae9e4a478d94df7212bdcc5a907ea",
+  "webVersion": "2.78"
 }
