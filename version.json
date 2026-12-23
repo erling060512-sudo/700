@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.87：测验空格/回车都可确认框住选项，下一题只用空格/回车，右方向键不再下一题，提示小字同步。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.88：修复快速展开/收起菜单时快捷键小字错位卡顿——小字移到main外固定相对视口，动画期间不移位。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "d263bf4b34d1be8f58633f197ea4258146f06acf0e3fb8d3085962b371e743c6",
-  "webVersion": "2.87"
+  "webSha256": "68e179241f0b662fb994836f48b41f5a20c0fb73b94a1e3d4bbb06be684860ad",
+  "webVersion": "2.88"
 }

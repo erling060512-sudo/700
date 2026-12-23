@@ -332,7 +332,11 @@
     .quiz-kbd-hint, .page-kbd-hint { display:none; }
     @media (min-width:1024px) {
       main { margin-right:228px !important; }
-      .quiz-kbd-hint, .page-kbd-hint { display:block; position:fixed; right:14px; top:50%; transform:translateY(-50%); width:196px; pointer-events:none; z-index:5; }
+      /* v2.88：小字已移到 main 外（见 </main> 后注释），fixed 相对视口
+         固定；translate3d 让它独占合成层，顶栏/main 动画期间不重绘、
+         不移位。hidden 只显示当前页签那一份（switchTab 切换）。 */
+      .quiz-kbd-hint, .page-kbd-hint { display:block; position:fixed; right:14px; top:50%; transform:translate3d(0,-50%,0); width:196px; pointer-events:none; z-index:5; }
+      .quiz-kbd-hint.hidden, .page-kbd-hint.hidden { display:none; }
       .quiz-kbd-hint-inner, .page-kbd-hint-inner { color:#94a3b8; font-size:12.5px; line-height:2.05; }
       .quiz-kbd-hint-title, .page-kbd-hint-title { font-size:12px; font-weight:800; letter-spacing:.04em; color:#a8b6c8; margin-bottom:2px; }
       .quiz-kbd-hint .kbd-key, .page-kbd-hint .kbd-key { padding:0 5px; font-size:11px; color:#7c8da6; background:transparent; border-color:#dbe3ee; }
@@ -1615,7 +1619,74 @@
     </div>
   </div>
 
-  <!-- v1.47：底部垫高块已移到 </main> 末尾（见下面）——它之前放在 body 顶部（顶栏前面），连读一显示就把整页内容往下顶 100vh，
+  <!-- v1.47：底部垫高块已移到 </main>
+
+  <!-- v2.88：快捷键小字移到 main/header 外面（泰英 2026-12-23 反馈快速
+       展开/收起菜单时小字错位卡顿）。根因：小字原在 main 里的各页签
+       section 内，顶栏展开/收起时 main 走 transform FLIP 滑动，transform
+       会把后代 position:fixed 的包含块从视口改成 main 本身，小字被带着
+       一起移位，动画结束 transform 清除又弹回原位；快速连点反复中断/
+       反向，错位和卡顿更明显。移到 main 外后 fixed 永远相对视口，
+       展开/收起动画期间纹丝不动；显隐改由 switchTab 按 data-kbd-hint-for
+       只显示当前页签那一份。 -->
+  <aside class="page-kbd-hint" aria-hidden="true" data-kbd-hint-for="tab-guide"><div class="page-kbd-hint-inner">
+          <div class="page-kbd-hint-title">⌨️ 背词法快捷键</div>
+          <div><span class="kbd-key">Alt</span>+<span class="kbd-key">1~6</span> 切页签</div>
+          <div><span class="kbd-key">[</span> <span class="kbd-key">]</span> 前后页签</div>
+          <div><span class="kbd-key">/</span> 搜索单词</div>
+          <div><span class="kbd-key">?</span> 全部快捷键</div>
+          <div><span class="kbd-key">Esc</span> 关弹窗</div>
+        </div></aside>
+  <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-plan"><div class="page-kbd-hint-inner">
+          <div class="page-kbd-hint-title">⌨️ 打卡快捷键</div>
+          <div><span class="kbd-key">Alt</span>+<span class="kbd-key">1~6</span> 切页签</div>
+          <div><span class="kbd-key">[</span> <span class="kbd-key">]</span> 前后页签</div>
+          <div><span class="kbd-key">/</span> 搜索单词</div>
+          <div><span class="kbd-key">?</span> 全部快捷键</div>
+          <div><span class="kbd-key">Esc</span> 关弹窗</div>
+          <div><span class="kbd-key">Alt</span>+<span class="kbd-key">3</span> 去闪卡 · <span class="kbd-key">Alt</span>+<span class="kbd-key">4</span> 去测验</div>
+        </div></aside>
+  <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-flash"><div class="page-kbd-hint-inner">
+          <div class="page-kbd-hint-title">⌨️ 闪卡快捷键</div>
+          <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
+          <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
+          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词</div>
+          <div><span class="kbd-key">P</span> 开始/暂停连读</div>
+          <div><span class="kbd-key">B</span> 盲测 · <span class="kbd-key">V</span> 单张/双列</div>
+          <div><span class="kbd-key">/</span> 搜索 · <span class="kbd-key">?</span> 全部快捷键</div>
+          <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">Alt+1~6</span> 切页签</div>
+        </div></aside>
+  <aside class="quiz-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-quiz"><div class="quiz-kbd-hint-inner">
+          <div class="quiz-kbd-hint-title">⌨️ 测验快捷键</div>
+          <div><span class="kbd-key">任意键</span> 显示选项</div>
+          <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 确认</div>
+          <div><span class="kbd-key">1~4</span> 或 <span class="kbd-key">A~D</span> 选选项</div>
+          <div><span class="kbd-key">R</span> 读词</div>
+          <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
+          <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
+          <div><span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 下一题</div>
+          <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">?</span> 全部</div>
+        </div></aside>
+  <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-stubborn"><div class="page-kbd-hint-inner">
+          <div class="page-kbd-hint-title">⌨️ 错题本快捷键</div>
+          <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
+          <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
+          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词</div>
+          <div><span class="kbd-key">P</span> 开始/暂停连读</div>
+          <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 切页签</div>
+          <div><span class="kbd-key">?</span> 全部快捷键</div>
+          <div><span class="kbd-key">Esc</span> 关弹窗/停连读</div>
+        </div></aside>
+  <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-data"><div class="page-kbd-hint-inner">
+          <div class="page-kbd-hint-title">⌨️ 学习数据快捷键</div>
+          <div><span class="kbd-key">Alt</span>+<span class="kbd-key">4</span> 去测一轮</div>
+          <div><span class="kbd-key">Alt</span>+<span class="kbd-key">5</span> 去攻错题本</div>
+          <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签</div>
+          <div><span class="kbd-key">/</span> 搜索单词</div>
+          <div><span class="kbd-key">?</span> 全部快捷键</div>
+          <div><span class="kbd-key">Esc</span> 关弹窗</div>
+        </div></aside>
+ 末尾（见下面）——它之前放在 body 顶部（顶栏前面），连读一显示就把整页内容往下顶 100vh，
        第一张卡被顶到 1500px 开外、平滑滚动要一路滑上去，看着就是大幅弹跳；垫高块只应放在内容最下面、往下撑页面。 -->
 
   <!-- v1.34：测验“下一题”悬浮胶囊（底部居中样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；v2.81 泰英指出右箭头易误认快捷键，改回车符号 ↵；v2.87 下一题只用 Space/Enter，→ 不再下一题。 -->
@@ -1763,14 +1834,7 @@
     <!-- 模块 1：零基础背词法                                                      -->
     <!-- ========================================================================= -->
     <section id="tab-guide" class="tab-panel space-y-6">
-      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
-        <div class="page-kbd-hint-title">⌨️ 背词法快捷键</div>
-        <div><span class="kbd-key">Alt</span>+<span class="kbd-key">1~6</span> 切页签</div>
-        <div><span class="kbd-key">[</span> <span class="kbd-key">]</span> 前后页签</div>
-        <div><span class="kbd-key">/</span> 搜索单词</div>
-        <div><span class="kbd-key">?</span> 全部快捷键</div>
-        <div><span class="kbd-key">Esc</span> 关弹窗</div>
-      </div></aside>
+
       <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-slate-200/90">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div class="space-y-3 max-w-3xl">
@@ -1998,15 +2062,7 @@
     <!-- 模块 2：26天打卡计划表                                                    -->
     <!-- ========================================================================= -->
     <section id="tab-plan" class="tab-panel hidden space-y-6">
-      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
-        <div class="page-kbd-hint-title">⌨️ 打卡快捷键</div>
-        <div><span class="kbd-key">Alt</span>+<span class="kbd-key">1~6</span> 切页签</div>
-        <div><span class="kbd-key">[</span> <span class="kbd-key">]</span> 前后页签</div>
-        <div><span class="kbd-key">/</span> 搜索单词</div>
-        <div><span class="kbd-key">?</span> 全部快捷键</div>
-        <div><span class="kbd-key">Esc</span> 关弹窗</div>
-        <div><span class="kbd-key">Alt</span>+<span class="kbd-key">3</span> 去闪卡 · <span class="kbd-key">Alt</span>+<span class="kbd-key">4</span> 去测验</div>
-      </div></aside>
+
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">26天通关打卡计划表（严格对应 PDF 词表 A ~ W-Z 全部章节）</h2>
@@ -2030,16 +2086,7 @@
     <!-- 模块 3：发音闪卡背诵                                                      -->
     <!-- ========================================================================= -->
     <section id="tab-flash" class="tab-panel hidden space-y-5">
-      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
-        <div class="page-kbd-hint-title">⌨️ 闪卡快捷键</div>
-        <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
-        <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
-        <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词</div>
-        <div><span class="kbd-key">P</span> 开始/暂停连读</div>
-        <div><span class="kbd-key">B</span> 盲测 · <span class="kbd-key">V</span> 单张/双列</div>
-        <div><span class="kbd-key">/</span> 搜索 · <span class="kbd-key">?</span> 全部快捷键</div>
-        <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">Alt+1~6</span> 切页签</div>
-      </div></aside>
+
       <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3" id="flash-bank-row">
           <div class="md:col-span-5 relative" id="flash-bank-dropdown">
@@ -2151,17 +2198,7 @@
     <!-- 模块 4：反应力测验                                                        -->
     <!-- ========================================================================= -->
     <section id="tab-quiz" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
-      <aside class="quiz-kbd-hint" aria-hidden="true"><div class="quiz-kbd-hint-inner">
-        <div class="quiz-kbd-hint-title">⌨️ 测验快捷键</div>
-        <div><span class="kbd-key">任意键</span> 显示选项</div>
-        <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 确认</div>
-        <div><span class="kbd-key">1~4</span> 或 <span class="kbd-key">A~D</span> 选选项</div>
-        <div><span class="kbd-key">R</span> 读词</div>
-        <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
-        <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
-        <div><span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 下一题</div>
-        <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">?</span> 全部</div>
-      </div></aside>
+
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3" id="quiz-head-row">
           <div>
@@ -2249,16 +2286,7 @@
     <!-- 模块 5：顽固生词本（错题本）                                              -->
     <!-- ========================================================================= -->
     <section id="tab-stubborn" class="tab-panel hidden space-y-5">
-      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
-        <div class="page-kbd-hint-title">⌨️ 错题本快捷键</div>
-        <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
-        <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
-        <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词</div>
-        <div><span class="kbd-key">P</span> 开始/暂停连读</div>
-        <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 切页签</div>
-        <div><span class="kbd-key">?</span> 全部快捷键</div>
-        <div><span class="kbd-key">Esc</span> 关弹窗/停连读</div>
-      </div></aside>
+
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4" id="stubborn-head-row">
           <div>
@@ -2387,15 +2415,7 @@
     <!-- 模块 6：学习数据（v2.37 新开页签：统计与建议从测验页搬到这里）          -->
     <!-- ========================================================================= -->
     <section id="tab-data" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
-      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
-        <div class="page-kbd-hint-title">⌨️ 学习数据快捷键</div>
-        <div><span class="kbd-key">Alt</span>+<span class="kbd-key">4</span> 去测一轮</div>
-        <div><span class="kbd-key">Alt</span>+<span class="kbd-key">5</span> 去攻错题本</div>
-        <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签</div>
-        <div><span class="kbd-key">/</span> 搜索单词</div>
-        <div><span class="kbd-key">?</span> 全部快捷键</div>
-        <div><span class="kbd-key">Esc</span> 关弹窗</div>
-      </div></aside>
+
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-3">
         <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">学习数据</h2>
         <p class="text-sm sm:text-base text-slate-600">
@@ -10801,6 +10821,8 @@
       // v2.79：各页签保持离开时的样子（泰英 2026-12-23）——测验模式
       // （英选中/中选英）不再切页重置，离开时选的什么回来还是什么。
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      // v2.88：快捷键小字在 main 外，只显示当前页签那一份
+      document.querySelectorAll("[data-kbd-hint-for]").forEach(h => h.classList.toggle("hidden", h.dataset.kbdHintFor !== tabId));
       const targetPanel = document.getElementById(tabId);
       if (targetPanel) {
         targetPanel.classList.remove("hidden");
@@ -14328,7 +14350,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.87";
+    const WEB_VERSION = "2.88";
     let changelogLoaded = false;
 
     function isInAppShell() {
