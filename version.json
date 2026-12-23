@@ -5,14 +5,14 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.76：第一轮判定修复，同一天同一组合多轮只有第一轮深蓝实心、后续淡色巩固轮，历史数据按逐题日志交叉核对重判呈现。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.77：语音包补齐至1.2（881词美英全真人，短语真人优先百度兜底）+拓展弹窗音标补齐显示。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
-    "sha256": "0e7c41e95f2c6e06caca7f9d8bf486e6b645d2e88911cdfd731f6e8b8a2f0189",
-    "size": 78259018,
+    "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
+    "size": 88001475,
     "url": "https://github.com/erling060512-sudo/700/releases/download/voice-pack-v1/zsb700-voice-pack-v1.zip",
-    "version": "1.1"
+    "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "1235595a032924fbf4bf45e86a817265123fac212920ad7ec5238f40f05286a7",
-  "webVersion": "2.76"
+  "webSha256": "ef5495932e375980c80b7896be707b059908692d56a998f2a4ce0f0f809e9830",
+  "webVersion": "2.77"
 }
