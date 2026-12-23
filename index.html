@@ -1618,7 +1618,7 @@
   <!-- v1.47：底部垫高块已移到 </main> 末尾（见下面）——它之前放在 body 顶部（顶栏前面），连读一显示就把整页内容往下顶 100vh，
        第一张卡被顶到 1500px 开外、平滑滚动要一路滑上去，看着就是大幅弹跳；垫高块只应放在内容最下面、往下撑页面。 -->
 
-  <!-- v1.34：测验“下一题”悬浮胶囊（底部居中样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；v2.81 泰英指出右箭头易误认快捷键，改回车符号 ↵（Enter/Space/→ 都能下一题）。 -->
+  <!-- v1.34：测验“下一题”悬浮胶囊（底部居中样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；v2.81 泰英指出右箭头易误认快捷键，改回车符号 ↵；v2.87 下一题只用 Space/Enter，→ 不再下一题。 -->
   <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
     <button onpointerdown="quizNextBoost()" onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
       ↵ 下一题
@@ -2154,12 +2154,12 @@
       <aside class="quiz-kbd-hint" aria-hidden="true"><div class="quiz-kbd-hint-inner">
         <div class="quiz-kbd-hint-title">⌨️ 测验快捷键</div>
         <div><span class="kbd-key">任意键</span> 显示选项</div>
-        <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">↵</span> 确认</div>
+        <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 确认</div>
         <div><span class="kbd-key">1~4</span> 或 <span class="kbd-key">A~D</span> 选选项</div>
         <div><span class="kbd-key">R</span> 读词</div>
         <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
         <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
-        <div><span class="kbd-key">↵</span> 下一题</div>
+        <div><span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 下一题</div>
         <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">?</span> 全部</div>
       </div></aside>
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
@@ -2615,15 +2615,15 @@
         <tr><td><span class="kbd-key">P</span></td><td>开始/暂停顺序连读</td></tr>
         <tr><td><span class="kbd-key">B</span> / <span class="kbd-key">V</span></td><td>闪卡：遮中文盲测开/关 · 单张/双列切换</td></tr>
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
-        <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 答完后下一题（一键走完全程）</td></tr>
+        <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 确认框住的选项 → 答完后下一题（一键走完全程）</td></tr>
         <tr><td><span class="kbd-key">任意键</span></td><td>选项还模糊时，随便按哪个键都先去掉模糊显示选项（这一下不选答案），第一个选项自动被浅绿框框住</td></tr>
         <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span></td><td>上下移动浅绿框选选项（一开始框第一个，往下框第二个；到头再按绕回另一头）</td></tr>
-        <tr><td><span class="kbd-key">Enter</span></td><td>选项显示后，确认选择框住的那个选项（答完后则是下一题）</td></tr>
+        <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>选项显示后，确认选择框住的那个选项（答完后则是下一题）</td></tr>
         <tr><td><span class="kbd-key">1~4</span> 或 <span class="kbd-key">A~D</span></td><td>直接选第 1~4 个选项（选项还模糊时先按一次只显示、不误选）</td></tr>
         <tr><td><span class="kbd-key">R</span></td><td>英选中读题干词；中选英读已选/正确词（不提前泄露）</td></tr>
         <tr><td><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span></td><td>答完自评第一排：真会 / 推出来 / 猜的</td></tr>
         <tr><td><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span></td><td>答完自评第二排：先想起 / 看选项想起 / 看选项也没想起</td></tr>
-        <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">→</span></td><td>答完后下一题（按钮上 ↵ 就是回车）</td></tr>
+        <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>答完后下一题（按钮上 ↵ 就是回车；→ 不再下一题）</td></tr>
       </table>
       <p class="text-xs text-slate-500">在搜索框、存档框等输入框里打字时，快捷键不会触发；带 Ctrl/⌘ 的浏览器组合键也不抢。</p>
       <button onclick="closeKbdHelp()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
@@ -8557,8 +8557,8 @@
           if (preStart) { startQuizRound(); return; }
           if (!q) { startNewQuiz(); return; } // 总结页空格再来一轮
           if (quizState.answered) { nextQuizQuestion(); return; }
-          // v2.83：选项已显示时 Enter 确认框住的选项；Space 仍只走流程不选
-          if (key === "Enter" && q.options[kbdQuizOptIdx]) {
+          // v2.87：选项已显示时 Space/Enter 都确认框住的选项（泰英要求）
+          if (q.options[kbdQuizOptIdx]) {
             quizRevealAt = 0;
             kbdPressFx(document.getElementById("qopt-" + q.options[kbdQuizOptIdx].id));
             handleQuizAnswer(q.options[kbdQuizOptIdx].id);
@@ -8571,9 +8571,7 @@
           kbdMoveQuizFocus(key === "ArrowDown" ? 1 : -1);
           return;
         }
-        if (key === "ArrowRight" && quizState.answered && !e.repeat) {
-          e.preventDefault(); nextQuizQuestion(); return;
-        }
+        // v2.87：→ 不再下一题（泰英要求），下一题只用 Space/Enter
         if (lower === "r" && q && !e.repeat) {
           e.preventDefault();
           if (quizState.mode !== "zh" || quizState.answered) speakText(q.target.word, false);
@@ -14330,7 +14328,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.86";
+    const WEB_VERSION = "2.87";
     let changelogLoaded = false;
 
     function isInAppShell() {
