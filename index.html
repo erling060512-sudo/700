@@ -300,6 +300,19 @@
     .kbd-press { animation: kbdPress .18s cubic-bezier(.2,.9,.3,1.4); }
     @keyframes kbdPress { 0%{transform:scale(1)} 40%{transform:scale(.965)} 100%{transform:scale(1)} }
     .kbd-focus-card { box-shadow: 0 0 0 3px #60a5fa, 0 10px 28px rgba(30,58,138,.16) !important; }
+    /* v2.83 测验上下键框选（泰英 2026-12-23）：框住的选项同鼠标悬停的
+       浅绿框效果——浅绿底 + 绿边框，只动底色/边框/光晕不改尺寸，
+       移动框不触发布局。深色同口径压暗底、提亮边框。 */
+    #quiz-options-list > .kbd-quiz-opt-focus {
+      border-color: #10b981 !important;
+      background: rgba(16, 185, 129, 0.10) !important;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+    }
+    html.dark #quiz-options-list > .kbd-quiz-opt-focus {
+      border-color: #34d399 !important;
+      background: linear-gradient(180deg, #14532d, #052e22) !important;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.40);
+    }
     .kbd-table { width:100%; border-collapse:collapse; font-size:13px; }
     .kbd-table td { padding:6px 8px; border-bottom:1px solid #eef2f7; vertical-align:top; }
     .kbd-table td:first-child { white-space:nowrap; font-weight:800; color:#1e3a8a; width:118px; }
@@ -2107,7 +2120,8 @@
     <section id="tab-quiz" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
       <aside class="quiz-kbd-hint" aria-hidden="true"><div class="quiz-kbd-hint-inner">
         <div class="quiz-kbd-hint-title">⌨️ 测验快捷键</div>
-        <div><span class="kbd-key">Space</span> 开始 / 显示选项</div>
+        <div><span class="kbd-key">任意键</span> 显示选项</div>
+        <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">↵</span> 确认</div>
         <div><span class="kbd-key">1~4</span> 或 <span class="kbd-key">A~D</span> 选选项</div>
         <div><span class="kbd-key">R</span> 读词</div>
         <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
@@ -2547,7 +2561,10 @@
         <tr><td><span class="kbd-key">B</span> / <span class="kbd-key">V</span></td><td>闪卡：遮中文盲测开/关 · 单张/双列切换</td></tr>
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
         <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 答完后下一题（一键走完全程）</td></tr>
-        <tr><td><span class="kbd-key">1~4</span> 或 <span class="kbd-key">A~D</span></td><td>选第 1~4 个选项（选项还模糊时先按一次只显示、不误选）</td></tr>
+        <tr><td><span class="kbd-key">任意键</span></td><td>选项还模糊时，随便按哪个键都先去掉模糊显示选项（这一下不选答案），第一个选项自动被浅绿框框住</td></tr>
+        <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span></td><td>上下移动浅绿框选选项（一开始框第一个，往下框第二个；到头再按绕回另一头）</td></tr>
+        <tr><td><span class="kbd-key">Enter</span></td><td>选项显示后，确认选择框住的那个选项（答完后则是下一题）</td></tr>
+        <tr><td><span class="kbd-key">1~4</span> 或 <span class="kbd-key">A~D</span></td><td>直接选第 1~4 个选项（选项还模糊时先按一次只显示、不误选）</td></tr>
         <tr><td><span class="kbd-key">R</span></td><td>英选中读题干词；中选英读已选/正确词（不提前泄露）</td></tr>
         <tr><td><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span></td><td>答完自评第一排：真会 / 推出来 / 猜的</td></tr>
         <tr><td><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span></td><td>答完自评第二排：先想起 / 看选项想起 / 看选项也没想起</td></tr>
@@ -8385,6 +8402,37 @@
       const id = el.id.replace("word-card-", "");
       return (typeof VOCAB_DATA !== "undefined" ? VOCAB_DATA : []).find((w) => w.id === id) || null;
     }
+    // v2.83 测验上下键框选（泰英 2026-12-23）：任意键先去模糊、第一个
+    // 选项自动浅绿框住，↑/↓ 移框（到头绕回），Enter 确认框住的；
+    // 1~4/A~D 直接选不变。鼠标悬停到哪个选项，框就跟到哪个，
+    // 不出现鼠标一处、键盘框另一处。答完/新题清框、回到第一个。
+    let kbdQuizOptIdx = 0;
+    let kbdQuizFocusVisible = false;
+    function kbdQuizOptionEls() {
+      const list = document.getElementById("quiz-options-list");
+      return list ? Array.from(list.children) : [];
+    }
+    function kbdApplyQuizFocus() {
+      kbdQuizOptionEls().forEach((el, i) =>
+        el.classList.toggle("kbd-quiz-opt-focus",
+          kbdQuizFocusVisible && i === kbdQuizOptIdx));
+    }
+    function kbdShowQuizFocus() { kbdQuizFocusVisible = true; kbdApplyQuizFocus(); }
+    function kbdResetQuizFocus() {
+      kbdQuizOptIdx = 0; kbdQuizFocusVisible = false; kbdApplyQuizFocus();
+    }
+    function kbdMoveQuizFocus(dir) {
+      const n = kbdQuizOptionEls().length; if (!n) return;
+      kbdQuizOptIdx = ((kbdQuizOptIdx + dir) % n + n) % n;
+      kbdShowQuizFocus();
+    }
+    function kbdQuizHover(e, idx) {
+      if (e && e.pointerType && e.pointerType !== "mouse") return;
+      if (typeof quizState === "undefined" || quizState.answered) return;
+      const list = document.getElementById("quiz-options-list");
+      if (!list || list.classList.contains("quiz-options-blurred")) return;
+      kbdQuizOptIdx = idx; kbdShowQuizFocus();
+    }
     document.addEventListener("keydown", (e) => {
       const t = e.target;
       const inField = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
@@ -8432,15 +8480,40 @@
       if (currentTab === "tab-quiz") {
         const q = quizState.questions[quizState.index];
         const preStart = q && quizState.index === 0 && !quizState.started;
+        const optList = document.getElementById("quiz-options-list");
+        const optBlurred = !!(q && !preStart && !quizState.answered && optList &&
+          optList.classList.contains("quiz-options-blurred"));
+        // v2.83：选项还模糊时随便按哪个键都先去模糊（泰英要求），
+        // 这一下只显示、不选答案，第一个选项自动浅绿框住。
+        // 例外：Esc/?/Ctrl+K/Alt 切页签等全局键在上面已先处理，
+        // 单独的 Shift/Alt 等修饰键与 F1~F12 不算，避免按组合键误揭示。
+        if (optBlurred && !e.repeat &&
+            !["Shift", "Control", "Alt", "Meta", "CapsLock", "Tab"].includes(key) &&
+            !/^F\d{1,2}$/.test(key)) {
+          e.preventDefault();
+          revealQuizOptions(false, true);
+          kbdQuizOptIdx = 0; kbdShowQuizFocus();
+          // R 顺带读词（英选中/已答口径同原 R），其余键这一下只揭示
+          if (lower === "r" && quizState.mode !== "zh") speakText(q.target.word, false);
+          return;
+        }
         if ((key === " " || key === "Enter") && !e.repeat) {
           e.preventDefault();
           if (preStart) { startQuizRound(); return; }
           if (!q) { startNewQuiz(); return; } // 总结页空格再来一轮
-          const list = document.getElementById("quiz-options-list");
-          if (!quizState.answered && list && list.classList.contains("quiz-options-blurred")) {
-            revealQuizOptions(); return;
-          }
           if (quizState.answered) { nextQuizQuestion(); return; }
+          // v2.83：选项已显示时 Enter 确认框住的选项；Space 仍只走流程不选
+          if (key === "Enter" && q.options[kbdQuizOptIdx]) {
+            quizRevealAt = 0;
+            kbdPressFx(document.getElementById("qopt-" + q.options[kbdQuizOptIdx].id));
+            handleQuizAnswer(q.options[kbdQuizOptIdx].id);
+          }
+          return;
+        }
+        // v2.83：↑/↓ 移浅绿框（长按可连移，到头绕回另一头）
+        if ((key === "ArrowUp" || key === "ArrowDown") && q && !preStart && !quizState.answered) {
+          e.preventDefault();
+          kbdMoveQuizFocus(key === "ArrowDown" ? 1 : -1);
           return;
         }
         if (key === "ArrowRight" && quizState.answered && !e.repeat) {
@@ -8456,8 +8529,8 @@
           : /^[a-d]$/.test(lower) ? lower.charCodeAt(0) - 97 : -1;
         if (!quizState.answered && optIdx >= 0 && q.options[optIdx]) {
           e.preventDefault();
-          const list = document.getElementById("quiz-options-list");
-          if (list && list.classList.contains("quiz-options-blurred")) { revealQuizOptions(); return; }
+          kbdQuizOptIdx = optIdx; kbdShowQuizFocus();
+          quizRevealAt = 0;
           kbdPressFx(document.getElementById("qopt-" + q.options[optIdx].id));
           handleQuizAnswer(q.options[optIdx].id);
           return;
@@ -13126,9 +13199,11 @@
     // 点选项任意处一次直接作答；手机首点盖子揭示仍设 300ms 锁、首点只揭示
     // 不误选，口径不变。未悬停直接点（鼠标停在选项位置上没动、新题盖子还在）
     // 仍是首点只揭示，与原来一致。
-    function revealQuizOptions(fromHover) {
+    function revealQuizOptions(fromHover, fromKeyboard) {
       const list = document.getElementById("quiz-options-list");
-      if (!fromHover && list && list.classList.contains("quiz-options-blurred")) {
+      // v2.83：键盘揭示没有点击穿透，不设 300ms 锁——任意键去模糊后
+      // 立刻 ↓/Enter/1~4 不能被锁吞掉；手机点盖子的锁口径不变。
+      if (!fromHover && !fromKeyboard && list && list.classList.contains("quiz-options-blurred")) {
         quizRevealAt = Date.now();
       }
       if (list) list.classList.remove("quiz-options-blurred");
@@ -13144,6 +13219,7 @@
       }
 
       quizState.answered = false;
+      if (typeof kbdResetQuizFocus === "function") kbdResetQuizFocus(); // v2.83：新题框选回第一个、先不显示框
       quizRevealAt = 0; // v1.53：新题重新计时揭示锁
       quizState.questionStartTs = Date.now();
       // v1.31：新题目还没答，藏起手机底部固定条（答完才显示）
@@ -13173,7 +13249,7 @@
       // 盲测是闪卡遮字、没有选项，不在此列。全站带“选项 + 圆形发音按钮”的
       // 测验界面只有这一处（反应力测验·中选英）。
       const optionsHtml = isZh ? q.options.map((opt, idx) => `
-              <div id="qopt-${opt.id}" class="w-full text-left rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] transition flex items-stretch overflow-hidden">
+              <div id="qopt-${opt.id}" onpointerenter="kbdQuizHover(event, ${idx})" class="w-full text-left rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] transition flex items-stretch overflow-hidden">
                 <button onclick="event.stopPropagation(); handleQuizOptionMainClick('${opt.id}', this)" class="quiz-opt-main flex-1 min-w-0 text-left flex items-center gap-3 px-4 py-4 cursor-pointer" aria-label="选择 ${opt.word}">
                   <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
                   <span class="text-base sm:text-lg font-extrabold text-slate-800 break-words">${opt.word}</span>
@@ -13182,7 +13258,7 @@
                 <button onclick="event.stopPropagation(); speakText('${opt.word.replace(/'/g, "\\'")}', false)" class="quiz-opt-speak shrink-0 flex items-center justify-center cursor-pointer" aria-label="听 ${opt.word} 的发音"><span class="quiz-opt-speak-circle rounded-full bg-blue-50 text-[#1e3a8a] border border-blue-200 flex items-center justify-center">🔊</span></button>
               </div>
             `).join("") : q.options.map((opt, idx) => `
-              <button onclick="handleQuizAnswer('${opt.id}', false)" id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
+              <button onclick="handleQuizAnswer('${opt.id}', false)" onpointerenter="kbdQuizHover(event, ${idx})" id="qopt-${opt.id}" class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1e3a8a] hover:bg-blue-50/50 transition flex items-center gap-3">
                 <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A", "B", "C", "D"][idx]}</span>
                 <span class="text-sm sm:text-base font-bold text-slate-800">${opt.pos} ${opt.meaning}</span>
               </button>
@@ -13236,7 +13312,7 @@
               ${optionsHtml}
             </div>
             <div id="quiz-options-blur-cover" onclick="revealQuizOptions()" class="absolute inset-0 z-10 flex items-center justify-center cursor-pointer rounded-2xl bg-white/30">
-              <span class="px-4 py-2 rounded-full bg-slate-900/70 text-white text-xs sm:text-sm font-extrabold shadow">👆 悬停 / 点一下显示选项</span>
+              <span class="px-4 py-2 rounded-full bg-slate-900/70 text-white text-xs sm:text-sm font-extrabold shadow">👆 悬停 / 点一下 / 任意键显示选项</span>
             </div>
           </div>`}
           ${isPreStart ? `</div><div class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-3xl bg-white/50 px-4 py-8 text-center"><div class="text-4xl">🙈</div><p class="text-sm sm:text-base font-extrabold text-slate-800">题目已藏好，先别偷看</p><p class="text-xs sm:text-sm text-slate-600">${isZh ? "点开始后才显示中文意思和选项，并开始计时" : "点开始后才显示单词和选项，并开始计时"}</p><button onclick="startQuizRound()" class="px-8 py-3.5 rounded-2xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-base sm:text-lg font-extrabold shadow-md transition">▶️ 开始测验</button></div></div>` : ""}
@@ -13293,6 +13369,7 @@
       // v1.53：揭示锁——揭示后 300ms 内的点击是同一次点透过来的，忽略，不算答题
       if (quizRevealAt && Date.now() - quizRevealAt < 300) return;
       quizState.answered = true;
+      if (typeof kbdResetQuizFocus === "function") kbdResetQuizFocus(); // v2.83：答完清框，对错色接管
       // v2.16：中选英答对瞬间先发声——点击处理里同步触发播放，不等选项变色/
       // 反馈渲染/动画；答错不播。选项音频已提前预载/进内存，play 同 tick 发出。
       {
@@ -14153,7 +14230,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.82";
+    const WEB_VERSION = "2.83";
     let changelogLoaded = false;
 
     function isInAppShell() {
