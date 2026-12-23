@@ -10375,12 +10375,8 @@
       if (currentTab && currentTab !== tabId) tabScrollPos[currentTab] = window.scrollY;
       const prevTab = currentTab;
       currentTab = tabId;
-      // v2.14：模式不记住——从别的页签进入测验，胶囊回默认英选中（本轮已生成的
-      // 题目模式不变，下一轮按英选中；已在测验页再点测验页签不重置）
-      if (tabId === "tab-quiz" && prevTab !== "tab-quiz") {
-        quizModePending = "en";
-        updateQuizModeUI();
-      }
+      // v2.79：各页签保持离开时的样子（泰英 2026-12-23）——测验模式
+      // （英选中/中选英）不再切页重置，离开时选的什么回来还是什么。
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
       const targetPanel = document.getElementById(tabId);
       if (targetPanel) {
@@ -10920,6 +10916,21 @@
       syncBankButtonLabel("quiz");
     }
 
+    // v2.79：重建动态选项（每日错题/已攻克）前后保住下拉选中值——
+    // 测验后错题分布变了，切回闪卡时 populateDailyWrongFlashOptions /
+    // populateConqueredBankOptions 会增删 option，部分 WebView 在增删
+    // option 时把选中值冲回第一项「全部」，泰英选的 Day 14 就没了。
+    // 重建后只要原值选项还在就写回去；原值本身消失（如该天错题清零）
+    // 才退回各自的兜底值。闪卡/测验两个下拉共用。
+    function restoreSelectValue(select, prevValue) {
+      if (!select || !prevValue) return false;
+      if (Array.from(select.options).some(o => o.value === prevValue)) {
+        if (select.value !== prevValue) select.value = prevValue;
+        return select.value === prevValue;
+      }
+      return false;
+    }
+
     // 测验题库下拉里的“每日错题”列表（v1.16）：只列错题本（主栏 stubbornIds，不含已攻克栏）里有词的天，
     // 选项上标出词数；没有错题的天不显示，等有了错题再出现。错题本一变就刷新，某天清零就从列表里消失。
     let dailyWrongSig = { quiz: null, flash: null };
@@ -10953,6 +10964,7 @@
         select.value = stillExists ? prevValue : "STUBBORN";
       }
       // v1.46：多选面板同步刷新
+      restoreSelectValue(select, prevValue); // v2.79：重建选项别冲掉选中题库
       renderBankPanel("quiz");
       syncBankButtonLabel("quiz");
     }
@@ -10977,15 +10989,11 @@
         opt.textContent = `Day ${p.day} · 主栏错 ${c} 词`;
         group.appendChild(opt);
       });
-      // 之前选的那天还有错题就保持选中；那天清零了就退回“全部”并刷新卡片
-      if (prevValue.startsWith("DAYWRONG_")) {
-        const stillExists = Array.from(select.options).some(o => o.value === prevValue);
-        if (stillExists) {
-          select.value = prevValue;
-        } else {
-          select.value = "ALL";
-          renderFlashCards();
-        }
+      // v2.79：不管之前选的是哪组（Day 14/全部/错题本…），重建选项后
+      // 都写回原值；只有原值本身消失（该天错题清零）才退回“全部”。
+      if (!restoreSelectValue(select, prevValue) && prevValue.startsWith("DAYWRONG_")) {
+        select.value = "ALL";
+        renderFlashCards();
       }
       // v1.46：多选面板同步刷新
       renderBankPanel("flash");
@@ -11017,6 +11025,8 @@
       const sig = [conquered.length, conqueredHigh.length, stubbornHigh.length, appState.stubbornIds.length, highRiskCount].join(",");
       if (sig === conqueredBankSig) return;
       conqueredBankSig = sig;
+      const prevQuizValue = document.getElementById("quiz-scope-select")?.value;
+      const prevFlashValue = document.getElementById("flash-day-select")?.value;
       let flashNeedsRender = false;
       [
         { kind: "quiz", selectId: "quiz-scope-select", value: "MASTERED_WRONG", count: conquered.length,
@@ -11064,6 +11074,10 @@
         const hrOpt = Array.from(quizSelect.options).find(o => o.value === "HIGH_RISK");
         if (hrOpt) hrOpt.textContent = `🚨 全部历史高频错题（错≥3次，含已攻克与未攻克 · ${highRiskCount}词）`;
       }
+      // v2.79：增删已攻克/高频选项别冲掉两个下拉的选中值（原值还在就写回；
+      // 原值正是被删的那个时上面已退到兜底值，restore 不会把它找回来）
+      restoreSelectValue(document.getElementById("quiz-scope-select"), prevQuizValue);
+      restoreSelectValue(document.getElementById("flash-day-select"), prevFlashValue);
       renderBankPanel("quiz"); syncBankButtonLabel("quiz");
       renderBankPanel("flash"); syncBankButtonLabel("flash");
       updateBankPill();
@@ -13884,7 +13898,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.78";
+    const WEB_VERSION = "2.79";
     let changelogLoaded = false;
 
     function isInAppShell() {

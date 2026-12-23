@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.78：语音包1.2改单独Release/文件名（voice-pack-v1.2/zsb700-voice-pack-v1.2.zip），旧包1.1的Release/文件保留不替换；已装旧包照常能用，打开资源包弹窗自动检测新包并提示下载，新包导入/下载成功才自动删旧、失败保留旧。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.79：各页签保持离开时的样子——闪卡选Day 14去测验回来仍是Day 14（动态选项重建不再冲掉选中词库/题库），测验英选中/中选英模式切页不再重置。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "a00d7ad704c548dd0c07bd560d879d7fc0dae9e4a478d94df7212bdcc5a907ea",
-  "webVersion": "2.78"
+  "webSha256": "80c1906df4e4870cb705031a9f730441a729365ac1797e5a68153b153a7512bc",
+  "webVersion": "2.79"
 }
