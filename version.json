@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.92：反应测验从第一题开始，点开始或空格/回车开始马上把题目卡片最顶端顶到页面最顶端（与下一题同一套对齐）。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.93：小键盘数字不选选项（主键盘1~4照常），答完1~6自评小键盘照常可用。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "00fa189eb394c0cfb3204409ec0712538b9116bc64fc237b68a978d681282f79",
-  "webVersion": "2.92"
+  "webSha256": "42e52187808de35de62bc2d689800d68647e6ed85241e99c787d47d7d7a25420",
+  "webVersion": "2.93"
 }
