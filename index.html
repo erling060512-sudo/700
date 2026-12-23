@@ -2375,9 +2375,12 @@
 
     <!-- v1.47：顺序连读时用的底部垫高块——必须放在内容最下面（</main> 末尾），只往下撑页面、让短卡顶端也能滑到页面顶端；
          放在 body 顶部会把整页内容往下顶，第一张卡被顶到 1500px 开外、平滑滚动一路滑上去就是大幅弹跳。
-         连读时显示出来（100vh 起步，不够再按缺口加高），连读结束就隐藏并恢复 100vh。
-         v1.50：手动单张模式也用它（只被动垫高、不钉顶）——单张模式 + 在闪卡页时一直留着，翻到哪张都可能要垫；离开单张模式就收回。 -->
-    <div id="batch-bottom-spacer" class="hidden" style="height: 100vh;" aria-hidden="true"></div>
+         连读时显示出来（不够再按缺口加高）。
+         v1.50：手动单张模式也用它（只被动垫高、不钉顶）。
+         v2.84：闪卡/错题本双列也常留（泰英 2026-12-23）——按最后一排卡顶算刚好够滚到
+         卡顶与页面顶齐平，常规鼠标滚动就能顶齐；连读结束不收垫高、只重算到刚好，
+         页面不突然变短、最后一排不弹下来。离开闪卡/错题本才收回。 -->
+    <div id="batch-bottom-spacer" class="hidden" style="height: 0px;" aria-hidden="true"></div>
 
   </main>
 
@@ -10363,7 +10366,7 @@
         const remaining = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
         if (remaining < gap + 4) {
           const spacer = document.getElementById("batch-bottom-spacer");
-          const cur = spacer.offsetHeight || window.innerHeight;
+          const cur = spacer.offsetHeight || 0;
           spacer.style.height = (cur + (gap - remaining) + Math.round(window.innerHeight * 0.6)) + "px";
         }
       }
@@ -10380,7 +10383,7 @@
       const cardTop = cardEl.getBoundingClientRect().top + window.scrollY;
       const need = cardTop + window.innerHeight - document.documentElement.scrollHeight;
       if (need > 0) {
-        const cur = spacer.offsetHeight || window.innerHeight;
+        const cur = spacer.offsetHeight || 0;
         spacer.style.height = (cur + need + 8) + "px";
       }
     }
@@ -10401,25 +10404,66 @@
     }
 
     // v1.50：手动单张模式的垫高块显隐——连读时垫高块归连读管，这里不动；
-    // 不连读时，单张模式 + 在闪卡页就一直留着（翻到哪张都可能要垫），离开单张模式（切双列、切页签）就收回并恢复 100vh。
-    // 注意：手动单张只被动垫高、不自动钉顶（泰英 2026-12-09 10:55 纠正）——点上一个/下一个只正常换卡，
-    // 不调 pinCardToTop、不跑钉后校验重钉。
-    // v1.51：留出来时就按当前卡算到刚好够用（setManualSingleSpacerFor，不要 100vh 的底）——当前卡就是单张网格里的那一张；
-    // 连读结束、切页签回来都走这里，垫高不会停在 100vh。
+    // v2.84 推广到闪卡/错题本双列（泰英 2026-12-23）：最后一排卡片常规滚动
+    // 也要能滚到卡顶与页面顶齐平。原来双列不连读时垫高块收起、页面不够长，
+    // 最下面一排顶不到最上方；连读时靠垫高块顶齐了，一结束垫高块收起页面
+    // 突然变短，滚动位被最大滚动量截住，最后一排就弹下来一截。现在闪卡/
+    // 错题本（单张按当前卡、双列按最后一张卡即最后一排）常留垫高，高度按
+    // setManualSingleSpacerFor 的刚好够用口径算（滚到底卡顶刚好齐平、只多
+    // 8px 余量，不留整屏空白）；连读结束不收、只重算到刚好，滚动位不被截。
+    // 离开闪卡/错题本（切到别的页签）才收回。分批建卡建完、网格高度变化
+    // （离屏卡估算高变真实高）、窗口大小变化时都会重算（见 scheduleBottomSpacerRecalc）。
+    function bottomSpacerTargetCard() {
+      if (currentTab === "tab-flash") {
+        const grid = document.getElementById("flash-cards-grid");
+        if (!grid || !grid.children || grid.children.length === 0) return null;
+        const el = flashViewMode === "single" ? grid.children[0] : grid.children[grid.children.length - 1];
+        return el && el.id && el.id.indexOf("word-card-") === 0 ? el : null;
+      }
+      if (currentTab === "tab-stubborn") {
+        const grid = document.getElementById("stubborn-cards-grid");
+        if (!grid || !grid.children || grid.children.length === 0) return null;
+        const el = stubbornViewMode === "single" ? grid.children[0] : grid.children[grid.children.length - 1];
+        return el && el.id && el.id.indexOf("word-card-") === 0 ? el : null;
+      }
+      return null;
+    }
     function updateManualSingleSpacer() {
       if (batchController.active) return; // 连读进行中，垫高块归连读管
       const spacer = document.getElementById("batch-bottom-spacer");
       if (!spacer) return;
-      if (flashViewMode === "single" && currentTab === "tab-flash") {
+      const cardEl = bottomSpacerTargetCard();
+      if (cardEl) {
         spacer.classList.remove("hidden");
-        const grid = document.getElementById("flash-cards-grid");
-        const cardEl = grid && grid.children ? grid.children[0] : null; // children[0] 即 firstElementChild，桩里也有 children
-        if (cardEl && cardEl.id && cardEl.id.indexOf("word-card-") === 0) setManualSingleSpacerFor(cardEl);
+        setManualSingleSpacerFor(cardEl);
       } else {
         spacer.classList.add("hidden");
-        spacer.style.height = "100vh";
+        spacer.style.height = "0px";
       }
     }
+    // v2.84：网格高度变化后延一帧重算垫高（合并多次触发，只读一次布局）；
+    // 连读中不抢（连读自己管垫高，结束时 stopBatchSequence 会重算到刚好）。
+    let bottomSpacerRecalcQueued = false;
+    function scheduleBottomSpacerRecalc() {
+      if (bottomSpacerRecalcQueued || batchController.active) return;
+      if (currentTab !== "tab-flash" && currentTab !== "tab-stubborn") return;
+      bottomSpacerRecalcQueued = true;
+      requestAnimationFrame(() => {
+        bottomSpacerRecalcQueued = false;
+        updateManualSingleSpacer();
+      });
+    }
+    // v2.84：离屏卡 content-visibility 估算高变真实高时网格高度会变，
+    // 盯住两个网格重算垫高，免得滚到最下面才发现垫高按估算高算少了/多了。
+    // 垫高块在网格外，改垫高不会反过来触发网格尺寸变化，不成环。
+    if (typeof ResizeObserver !== "undefined") {
+      const bottomSpacerRO = new ResizeObserver(() => scheduleBottomSpacerRecalc());
+      ["flash-cards-grid", "stubborn-cards-grid"].forEach((id) => {
+        const g = document.getElementById(id);
+        if (g) bottomSpacerRO.observe(g);
+      });
+    }
+    window.addEventListener("resize", () => scheduleBottomSpacerRecalc(), { passive: true });
 
     async function runBatchSequence(list, source, startIndex = 0) { // v2.69：startIndex=从第几个词开始连读（卡片「从这里连读」），进度/单张切卡仍按全组位置算
       if (!list || list.length === 0) {
@@ -10595,13 +10639,14 @@
       batchController.paused = false;
       batchController.source = null;
       batchPinTop = false; // v1.39：连读停了就不再钉卡片
-      document.getElementById("batch-bottom-spacer").classList.add("hidden"); // v1.39：收起底部垫高块
-      document.getElementById("batch-bottom-spacer").style.height = "100vh"; // v1.46：垫高恢复 100vh，下次连读重新算
+      // v2.84：连读结束不收底部垫高块（泰英 2026-12-23）——原来一收页面突然
+      // 变短，最后一排顶齐的滚动位被截住、整排弹下来；现在垫高常留，下面
+      // updateManualSingleSpacer 只把连读时多垫的量重算回刚好够用，滚动位不被截。
       stopAllAudio();
       document.getElementById("batch-floating-bar").classList.add("hidden");
       if (batchActiveCardEl) { batchActiveCardEl.classList.remove("card-active-reading"); batchActiveCardEl = null; }
       updateBatchTriggerButtons();
-      updateManualSingleSpacer(); // v1.50：连读结束，垫高块交还给手动单张模式（还在单张就留着，否则收回）
+      updateManualSingleSpacer(); // v2.84：连读结束，垫高重算到刚好够用（闪卡/错题本常留，不收）
       if (stopScrollY !== null && Math.abs(window.scrollY - stopScrollY) > 1) {
         window.scrollTo({ top: stopScrollY, behavior: "auto" });
       }
@@ -12094,7 +12139,7 @@
       const firstEnd = Math.min(window.innerWidth >= 1024 ? 8 : 4, list.length);
       for (let i = 0; i < firstEnd; i++) frag.appendChild(buildOne(list[i]));
       grid.appendChild(frag);
-      if (firstEnd >= list.length) { state.pending = null; return; }
+      if (firstEnd >= list.length) { state.pending = null; scheduleBottomSpacerRecalc(); return; }
       state.pending = { list, idx: firstEnd, token };
       requestAnimationFrame(() => appendGridChunk(state, grid, buildOne));
     }
@@ -12117,6 +12162,7 @@
         requestAnimationFrame(() => appendGridChunk(state, grid, buildOne));
       } else {
         state.pending = null;
+        scheduleBottomSpacerRecalc(); // v2.84：分批建完，最后一排定了，重算底部垫高
       }
     }
     // v2.10：网格已是这份列表且每张卡状态签名未变时跳过重建——原来每次切回
@@ -12142,6 +12188,7 @@
       for (; p.idx < p.list.length; p.idx++) frag.appendChild(buildOne(p.list[p.idx]));
       grid.appendChild(frag);
       observeFlashCardsForPreload(grid, fromIdx);
+      scheduleBottomSpacerRecalc(); // v2.84：一次刷完分批后重算底部垫高
     }
 
     function renderFlashCards() {
@@ -12232,7 +12279,6 @@
           requestAnimationFrame(() => {
             if (!batchController.active && currentTab === "tab-flash" && flashViewMode === "single") {
               updateManualSingleSpacer();
-              setManualSingleSpacerFor(singleCardEl);
             }
           });
         }
@@ -12243,6 +12289,7 @@
       flashPreloadList = list;
       if (gridAlreadyRendered(flashGridState, grid, list, flashGridCardCache, blindMode, false)) {
         observeFlashCardsForPreload(grid, 0); // 删包后恢复观察；已观察的快速跳过
+        scheduleBottomSpacerRecalc(); // v2.84：网格没重建也要按当前最后一排重算垫高
         return;
       }
       flashGridState.token++;
@@ -13934,6 +13981,7 @@
       flashPreloadList = list;
       if (gridAlreadyRendered(stubbornGridState, grid, list, stubbornGridCardCache, false, !!cardOpts.isStubbornView)) {
         observeFlashCardsForPreload(grid, 0);
+        scheduleBottomSpacerRecalc(); // v2.84：同闪卡，网格没重建也重算垫高
         return;
       }
       stubbornGridState.token++;
@@ -14230,7 +14278,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.83";
+    const WEB_VERSION = "2.84";
     let changelogLoaded = false;
 
     function isInAppShell() {

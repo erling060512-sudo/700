@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.83：反应测验任意键去模糊显示选项、上下键浅绿框选、回车确认框住的选项，1234/A~D直选保留。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.84：闪卡/错题本最后一排常规滚动也能滚到卡顶与页面顶齐平，顺序连读结束不再弹下来。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "f84d6d3789dbd70b873ef7e44e8ad5d27bbb1a9c9bfaed0240a8608cde6691ed",
-  "webVersion": "2.83"
+  "webSha256": "e4ab61662c6dd622a8685806dfbc14a1a5d265a73153b08cc14878dd1e85ba73",
+  "webVersion": "2.84"
 }
