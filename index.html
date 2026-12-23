@@ -308,6 +308,19 @@
     html.dark .kbd-table td { border-color:#26344a; color:#cbd5e1; }
     html.dark .kbd-table td:first-child { color:#93c5fd; }
     html.dark .kbd-key { background:#1e2a3f; border-color:#334155; color:#e2e8f0; }
+    /* v2.82 测验页右侧快捷键小字提示（泰英 2026-12-23）：只在宽屏电脑端显示，
+       放在居中测验区右边的空位，淡色小字不抢题；窄屏/手机完全隐藏不占地方。 */
+    .quiz-kbd-hint { display:none; }
+    @media (min-width:1280px) {
+      #tab-quiz { position:relative; }
+      .quiz-kbd-hint { display:block; position:absolute; left:calc(100% + 22px); top:0; bottom:0; width:196px; pointer-events:none; }
+      .quiz-kbd-hint-inner { position:sticky; top:110px; color:#94a3b8; font-size:12.5px; line-height:2.05; }
+      .quiz-kbd-hint-title { font-size:12px; font-weight:800; letter-spacing:.04em; color:#a8b6c8; margin-bottom:2px; }
+      .quiz-kbd-hint .kbd-key { padding:0 5px; font-size:11px; color:#7c8da6; background:transparent; border-color:#dbe3ee; }
+      html.dark .quiz-kbd-hint-inner { color:#64748b; }
+      html.dark .quiz-kbd-hint-title { color:#7d8fa8; }
+      html.dark .quiz-kbd-hint .kbd-key { color:#94a3b8; background:transparent; border-color:#334155; }
+    }
     @media (prefers-reduced-motion: reduce) { .kbd-press { animation:none; } }
     .blind-blur {
       filter: blur(8px);
@@ -2092,6 +2105,16 @@
     <!-- 模块 4：反应力测验                                                        -->
     <!-- ========================================================================= -->
     <section id="tab-quiz" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
+      <aside class="quiz-kbd-hint" aria-hidden="true"><div class="quiz-kbd-hint-inner">
+        <div class="quiz-kbd-hint-title">⌨️ 测验快捷键</div>
+        <div><span class="kbd-key">Space</span> 开始 / 显示选项</div>
+        <div><span class="kbd-key">1~4</span> 或 <span class="kbd-key">A~D</span> 选选项</div>
+        <div><span class="kbd-key">R</span> 读词</div>
+        <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
+        <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
+        <div><span class="kbd-key">↵</span> 下一题</div>
+        <div><span class="kbd-key">?</span> 全部快捷键</div>
+      </div></aside>
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3" id="quiz-head-row">
           <div>
@@ -14130,7 +14153,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.81";
+    const WEB_VERSION = "2.82";
     let changelogLoaded = false;
 
     function isInAppShell() {
