@@ -13194,6 +13194,10 @@
       quizState.started = true;
       quizState.roundStartedAt = Date.now(); // v2.34：整轮用时从点开始算，不含开始前停留
       renderQuizQuestion();
+      // v2.92（泰英 2026-12-23）：从第一题开始就对齐——点「开始测验」
+      // 或空格/回车开始，马上把题目卡片最顶端顶到页面最顶端，
+      // 与下一题同一套垫高+精确滚动（scrollQuizStageToTop）。
+      scrollQuizStageToTop();
     }
 
     // v1.46：反应力测验选项先模糊——新题出来四个选项整块蒙版模糊（一个大矩形），先看单词想好中文意思，
@@ -14248,7 +14252,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.91";
+    const WEB_VERSION = "2.92";
     let changelogLoaded = false;
 
     function isInAppShell() {
