@@ -1665,7 +1665,7 @@
   <aside class="quiz-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-quiz"><div class="quiz-kbd-hint-inner">
           <div class="quiz-kbd-hint-title">⌨️ 测验快捷键</div>
           <div><span class="kbd-key">任意键</span> 显示选项</div>
-          <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">W</span><span class="kbd-key">S</span> 框选 · <span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 确认</div>
+          <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 确认</div>
           <div><span class="kbd-key">主键盘 1~4</span> 选选项</div>
           <div><span class="kbd-key">R</span> 读词</div>
           <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
@@ -2634,7 +2634,7 @@
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
         <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 确认框住的选项 → 答完后下一题（一键走完全程）</td></tr>
         <tr><td><span class="kbd-key">任意键</span></td><td>选项还模糊时，随便按哪个键都先去掉模糊显示选项（这一下不选答案），第一个选项自动被浅绿框框住</td></tr>
-        <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span> 或 <span class="kbd-key">W</span> <span class="kbd-key">S</span></td><td>上下移动浅绿框选选项（W 同 ↑、S 同 ↓；一开始框第一个，往下框第二个；到头再按绕回另一头）</td></tr>
+        <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span></td><td>上下移动浅绿框选选项（一开始框第一个，往下框第二个；到头再按绕回另一头）</td></tr>
         <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>选项显示后，确认选择框住的那个选项（答完后则是下一题）</td></tr>
         <tr><td><span class="kbd-key">主键盘 1~4</span></td><td>直接选第 1~4 个选项（ABCD 字母键与右侧小键盘数字都不选选项，防误触；选项还模糊时先按一次只显示、不误选）</td></tr>
         <tr><td><span class="kbd-key">R</span></td><td>英选中读题干词；中选英读已选/正确词（不提前泄露）</td></tr>
@@ -4639,7 +4639,11 @@
           const finishSec = Math.floor(quizHistoryTsMs(h) / 1000);
           const exact = logList.filter((c) => !usedLog.has(c.q) && c.mode === mode &&
             c.scopeKey === scopeKey && c.count === h.total && c.correct === h.correct);
-          g = exact.find((c) => c.lastT <= finishSec + 300) || exact[0] || null;
+          // v2.95：不再兜底 exact[0]——同题数/答对数的别的日期日志
+          // 会把本轮日期和第一轮判定带偏（泰英截图 Day1、2 只有
+          // 一轮却被判巩固轮、模式卡显示还没测过）。
+          g = exact.find((c) => c.lastT <= finishSec + 300 &&
+            localDateKey(c.lastT * 1000) === localDateKey(quizHistoryTsMs(h))) || null;
         }
         if (g) usedLog.add(g.q);
         effective[i] = { ts: g ? g.firstT * 1000 : quizHistoryTsMs(h),
@@ -4647,6 +4651,14 @@
       });
       const seen = new Map();
       const marks = new Array(list.length);
+      // v2.95：当天同组合同模式在历史里只有这一轮完成记录时，
+      // 它就是当天第一轮（完成轮）——之前中途放弃的尝试只留逐题
+      // 日志 f=0，不能把唯一完成轮强制成巩固轮，否则模式卡/
+      // 本周对比/总评等只算第一轮的块全变空、还说还没测过。
+      const dayKeyOf = (i) => localDateKey(effective[i].ts) + "|" +
+        quizHistoryGroupKeyOf(list[i]) + "|" + (list[i].mode === "zh" ? "zh" : "en");
+      const dayCounts = new Map();
+      list.forEach((_, i) => dayCounts.set(dayKeyOf(i), (dayCounts.get(dayKeyOf(i)) || 0) + 1));
       list.map((h, i) => i)
         .sort((a, b) => effective[a].ts - effective[b].ts)
         .forEach((i) => {
@@ -4654,7 +4666,7 @@
           const key = localDateKey(effective[i].ts) + "|" + quizHistoryGroupKeyOf(h) +
             "|" + (h.mode === "zh" ? "zh" : "en");
           let n = (seen.get(key) || 0) + 1;
-          if (effective[i].forceConsolidation && n === 1) n = 2;
+          if (effective[i].forceConsolidation && n === 1 && dayCounts.get(key) > 1) n = 2;
           seen.set(key, n);
           marks[i] = { roundOfDay: n, isFirst: n === 1 };
         });
@@ -6767,8 +6779,11 @@
         .filter((_, i) => quizHistoryGroupKeyOf(hist[i]) === quizHistoryGroupKey);
       const modeStat = (mode) => {
         let total = 0, correct = 0, rounds = 0, reactionSum = 0, reactionCorrect = 0, durationSum = 0;
+        // v2.95 兜底：该模式有完成轮却没有第一轮标注时按全部轮次
+        // 算，绝不显示还没测过与下面柱状图自相矛盾。
+        const hasFirst = groupHist.some((h, i) => h.mode === mode && groupMarks[i].isFirst);
         groupHist.forEach((h, i) => {
-          if (h.mode === mode && groupMarks[i].isFirst) {
+          if (h.mode === mode && (groupMarks[i].isFirst || !hasFirst)) {
             total += h.total; correct += h.correct; rounds++;
             if (h.avgReactionSec !== null && h.avgReactionSec !== undefined && h.correct > 0) {
               reactionSum += h.avgReactionSec * h.correct; reactionCorrect += h.correct;
@@ -8375,7 +8390,7 @@
     }
     // v2.83 测验上下键框选（泰英 2026-12-23）：任意键先去模糊、第一个
     // 选项自动浅绿框住，↑/↓ 移框（到头绕回），Enter 确认框住的；
-    // 主键盘 1~4 直接选不变（v2.94 起 ABCD 不选、W/S 上下框选）。鼠标悬停到哪个选项，框就跟到哪个，
+    // 主键盘 1~4 直接选不变（ABCD 不选、只方向键上下框选）。鼠标悬停到哪个选项，框就跟到哪个，
     // 不出现鼠标一处、键盘框另一处。答完/新题清框、回到第一个。
     let kbdQuizOptIdx = 0;
     let kbdQuizFocusVisible = false;
@@ -8493,10 +8508,11 @@
           return;
         }
         // v2.83：↑/↓ 移浅绿框（长按可连移，到头绕回另一头）
-        // v2.94：W 同 ↑、S 同 ↓（泰英 2026-12-23 要求），A/D 不选防误触
-        if ((key === "ArrowUp" || key === "ArrowDown" || lower === "w" || lower === "s") && q && !preStart && !quizState.answered) {
+        // v2.95：取消 W/S 上下框选（泰英待办，只用方向键上下；
+        // ABCD 选选项 v2.94 已取消）
+        if ((key === "ArrowUp" || key === "ArrowDown") && q && !preStart && !quizState.answered) {
           e.preventDefault();
-          kbdMoveQuizFocus((key === "ArrowDown" || lower === "s") ? 1 : -1);
+          kbdMoveQuizFocus(key === "ArrowDown" ? 1 : -1);
           return;
         }
         // v2.87：→ 不再下一题（泰英要求），下一题只用 Space/Enter
@@ -13089,17 +13105,9 @@
       let logIsFirst = !(appState.quizHistory || []).some((h) =>
         localDateKey(h.t) === todayKey && (h.mode === "zh" ? "zh" : "en") === mode &&
         quizHistoryGroupKeyOf(h) === logGroupKey);
-      if (logIsFirst) {
-        const log = appState.answerLog;
-        for (let i = log.length - 1; i >= 0; i--) {
-          const e = log[i];
-          if (!e || !e.t) continue;
-          const dk = localDateKey(e.t * 1000);
-          if (dk < todayKey) break;
-          if (dk === todayKey && e.m === mode &&
-              String(e.s || "").split("+").sort().join("|") === logGroupKey) { logIsFirst = false; break; }
-        }
-      }
+      // v2.95：只看完成轮历史判第一轮，不再看逐题日志——中途
+      // 放弃的尝试也留日志，拿它判会把当天唯一完成轮标成巩固轮
+      // （f=0），自评/想起方式第一轮统计跟着变空。
       const logRoundId = Math.floor(Date.now() / 1000);
       const questions = words.map(target => {
         const picked = pickSmartDistractors(target, mode);
@@ -14257,7 +14265,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.94";
+    const WEB_VERSION = "2.95";
     let changelogLoaded = false;
 
     function isInAppShell() {

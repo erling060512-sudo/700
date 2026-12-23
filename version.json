@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.94：测验取消ABCD选选项，W/S上下框选，主键盘1~4保留。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.95：修复学习数据英选中误显示还没测过（唯一完成轮被判巩固轮），取消W/S上下框选只用方向键。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "6ab8d2acd08b10966ff7f0f20c868ac00dd7843ebb392cc5d9625b036ce29fcd",
-  "webVersion": "2.94"
+  "webSha256": "2421fb3c3d05e397e1536987e27c02ff2bff54eefe6684dd79d2a412f4c97a42",
+  "webVersion": "2.95"
 }
