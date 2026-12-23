@@ -189,6 +189,12 @@
       background: var(--frost-noise), linear-gradient(135deg, rgba(30,58,110,0.97), rgba(15,35,70,0.96));
       color: #eaf3ff; border-color: rgba(147,197,253,0.45);
     }
+    /* v2.89：展开/收起胶囊焦点圈——鼠标点过后焦点留在按钮上，再按键盘
+       浏览器会按键盘模式画默认焦点圈，看着像被圈起来（泰英反馈）。
+       鼠标点击后由 JS 主动 blur（见快捷键段），这里再兜底：非键盘
+       导航的焦点不画圈；用 Tab 键导航到它时保留清晰蓝圈（可达性）。 */
+    #expand-header-fab:focus { outline: none; }
+    #expand-header-fab:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 
     /* v2.26：返回顶部按钮（泰英 2026-12-17 确认）——发音闪卡滚到很下面时
        一键平滑滚回最顶端。右下角悬浮小圆玻璃钮（拇指顺手、不挡卡片内容；
@@ -8508,6 +8514,17 @@
       if (!list || list.classList.contains("quiz-options-blurred")) return;
       kbdQuizOptIdx = idx; kbdShowQuizFocus();
     }
+    // v2.89：鼠标/触摸点过的按钮主动释放焦点（泰英反馈展开菜单胶囊被圈起来）。
+    // 根因：点按钮后浏览器把焦点留在按钮上，之后一按键盘，浏览器切到键盘
+    // 模式给它画默认焦点圈；而且焦点留着时按空格/回车还会误触发那个按钮
+    // （如展开/收起被空格又切回去）。detail>0 是真实指针点击，点完 blur；
+    // 键盘回车/空格触发的点击 detail=0，不 blur，Tab 导航焦点圈照常保留。
+    document.addEventListener("click", (e) => {
+      if (e.detail > 0 && e.target && e.target.closest) {
+        const b = e.target.closest("button");
+        if (b) b.blur();
+      }
+    });
     document.addEventListener("keydown", (e) => {
       const t = e.target;
       const inField = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
@@ -14350,7 +14367,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.88";
+    const WEB_VERSION = "2.89";
     let changelogLoaded = false;
 
     function isInAppShell() {
