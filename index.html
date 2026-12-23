@@ -321,28 +321,24 @@
     html.dark .kbd-table td { border-color:#26344a; color:#cbd5e1; }
     html.dark .kbd-table td:first-child { color:#93c5fd; }
     html.dark .kbd-key { background:#1e2a3f; border-color:#334155; color:#e2e8f0; }
-    /* v2.82 测验页右侧快捷键小字提示，v2.85 推广到各页（泰英 2026-12-23）：只在宽屏电脑端显示，
-       放在居中测验区右边的空位，淡色小字不抢题；窄屏/手机完全隐藏不占地方。 */
+    /* v2.82 测验页右侧快捷键小字提示，v2.85 推广到各页，v2.86 修复
+       （泰英 2026-12-23 反馈：只有测验/学习数据看得见、其余页没有，
+       学习数据顶栏展开时错位）：根因是宽栏页门槛 ≥1600px 太高，普通
+       电脑窗口到不了；学习数据 fixed top:110px，顶栏展开后被顶栏压住
+       看着错位。改法：桌面 ≥1024px 六个页签全部显示，main 右侧预留
+       228px 提示栏（内容整体左移一点、不被提示压住），提示统一 fixed
+       在画面中部（top:50% 居中），顶栏展开/收起都不动它、不错位；
+       窄屏/手机完全隐藏不占地方，提示不挡点击。 */
     .quiz-kbd-hint, .page-kbd-hint { display:none; }
-    @media (min-width:1280px) {
-      #tab-quiz { position:relative; }
-      .quiz-kbd-hint { display:block; position:absolute; left:calc(100% + 22px); top:0; bottom:0; width:196px; pointer-events:none; }
-      .quiz-kbd-hint-inner, .page-kbd-hint-inner { position:sticky; top:110px; color:#94a3b8; font-size:12.5px; line-height:2.05; }
+    @media (min-width:1024px) {
+      main { margin-right:228px !important; }
+      .quiz-kbd-hint, .page-kbd-hint { display:block; position:fixed; right:14px; top:50%; transform:translateY(-50%); width:196px; pointer-events:none; z-index:5; }
+      .quiz-kbd-hint-inner, .page-kbd-hint-inner { color:#94a3b8; font-size:12.5px; line-height:2.05; }
       .quiz-kbd-hint-title, .page-kbd-hint-title { font-size:12px; font-weight:800; letter-spacing:.04em; color:#a8b6c8; margin-bottom:2px; }
       .quiz-kbd-hint .kbd-key, .page-kbd-hint .kbd-key { padding:0 5px; font-size:11px; color:#7c8da6; background:transparent; border-color:#dbe3ee; }
       html.dark .quiz-kbd-hint-inner, html.dark .page-kbd-hint-inner { color:#64748b; }
       html.dark .quiz-kbd-hint-title, html.dark .page-kbd-hint-title { color:#7d8fa8; }
       html.dark .quiz-kbd-hint .kbd-key, html.dark .page-kbd-hint .kbd-key { color:#94a3b8; background:transparent; border-color:#334155; }
-      /* v2.85 各页右侧快捷键提示（泰英 2026-12-23）：学习数据同测验是窄栏，
-         右边空位在 1280 起就够放；其余页是宽栏，要等窗口够宽、主栏外
-         真有空白（≥1600）才显示，免得压住内容。提示在各自页签内，
-         切页自动换内容；fixed 跟随滚动，pointer-events none 不挡点击。 */
-      .page-kbd-hint-narrow { display:block; position:fixed; right:14px; top:110px; width:196px; pointer-events:none; z-index:5; }
-      .page-kbd-hint-narrow .page-kbd-hint-inner { position:static; }
-    }
-    @media (min-width:1600px) {
-      .page-kbd-hint-wide { display:block; position:fixed; right:14px; top:110px; width:196px; pointer-events:none; z-index:5; }
-      .page-kbd-hint-wide .page-kbd-hint-inner { position:static; }
     }
     @media (prefers-reduced-motion: reduce) { .kbd-press { animation:none; } }
     .blind-blur {
@@ -1767,7 +1763,7 @@
     <!-- 模块 1：零基础背词法                                                      -->
     <!-- ========================================================================= -->
     <section id="tab-guide" class="tab-panel space-y-6">
-      <aside class="page-kbd-hint page-kbd-hint-wide" aria-hidden="true"><div class="page-kbd-hint-inner">
+      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
         <div class="page-kbd-hint-title">⌨️ 背词法快捷键</div>
         <div><span class="kbd-key">Alt</span>+<span class="kbd-key">1~6</span> 切页签</div>
         <div><span class="kbd-key">[</span> <span class="kbd-key">]</span> 前后页签</div>
@@ -2002,7 +1998,7 @@
     <!-- 模块 2：26天打卡计划表                                                    -->
     <!-- ========================================================================= -->
     <section id="tab-plan" class="tab-panel hidden space-y-6">
-      <aside class="page-kbd-hint page-kbd-hint-wide" aria-hidden="true"><div class="page-kbd-hint-inner">
+      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
         <div class="page-kbd-hint-title">⌨️ 打卡快捷键</div>
         <div><span class="kbd-key">Alt</span>+<span class="kbd-key">1~6</span> 切页签</div>
         <div><span class="kbd-key">[</span> <span class="kbd-key">]</span> 前后页签</div>
@@ -2034,15 +2030,15 @@
     <!-- 模块 3：发音闪卡背诵                                                      -->
     <!-- ========================================================================= -->
     <section id="tab-flash" class="tab-panel hidden space-y-5">
-      <aside class="page-kbd-hint page-kbd-hint-wide" aria-hidden="true"><div class="page-kbd-hint-inner">
+      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
         <div class="page-kbd-hint-title">⌨️ 闪卡快捷键</div>
         <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
         <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
         <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词</div>
         <div><span class="kbd-key">P</span> 开始/暂停连读</div>
         <div><span class="kbd-key">B</span> 盲测 · <span class="kbd-key">V</span> 单张/双列</div>
-        <div><span class="kbd-key">/</span> 搜索 · <span class="kbd-key">[</span><span class="kbd-key">]</span> 切页签</div>
-        <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 切页签 · <span class="kbd-key">?</span> 全部</div>
+        <div><span class="kbd-key">/</span> 搜索 · <span class="kbd-key">?</span> 全部快捷键</div>
+        <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">Alt+1~6</span> 切页签</div>
       </div></aside>
       <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3" id="flash-bank-row">
@@ -2164,7 +2160,7 @@
         <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
         <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
         <div><span class="kbd-key">↵</span> 下一题</div>
-        <div><span class="kbd-key">?</span> 全部快捷键</div>
+        <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">?</span> 全部</div>
       </div></aside>
       <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3" id="quiz-head-row">
@@ -2253,7 +2249,7 @@
     <!-- 模块 5：顽固生词本（错题本）                                              -->
     <!-- ========================================================================= -->
     <section id="tab-stubborn" class="tab-panel hidden space-y-5">
-      <aside class="page-kbd-hint page-kbd-hint-wide" aria-hidden="true"><div class="page-kbd-hint-inner">
+      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
         <div class="page-kbd-hint-title">⌨️ 错题本快捷键</div>
         <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
         <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
@@ -2391,7 +2387,7 @@
     <!-- 模块 6：学习数据（v2.37 新开页签：统计与建议从测验页搬到这里）          -->
     <!-- ========================================================================= -->
     <section id="tab-data" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
-      <aside class="page-kbd-hint page-kbd-hint-narrow" aria-hidden="true"><div class="page-kbd-hint-inner">
+      <aside class="page-kbd-hint" aria-hidden="true"><div class="page-kbd-hint-inner">
         <div class="page-kbd-hint-title">⌨️ 学习数据快捷键</div>
         <div><span class="kbd-key">Alt</span>+<span class="kbd-key">4</span> 去测一轮</div>
         <div><span class="kbd-key">Alt</span>+<span class="kbd-key">5</span> 去攻错题本</div>
@@ -14334,7 +14330,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.85";
+    const WEB_VERSION = "2.86";
     let changelogLoaded = false;
 
     function isInAppShell() {

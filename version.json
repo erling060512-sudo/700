@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.85：桌面端各页右侧空白处淡色小字标当前页面快捷键，随页签变化，手机隐藏。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.86：修复桌面各页快捷键小字看不见/错位，1024px起六页全显示、右侧预留栏、提示居中部顶栏展开不错位。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "ed82ae7fedf063c36ab95daaa3c878eadbb7ba5d9fbfec18b85f820e4e9f3355",
-  "webVersion": "2.85"
+  "webSha256": "9496954883402d4550e0e3e1b93df26aeb77840b0ad5c27c2ca414771dcc288c",
+  "webVersion": "2.86"
 }
