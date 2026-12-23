@@ -295,6 +295,20 @@
     /* 遮中文盲测模糊遮罩 */
     /* v2.40 H3：盲测揭示去 transition:filter——filter 动画每帧重绘整卡，
        改瞬切，点开立刻看清、滚动/揭示都不拖帧 */
+    /* v2.80 键盘快捷键：按键反馈只动 transform/opacity/box-shadow，
+       不触发布局；焦点卡描边不改尺寸。 */
+    .kbd-press { animation: kbdPress .18s cubic-bezier(.2,.9,.3,1.4); }
+    @keyframes kbdPress { 0%{transform:scale(1)} 40%{transform:scale(.965)} 100%{transform:scale(1)} }
+    .kbd-focus-card { box-shadow: 0 0 0 3px #60a5fa, 0 10px 28px rgba(30,58,138,.16) !important; }
+    .kbd-table { width:100%; border-collapse:collapse; font-size:13px; }
+    .kbd-table td { padding:6px 8px; border-bottom:1px solid #eef2f7; vertical-align:top; }
+    .kbd-table td:first-child { white-space:nowrap; font-weight:800; color:#1e3a8a; width:118px; }
+    .kbd-key { display:inline-block; padding:1px 7px; border:1px solid #cbd5e1; border-bottom-width:2px;
+      border-radius:6px; background:#f8fafc; font-family:ui-monospace,monospace; font-size:12px; }
+    html.dark .kbd-table td { border-color:#26344a; color:#cbd5e1; }
+    html.dark .kbd-table td:first-child { color:#93c5fd; }
+    html.dark .kbd-key { background:#1e2a3f; border-color:#334155; color:#e2e8f0; }
+    @media (prefers-reduced-motion: reduce) { .kbd-press { animation:none; } }
     .blind-blur {
       filter: blur(8px);
       user-select: none;
@@ -1649,6 +1663,7 @@
             <button onclick="checkWebUpdate()" id="btn-check-update" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>🔄 检查更新</span></button>
             <button onclick="openChangelogModal()" id="btn-changelog" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>📋 更新日志</span></button>
             <button onclick="openAboutModal()" id="btn-about" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition" style="display:none;"><span>ℹ️ 关于</span></button>
+            <button onclick="openKbdHelp()" id="btn-kbd-help" title="键盘快捷键（?）" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition"><span>⌨️ 快捷键</span></button>
             <button onclick="openVoicePackModal()" id="btn-voice-pack" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition"><span>⬇️ 下载资源包</span></button>
           </div>
           </div>
@@ -2485,6 +2500,38 @@
       </table>
       <p class="cheat-note">推出来也是会：词根后缀能判断是真本事，只是还没到一眼想起准确意思，所以和真会分开标、多回看。拿不准就往弱一档点：把半会标成真会，数据会骗自己；标弱一点，只会多复习一次。点推出来/猜的/看选项想起的词会进「已掌握但不稳」优先回看，不是惩罚，是把半会的词提前捞回来。选错自评单独统计，不进真会率。</p>
       <button onclick="closeSelfRateCheat()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
+    </div>
+  </div>
+
+  <!-- v2.80：键盘快捷键说明（电脑网页端；? 打开，Esc 关） -->
+  <div id="kbd-help-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeKbdHelp()">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[86vh] overflow-y-auto p-5 sm:p-7 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">⌨️ 键盘快捷键</h3>
+        <button onclick="closeKbdHelp()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold flex items-center justify-center">✕</button>
+      </div>
+      <table class="kbd-table">
+        <tr><td><span class="kbd-key">?</span></td><td>打开/关闭这份说明</td></tr>
+        <tr><td><span class="kbd-key">Alt</span>+<span class="kbd-key">1~6</span></td><td>切页签：背词法 / 打卡 / 闪卡 / 测验 / 错题本 / 学习数据</td></tr>
+        <tr><td><span class="kbd-key">[</span> <span class="kbd-key">]</span></td><td>上一个 / 下一个页签</td></tr>
+        <tr><td><span class="kbd-key">/</span> 或 <span class="kbd-key">Ctrl</span>+<span class="kbd-key">K</span></td><td>跳到闪卡搜索框（输入时快捷键自动停用，Esc 退出输入）</td></tr>
+        <tr><td><span class="kbd-key">Esc</span></td><td>关弹窗 / 停连读（和原来一样）</td></tr>
+        <tr><td colspan="2" style="font-weight:800">闪卡 / 错题本</td></tr>
+        <tr><td><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span></td><td>单张：上一张/下一张；双列：移动焦点卡并平滑滚到它</td></tr>
+        <tr><td><span class="kbd-key">Space</span></td><td>盲测时显示当前卡中文；没开盲测时读当前词</td></tr>
+        <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">R</span></td><td>读当前词（连读中则暂停/继续）</td></tr>
+        <tr><td><span class="kbd-key">P</span></td><td>开始/暂停顺序连读</td></tr>
+        <tr><td><span class="kbd-key">B</span> / <span class="kbd-key">V</span></td><td>闪卡：遮中文盲测开/关 · 单张/双列切换</td></tr>
+        <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
+        <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 答完后下一题（一键走完全程）</td></tr>
+        <tr><td><span class="kbd-key">1~4</span> 或 <span class="kbd-key">A~D</span></td><td>选第 1~4 个选项（选项还模糊时先按一次只显示、不误选）</td></tr>
+        <tr><td><span class="kbd-key">R</span></td><td>英选中读题干词；中选英读已选/正确词（不提前泄露）</td></tr>
+        <tr><td><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span></td><td>答完自评第一排：真会 / 推出来 / 猜的</td></tr>
+        <tr><td><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span></td><td>答完自评第二排：先想起 / 看选项想起 / 看选项也没想起</td></tr>
+        <tr><td><span class="kbd-key">→</span></td><td>答完后下一题</td></tr>
+      </table>
+      <p class="text-xs text-slate-500">在搜索框、存档框等输入框里打字时，快捷键不会触发；带 Ctrl/⌘ 的浏览器组合键也不抢。</p>
+      <button onclick="closeKbdHelp()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
     </div>
   </div>
 
@@ -8249,6 +8296,7 @@
       if (visible("changelog-modal")) { closeChangelogModal(); return true; }
       if (visible("about-modal")) { closeAboutModal(); return true; }
       if (visible("self-rate-cheat-modal")) { closeSelfRateCheat(); return true; }
+      if (visible("kbd-help-modal")) { closeKbdHelp(); return true; }
       if (visible("update-modal")) { closeUpdateModal(); return true; }
       try {
         if (bankDropdownOpen) { closeBankDropdown(bankDropdownOpen); return true; }
@@ -8260,8 +8308,192 @@
       return false;
     }
     window.__zsb700CloseTopOverlay = closeTopOverlay;
+    // v2.80：全页面键盘快捷键（泰英 2026-12-23 要求，电脑网页端）。
+    // 键位参考成熟方案：Anki 的 Space 翻卡/继续、1~4 答题自评，
+    // Quizlet 类闪卡的 ←/→ 翻卡、A~D 选选项，通用 / 与 Ctrl+K 搜索、
+    // ? 说明。护栏：输入框/文本域/下拉聚焦时不触发（Esc 除外）；
+    // Ctrl/⌘ 组合不抢（只接 Ctrl+K 搜索）；弹窗开着只接 Esc 与 ?；
+    // 长按连发（e.repeat）只放行翻卡/移动焦点，答题自评不连发防误触。
+    // 按键反馈只动 transform/box-shadow（.kbd-press/.kbd-focus-card），
+    // 不触发布局，动画不掉帧；reduced-motion 时无动画。
+    function openKbdHelp() { document.getElementById("kbd-help-modal").classList.remove("hidden"); }
+    function closeKbdHelp() { document.getElementById("kbd-help-modal").classList.add("hidden"); }
+    let kbdFocusCardId = null;
+    function kbdPressFx(el) {
+      if (!el) return;
+      el.classList.remove("kbd-press"); void el.offsetWidth; el.classList.add("kbd-press");
+      setTimeout(() => el.classList.remove("kbd-press"), 200);
+    }
+    function kbdAnyModalOpen() {
+      return MODAL_IDS.some((id) => { const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden"); });
+    }
+    function kbdCurrentCardEl() {
+      const gridId = currentTab === "tab-stubborn" ? "stubborn-cards-grid" : "flash-cards-grid";
+      const grid = document.getElementById(gridId);
+      if (!grid) return null;
+      if (kbdFocusCardId) { const f = document.getElementById("word-card-" + kbdFocusCardId);
+        if (f && grid.contains(f)) return f; }
+      // 单张模式网格里只有一张；双列取离视口顶最近的可见卡
+      const cards = grid.querySelectorAll('[id^="word-card-"]');
+      let best = null, bestDist = 1e9;
+      cards.forEach((c) => { const r = c.getBoundingClientRect();
+        if (r.bottom > 80 && r.top < window.innerHeight) {
+          const d = Math.abs(r.top - 90); if (d < bestDist) { bestDist = d; best = c; } } });
+      return best || cards[0] || null;
+    }
+    function kbdMoveGridFocus(dir) {
+      const gridId = currentTab === "tab-stubborn" ? "stubborn-cards-grid" : "flash-cards-grid";
+      const grid = document.getElementById(gridId); if (!grid) return false;
+      const cards = Array.from(grid.querySelectorAll('[id^="word-card-"]'));
+      if (!cards.length) return false;
+      const cur = kbdCurrentCardEl();
+      let idx = cur ? cards.indexOf(cur) : -1;
+      idx = Math.max(0, Math.min(cards.length - 1, idx + dir));
+      const target = cards[idx];
+      kbdFocusCardId = target.id.replace("word-card-", "");
+      cards.forEach((c) => c.classList.toggle("kbd-focus-card", c === target));
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      return true;
+    }
+    function kbdCurrentWord() {
+      const el = kbdCurrentCardEl();
+      if (!el) return null;
+      const id = el.id.replace("word-card-", "");
+      return (typeof VOCAB_DATA !== "undefined" ? VOCAB_DATA : []).find((w) => w.id === id) || null;
+    }
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeTopOverlay();
+      const t = e.target;
+      const inField = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+        t.tagName === "SELECT" || t.isContentEditable);
+      if (e.key === "Escape") {
+        if (inField) { t.blur(); return; }
+        closeTopOverlay(); return;
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        if (currentTab !== "tab-flash") switchTab("tab-flash");
+        const inp = document.getElementById("flash-search-input");
+        if (inp) { inp.focus(); inp.select(); }
+        return;
+      }
+      if (inField || e.ctrlKey || e.metaKey) return;
+      const key = e.key;
+      const lower = key.length === 1 ? key.toLowerCase() : key;
+      if (key === "?") {
+        e.preventDefault();
+        const m = document.getElementById("kbd-help-modal");
+        if (m.classList.contains("hidden")) openKbdHelp(); else closeKbdHelp();
+        return;
+      }
+      if (kbdAnyModalOpen()) return;
+      const TABS = ["tab-guide", "tab-plan", "tab-flash", "tab-quiz", "tab-stubborn", "tab-data"];
+      if (e.altKey && /^[1-6]$/.test(key)) {
+        e.preventDefault(); switchTab(TABS[Number(key) - 1]); return;
+      }
+      if (e.altKey) return;
+      if (key === "[" || key === "]") {
+        e.preventDefault();
+        const i = TABS.indexOf(currentTab);
+        switchTab(TABS[(i + (key === "]" ? 1 : TABS.length - 1)) % TABS.length]);
+        return;
+      }
+      if (key === "/") {
+        e.preventDefault();
+        if (currentTab !== "tab-flash") switchTab("tab-flash");
+        const inp = document.getElementById("flash-search-input");
+        if (inp) { inp.focus(); inp.select(); }
+        return;
+      }
+      // 测验页
+      if (currentTab === "tab-quiz") {
+        const q = quizState.questions[quizState.index];
+        const preStart = q && quizState.index === 0 && !quizState.started;
+        if ((key === " " || key === "Enter") && !e.repeat) {
+          e.preventDefault();
+          if (preStart) { startQuizRound(); return; }
+          if (!q) { startNewQuiz(); return; } // 总结页空格再来一轮
+          const list = document.getElementById("quiz-options-list");
+          if (!quizState.answered && list && list.classList.contains("quiz-options-blurred")) {
+            revealQuizOptions(); return;
+          }
+          if (quizState.answered) { nextQuizQuestion(); return; }
+          return;
+        }
+        if (key === "ArrowRight" && quizState.answered && !e.repeat) {
+          e.preventDefault(); nextQuizQuestion(); return;
+        }
+        if (lower === "r" && q && !e.repeat) {
+          e.preventDefault();
+          if (quizState.mode !== "zh" || quizState.answered) speakText(q.target.word, false);
+          return;
+        }
+        if (!q || preStart || e.repeat) return;
+        const optIdx = /^[1-4]$/.test(key) ? Number(key) - 1
+          : /^[a-d]$/.test(lower) ? lower.charCodeAt(0) - 97 : -1;
+        if (!quizState.answered && optIdx >= 0 && q.options[optIdx]) {
+          e.preventDefault();
+          const list = document.getElementById("quiz-options-list");
+          if (list && list.classList.contains("quiz-options-blurred")) { revealQuizOptions(); return; }
+          kbdPressFx(document.getElementById("qopt-" + q.options[optIdx].id));
+          handleQuizAnswer(q.options[optIdx].id);
+          return;
+        }
+        if (quizState.answered && /^[1-6]$/.test(key)) {
+          e.preventDefault();
+          const rows = document.querySelectorAll("#quiz-feedback-area .self-rate-row");
+          const pick = (row, i) => { const b = rows[row] && rows[row].querySelectorAll(".self-rate-btn")[i];
+            if (b && !b.disabled) { kbdPressFx(b); b.click(); } };
+          // 1真会 2推出来 3猜的（按钮序同此）；4先想起 5看选项想起 6看选项也没想起
+          if (key <= "3") pick(0, Number(key) - 1); else pick(1, Number(key) - 4);
+          return;
+        }
+        return;
+      }
+      // 闪卡 / 错题本
+      if (currentTab === "tab-flash" || currentTab === "tab-stubborn") {
+        const isFlash = currentTab === "tab-flash";
+        const single = isFlash ? flashViewMode === "single"
+          : (typeof stubbornViewMode !== "undefined" && stubbornViewMode === "single");
+        if (key === "ArrowLeft" || key === "ArrowRight" || lower === "j" || lower === "k") {
+          e.preventDefault();
+          const dir = (key === "ArrowRight" || lower === "j") ? 1 : -1;
+          if (single) {
+            if (typeof singleNavBoost === "function")
+              singleNavBoost(isFlash ? (dir > 0 ? "flashSingleNext" : "flashSinglePrev")
+                : (dir > 0 ? "stubbornSingleNext" : "stubbornSinglePrev"), dir);
+            if (isFlash) { dir > 0 ? flashSingleNext() : flashSinglePrev(); }
+            else { dir > 0 ? stubbornSingleNext() : stubbornSinglePrev(); }
+            kbdFocusCardId = null;
+          } else kbdMoveGridFocus(dir);
+          return;
+        }
+        if (e.repeat) return;
+        if (key === " " || key === "Enter" || lower === "r") {
+          e.preventDefault();
+          if (typeof batchController !== "undefined" && batchController.active) {
+            toggleBatchPause(); return;
+          }
+          const el = kbdCurrentCardEl();
+          if (key === " " && el && el.querySelector(".blind-blur:not(.revealed)")) {
+            revealBlindCard(el.id.replace("word-card-", ""), el); kbdPressFx(el); return;
+          }
+          const w = kbdCurrentWord();
+          if (w) { kbdPressFx(el); speakText(w.word, false); }
+          return;
+        }
+        if (lower === "p") {
+          e.preventDefault();
+          if (typeof batchController !== "undefined" && batchController.active) toggleBatchPause();
+          else if (isFlash) toggleFlashBatchPlay(); else toggleStubbornBatchPlay();
+          return;
+        }
+        if (isFlash && lower === "b") { e.preventDefault(); toggleBlindMode(); return; }
+        if (isFlash && lower === "v") {
+          e.preventDefault();
+          setFlashViewMode(flashViewMode === "single" ? "grid" : "single"); return;
+        }
+      }
     });
 
     // v2.13：弹窗锁背景滚动（泰英 2026-12-15 反馈：弹窗开着滚鼠标滚轮，
@@ -8272,7 +8504,7 @@
     // 函数不用逐个改；叠开（删除确认压在资源包弹窗上）只锁一次。
     const MODAL_IDS = ["word-popup-modal", "backup-modal", "changelog-modal",
       "about-modal", "update-modal", "voice-pack-modal", "voice-pack-delete-confirm",
-      "self-rate-cheat-modal", "learn-word-modal"];
+      "self-rate-cheat-modal", "learn-word-modal", "kbd-help-modal"];
     window.__modalScrollLockY = null;
     function syncModalScrollLock() {
       const anyOpen = MODAL_IDS.some((id) => {
@@ -13898,7 +14130,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.79";
+    const WEB_VERSION = "2.80";
     let changelogLoaded = false;
 
     function isInAppShell() {

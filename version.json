@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.79：各页签保持离开时的样子——闪卡选Day 14去测验回来仍是Day 14（动态选项重建不再冲掉选中词库/题库），测验英选中/中选英模式切页不再重置。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.80：全页面键盘快捷键（电脑网页端）——Space开始/显示选项/下一题、1~4或A~D选选项、答完1~3自评第一排4~6第二排、闪卡←/→翻卡Space显示中文或读词P连读、Alt+1~6切页签、/搜索、?看说明；输入框打字不触发。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "80c1906df4e4870cb705031a9f730441a729365ac1797e5a68153b153a7512bc",
-  "webVersion": "2.79"
+  "webSha256": "674a407555f43c3ecaeb0128cc72583c75d60e835d94f2f0b8c701dffb49bf87",
+  "webVersion": "2.80"
 }
