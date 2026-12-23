@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.89：修复用键盘时展开菜单胶囊出现焦点圈——鼠标点过的按钮点完释放焦点，非键盘导航不画圈，Tab导航保留蓝圈。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.90：紧急修复页面顶部显示代码注释文字——v2.88插入快捷键小字时劈开一条注释，尾巴露在页面上，已拼回完整注释并全站扫描无其他泄漏。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "98a46c7d10a58bfe5af44726813e3c3d6a9e28871aac54e41104a19b8b0d833d",
-  "webVersion": "2.89"
+  "webSha256": "bc89783c23321a1deac90fe3e5f492946a965a9b60d224cae327adbbfdc27954",
+  "webVersion": "2.90"
 }

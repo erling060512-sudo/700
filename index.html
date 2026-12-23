@@ -1625,7 +1625,7 @@
     </div>
   </div>
 
-  <!-- v1.47：底部垫高块已移到 </main>
+  <!-- v1.47：底部垫高块已移到 </main> 末尾（见下面）——它之前放在 body 顶部（顶栏前面），连读一显示就把整页内容往下顶 100vh，第一张卡被顶到 1500px 开外、平滑滚动要一路滑上去，看着就是大幅弹跳；垫高块只应放在内容最下面、往下撑页面。 -->
 
   <!-- v2.88：快捷键小字移到 main/header 外面（泰英 2026-12-23 反馈快速
        展开/收起菜单时小字错位卡顿）。根因：小字原在 main 里的各页签
@@ -1692,9 +1692,6 @@
           <div><span class="kbd-key">?</span> 全部快捷键</div>
           <div><span class="kbd-key">Esc</span> 关弹窗</div>
         </div></aside>
- 末尾（见下面）——它之前放在 body 顶部（顶栏前面），连读一显示就把整页内容往下顶 100vh，
-       第一张卡被顶到 1500px 开外、平滑滚动要一路滑上去，看着就是大幅弹跳；垫高块只应放在内容最下面、往下撑页面。 -->
-
   <!-- v1.34：测验“下一题”悬浮胶囊（底部居中样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；v2.81 泰英指出右箭头易误认快捷键，改回车符号 ↵；v2.87 下一题只用 Space/Enter，→ 不再下一题。 -->
   <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
     <button onpointerdown="quizNextBoost()" onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
@@ -14367,7 +14364,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.89";
+    const WEB_VERSION = "2.90";
     let changelogLoaded = false;
 
     function isInAppShell() {
