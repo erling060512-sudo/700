@@ -1665,8 +1665,8 @@
   <aside class="quiz-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-quiz"><div class="quiz-kbd-hint-inner">
           <div class="quiz-kbd-hint-title">⌨️ 测验快捷键</div>
           <div><span class="kbd-key">任意键</span> 显示选项</div>
-          <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 确认</div>
-          <div><span class="kbd-key">主键盘 1~4</span> 或 <span class="kbd-key">A~D</span> 选选项</div>
+          <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">W</span><span class="kbd-key">S</span> 框选 · <span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 确认</div>
+          <div><span class="kbd-key">主键盘 1~4</span> 选选项</div>
           <div><span class="kbd-key">R</span> 读词</div>
           <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
           <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
@@ -2634,9 +2634,9 @@
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
         <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 确认框住的选项 → 答完后下一题（一键走完全程）</td></tr>
         <tr><td><span class="kbd-key">任意键</span></td><td>选项还模糊时，随便按哪个键都先去掉模糊显示选项（这一下不选答案），第一个选项自动被浅绿框框住</td></tr>
-        <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span></td><td>上下移动浅绿框选选项（一开始框第一个，往下框第二个；到头再按绕回另一头）</td></tr>
+        <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span> 或 <span class="kbd-key">W</span> <span class="kbd-key">S</span></td><td>上下移动浅绿框选选项（W 同 ↑、S 同 ↓；一开始框第一个，往下框第二个；到头再按绕回另一头）</td></tr>
         <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>选项显示后，确认选择框住的那个选项（答完后则是下一题）</td></tr>
-        <tr><td><span class="kbd-key">主键盘 1~4</span> 或 <span class="kbd-key">A~D</span></td><td>直接选第 1~4 个选项（右侧小键盘数字不选选项；选项还模糊时先按一次只显示、不误选）</td></tr>
+        <tr><td><span class="kbd-key">主键盘 1~4</span></td><td>直接选第 1~4 个选项（ABCD 字母键与右侧小键盘数字都不选选项，防误触；选项还模糊时先按一次只显示、不误选）</td></tr>
         <tr><td><span class="kbd-key">R</span></td><td>英选中读题干词；中选英读已选/正确词（不提前泄露）</td></tr>
         <tr><td><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span></td><td>答完自评第一排：真会 / 推出来 / 猜的（小键盘数字也可以）</td></tr>
         <tr><td><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span></td><td>答完自评第二排：先想起 / 看选项想起 / 看选项也没想起（小键盘数字也可以）</td></tr>
@@ -8321,7 +8321,7 @@
     window.__zsb700CloseTopOverlay = closeTopOverlay;
     // v2.80：全页面键盘快捷键（泰英 2026-12-23 要求，电脑网页端）。
     // 键位参考成熟方案：Anki 的 Space 翻卡/继续、1~4 答题自评，
-    // Quizlet 类闪卡的 ←/→ 翻卡、A~D 选选项，通用 / 与 Ctrl+K 搜索、
+    // Quizlet 类闪卡的 ←/→ 翻卡，通用 / 与 Ctrl+K 搜索、
     // ? 说明。护栏：输入框/文本域/下拉聚焦时不触发（Esc 除外）；
     // Ctrl/⌘ 组合不抢（只接 Ctrl+K 搜索）；弹窗开着只接 Esc 与 ?；
     // 长按连发（e.repeat）只放行翻卡/移动焦点，答题自评不连发防误触。
@@ -8375,7 +8375,7 @@
     }
     // v2.83 测验上下键框选（泰英 2026-12-23）：任意键先去模糊、第一个
     // 选项自动浅绿框住，↑/↓ 移框（到头绕回），Enter 确认框住的；
-    // 1~4/A~D 直接选不变。鼠标悬停到哪个选项，框就跟到哪个，
+    // 主键盘 1~4 直接选不变（v2.94 起 ABCD 不选、W/S 上下框选）。鼠标悬停到哪个选项，框就跟到哪个，
     // 不出现鼠标一处、键盘框另一处。答完/新题清框、回到第一个。
     let kbdQuizOptIdx = 0;
     let kbdQuizFocusVisible = false;
@@ -8493,9 +8493,10 @@
           return;
         }
         // v2.83：↑/↓ 移浅绿框（长按可连移，到头绕回另一头）
-        if ((key === "ArrowUp" || key === "ArrowDown") && q && !preStart && !quizState.answered) {
+        // v2.94：W 同 ↑、S 同 ↓（泰英 2026-12-23 要求），A/D 不选防误触
+        if ((key === "ArrowUp" || key === "ArrowDown" || lower === "w" || lower === "s") && q && !preStart && !quizState.answered) {
           e.preventDefault();
-          kbdMoveQuizFocus(key === "ArrowDown" ? 1 : -1);
+          kbdMoveQuizFocus((key === "ArrowDown" || lower === "s") ? 1 : -1);
           return;
         }
         // v2.87：→ 不再下一题（泰英要求），下一题只用 Space/Enter
@@ -8509,8 +8510,8 @@
         // 主键盘 1~4 照常选；答完 1~6 自评主/小键盘都可以（下面自评
         // 分支不分键盘）。靠 e.code 的 Numpad 前缀区分，e.key 两边相同。
         const isNumpadDigit = /^Numpad\d$/.test(e.code || "");
-        const optIdx = (!isNumpadDigit && /^[1-4]$/.test(key)) ? Number(key) - 1
-          : /^[a-d]$/.test(lower) ? lower.charCodeAt(0) - 97 : -1;
+        // v2.94：ABCD 字母键取消选选项（泰英要求，防误触），只留主键盘 1~4
+        const optIdx = (!isNumpadDigit && /^[1-4]$/.test(key)) ? Number(key) - 1 : -1;
         if (!quizState.answered && optIdx >= 0 && q.options[optIdx]) {
           e.preventDefault();
           kbdQuizOptIdx = optIdx; kbdShowQuizFocus();
@@ -14256,7 +14257,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.93";
+    const WEB_VERSION = "2.94";
     let changelogLoaded = false;
 
     function isInAppShell() {
