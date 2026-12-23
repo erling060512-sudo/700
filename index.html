@@ -1586,10 +1586,10 @@
   <!-- v1.47：底部垫高块已移到 </main> 末尾（见下面）——它之前放在 body 顶部（顶栏前面），连读一显示就把整页内容往下顶 100vh，
        第一张卡被顶到 1500px 开外、平滑滚动要一路滑上去，看着就是大幅弹跳；垫高块只应放在内容最下面、往下撑页面。 -->
 
-  <!-- v1.34：测验“下一题”悬浮胶囊（底部居中样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；横着的“下一题”箭头保留。 -->
+  <!-- v1.34：测验“下一题”悬浮胶囊（底部居中样式）——电脑和手机都用这一个，居中悬浮的圆角胶囊，浮在屏幕底部上方、两边留空。平时隐藏，答完题才显示；v2.81 泰英指出右箭头易误认快捷键，改回车符号 ↵（Enter/Space/→ 都能下一题）。 -->
   <div id="quiz-next-bottom-bar" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
     <button onpointerdown="quizNextBoost()" onclick="nextQuizQuestion()" id="quiz-next-bottom-btn" class="w-full py-3.5 rounded-full bg-[#1e3a8a] hover:bg-blue-900 text-white text-base font-extrabold shadow-xl transition">
-      ➡️ 下一题
+      ↵ 下一题
     </button>
   </div>
 
@@ -2528,7 +2528,7 @@
         <tr><td><span class="kbd-key">R</span></td><td>英选中读题干词；中选英读已选/正确词（不提前泄露）</td></tr>
         <tr><td><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span></td><td>答完自评第一排：真会 / 推出来 / 猜的</td></tr>
         <tr><td><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span></td><td>答完自评第二排：先想起 / 看选项想起 / 看选项也没想起</td></tr>
-        <tr><td><span class="kbd-key">→</span></td><td>答完后下一题</td></tr>
+        <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">→</span></td><td>答完后下一题（按钮上 ↵ 就是回车）</td></tr>
       </table>
       <p class="text-xs text-slate-500">在搜索框、存档框等输入框里打字时，快捷键不会触发；带 Ctrl/⌘ 的浏览器组合键也不抢。</p>
       <button onclick="closeKbdHelp()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
@@ -13418,7 +13418,7 @@
       const bottomBtn = document.getElementById("quiz-next-bottom-btn");
       if (bottomBar && bottomBtn) {
         const isLastQ = quizState.index + 1 >= quizState.questions.length;
-        bottomBtn.textContent = isLastQ ? "📊 查看本轮测验成绩报告" : "➡️ 下一题";
+        bottomBtn.textContent = isLastQ ? "📊 查看本轮测验成绩报告" : "↵ 下一题";
         bottomBar.classList.remove("hidden");
       }
 
@@ -14130,7 +14130,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.80";
+    const WEB_VERSION = "2.81";
     let changelogLoaded = false;
 
     function isInAppShell() {
