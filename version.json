@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.99：顺序连读时返回顶部按钮不再上移、始终固定右下角，连读结束不跳。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v3.00：英选中/中选英大数字改显示最近一次第一轮正确率，小字上次→这次，不再合并多天平均。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "a7c364ad490f9798736de2edb9580108e689622c3432ce060be1c8d42d930077",
-  "webVersion": "2.99"
+  "webSha256": "2c997567c438f924787bfe80f31ff9238f0279e43cc1a310231ad56f644d1342",
+  "webVersion": "3.00"
 }

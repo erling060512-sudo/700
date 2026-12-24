@@ -6235,13 +6235,14 @@
         const key = quizHistoryGroupKeyOf(h);
         const g = groupMap.get(key) || {
           scopes: quizHistoryScopes(h), latestT: 0,
-          en: { total: 0, correct: 0, rounds: 0, reactionSum: 0, reactionCorrect: 0, durationSum: 0 },
-          zh: { total: 0, correct: 0, rounds: 0, reactionSum: 0, reactionCorrect: 0, durationSum: 0 }
+          en: { total: 0, correct: 0, rounds: 0, reactionSum: 0, reactionCorrect: 0, durationSum: 0, firsts: [] },
+          zh: { total: 0, correct: 0, rounds: 0, reactionSum: 0, reactionCorrect: 0, durationSum: 0, firsts: [] }
         };
         g.latestT = Math.max(g.latestT, h.t);
         if (summaryMarks[i].isFirst) {
           const bucket = h.mode === "zh" ? g.zh : g.en;
           bucket.total += h.total; bucket.correct += h.correct; bucket.rounds++;
+          bucket.firsts.push(h);
           // v2.40 D：反应按答对题数加权（avgReactionSec 只统计答对题）
           if (h.avgReactionSec !== null && h.avgReactionSec !== undefined && h.correct > 0) {
             bucket.reactionSum += h.avgReactionSec * h.correct;
@@ -6251,13 +6252,15 @@
         }
         groupMap.set(key, g);
       });
-      const modeAvgReaction = (b) => b.reactionCorrect
-        ? Math.round((b.reactionSum / b.reactionCorrect) * 10) / 10 : null;
+      // v3.00 与学习数据页同口径：大数字=最近一次第一轮，不合并平均
       const modeSummary = (b) => b.total ? {
-        "正确率百分比_仅当天第一轮": Math.round((b.correct / b.total) * 100),
-        "答对题数": b.correct, "总题数": b.total, "当天第一轮轮数": b.rounds,
-        "答对平均反应秒数_仅当天第一轮": modeAvgReaction(b),
-        "整轮用时秒数合计_仅当天第一轮": Math.round(b.durationSum * 10) / 10
+        "最近一次第一轮正确率百分比": b.firsts[b.firsts.length - 1].accuracy,
+        "上次第一轮正确率百分比": b.firsts.length > 1 ? b.firsts[b.firsts.length - 2].accuracy : null,
+        "最近一次第一轮答对题数": b.firsts[b.firsts.length - 1].correct,
+        "最近一次第一轮总题数": b.firsts[b.firsts.length - 1].total,
+        "当天第一轮轮数": b.rounds, "第一轮总题数合计_仅样本量": b.total,
+        "最近一次第一轮答对平均反应秒数": b.firsts[b.firsts.length - 1].avgReactionSec ?? null,
+        "最近一次第一轮整轮用时秒数": Math.round((b.firsts[b.firsts.length - 1].durationSec || 0) * 10) / 10
       } : null;
       const modeComparison = Array.from(groupMap.values())
         .sort((a, b) => b.latestT - a.latestT)
@@ -6265,26 +6268,27 @@
           const en = modeSummary(g.en), zh = modeSummary(g.zh);
           let gap = "这个组合只测过一种模式，暂时比不出差距。现在以英选中为主，中选英暂时不测不影响记录。";
           if (en && zh) {
-            const diff = en["正确率百分比_仅当天第一轮"] - zh["正确率百分比_仅当天第一轮"];
+            const diff = en["最近一次第一轮正确率百分比"] - zh["最近一次第一轮正确率百分比"];
             gap = diff >= 10
               ? "中选英比英选中低 " + diff + " 个百分点，这批词偏眼熟没真记住。"
               : diff <= -10
                 ? "英选中比中选英低 " + (-diff) + " 个百分点，看词认义偏弱。"
                 : "两种模式只差 " + Math.abs(diff) + " 个百分点，认词和想词比较接近。";
-            if (zh["当天第一轮轮数"] < 3 || zh["总题数"] < 30) {
-              gap += "中选英样本很少（" + zh["当天第一轮轮数"] + " 个第一轮、" + zh["总题数"] +
+            if (zh["当天第一轮轮数"] < 3 || zh["第一轮总题数合计_仅样本量"] < 30) {
+              gap += "中选英样本很少（" + zh["当天第一轮轮数"] + " 个第一轮、" + zh["第一轮总题数合计_仅样本量"] +
                 " 题），差距仅供参考，不要据此施压；学习者现在以英选中为主、中选英暂时还不行。";
             }
           }
-          const enReact = modeAvgReaction(g.en), zhReact = modeAvgReaction(g.zh);
+          const enReact = en ? en["最近一次第一轮答对平均反应秒数"] : null;
+          const zhReact = zh ? zh["最近一次第一轮答对平均反应秒数"] : null;
           let reactGap = "这个组合还凑不齐两种模式的答对反应，暂时比不出反应差距。";
           if (enReact !== null && zhReact !== null) {
             const rd = Math.round((zhReact - enReact) * 10) / 10;
-            reactGap = "英选中答对平均反应 " + enReact + " 秒、中选英 " + zhReact + " 秒" +
+            reactGap = "最近一次第一轮英选中答对平均反应 " + enReact + " 秒、中选英 " + zhReact + " 秒" +
               (rd >= 0.3 ? "，中选英慢 " + rd + " 秒——看中文想英文更费劲，偏眼熟未熟练。"
                : rd <= -0.3 ? "，英选中慢 " + Math.abs(rd) + " 秒——看词认义反应偏慢。"
                : "，两种模式反应接近。") +
-              (zh && (zh["当天第一轮轮数"] < 3 || zh["总题数"] < 30)
+              (zh && (zh["当天第一轮轮数"] < 3 || zh["第一轮总题数合计_仅样本量"] < 30)
                 ? "中选英样本很少，反应差距仅供参考、不要施压。" : "");
           }
           return {
@@ -6773,28 +6777,30 @@
         '<button class="learn-group-chip' + (g.key === quizHistoryGroupKey ? " active" : "") +
         '" onclick="selectQuizHistoryGroup(\'' + g.key + '\')">' +
         escapeHtml(g.label) + "</button>").join("");
-      // 两种模式分开统计（同组合内、按题数加权，不是轮次平均）。
-      // v2.38：只算当天第一轮——同日错后重练的巩固轮正确率天然偏高，
-      // 混进来会把真掌握和模式差距都算虚高。
+      // 两种模式分开统计（同组合内）。v2.38：只看当天第一轮——
+      // 同日错后重练的巩固轮正确率天然偏高，混进来会算虚高。
+      // v3.00：大数字=最近一次第一轮，不合并多天第一轮平均。
       const groupMarks = annotateQuizRounds(hist)
         .filter((_, i) => quizHistoryGroupKeyOf(hist[i]) === quizHistoryGroupKey);
       const modeStat = (mode) => {
-        let total = 0, correct = 0, rounds = 0, reactionSum = 0, reactionCorrect = 0, durationSum = 0;
-        // v2.95 兜底：该模式有完成轮却没有第一轮标注时按全部轮次
-        // 算，绝不显示还没测过与下面柱状图自相矛盾。
+        // v3.00 泰英定：大数字只显示最近一次第一轮，不把多天第一轮
+        // 合并平均（昨天66%+今天100%合成83%看不出进步）；小字写
+        // 上次第一轮→这次。反应/用时同样取最近一次第一轮。
+        // v2.95 兜底保留：有完成轮却没有第一轮标注时按全部轮次的
+        // 最近一轮算，绝不显示还没测过与下面柱状图自相矛盾。
         const hasFirst = groupHist.some((h, i) => h.mode === mode && groupMarks[i].isFirst);
-        groupHist.forEach((h, i) => {
-          if (h.mode === mode && (groupMarks[i].isFirst || !hasFirst)) {
-            total += h.total; correct += h.correct; rounds++;
-            if (h.avgReactionSec !== null && h.avgReactionSec !== undefined && h.correct > 0) {
-              reactionSum += h.avgReactionSec * h.correct; reactionCorrect += h.correct;
-            }
-            durationSum += h.durationSec || 0;
-          }
-        });
-        return { total, correct, rounds, pct: total ? Math.round((correct / total) * 100) : null,
-          avgReaction: reactionCorrect ? Math.round((reactionSum / reactionCorrect) * 10) / 10 : null,
-          durationSum: Math.round(durationSum * 10) / 10 };
+        const firsts = groupHist.filter((h, i) => h.mode === mode && (groupMarks[i].isFirst || !hasFirst));
+        const latestFirst = firsts[firsts.length - 1] || null;
+        const prevFirst = firsts.length > 1 ? firsts[firsts.length - 2] : null;
+        return { total: firsts.reduce((a, h) => a + h.total, 0),
+          correct: latestFirst ? latestFirst.correct : 0,
+          latestTotal: latestFirst ? latestFirst.total : 0,
+          rounds: firsts.length,
+          pct: latestFirst ? latestFirst.accuracy : null,
+          prevPct: prevFirst ? prevFirst.accuracy : null,
+          avgReaction: latestFirst && latestFirst.avgReactionSec !== null && latestFirst.avgReactionSec !== undefined
+            ? latestFirst.avgReactionSec : null,
+          durationSum: latestFirst ? Math.round((latestFirst.durationSec || 0) * 10) / 10 : 0 };
       };
       const en = modeStat("en"), zh = modeStat("zh");
       let gapSentence;
@@ -6814,7 +6820,7 @@
         }
         if (en.avgReaction !== null && zh.avgReaction !== null) {
           const rd = Math.round((zh.avgReaction - en.avgReaction) * 10) / 10;
-          gapSentence += "反应上英选中平均 " + en.avgReaction + " 秒、中选英 " + zh.avgReaction + " 秒" +
+          gapSentence += "最近一次第一轮反应上英选中 " + en.avgReaction + " 秒、中选英 " + zh.avgReaction + " 秒" +
             (rd >= 0.3 ? "，中选英慢 " + rd + " 秒，看中文想英文更费劲。" :
              rd <= -0.3 ? "，英选中慢 " + Math.abs(rd) + " 秒，看词认义反应偏慢。" : "，两种模式反应接近。");
         }
@@ -6829,9 +6835,11 @@
         '<div class="learn-progress"><div class="learn-progress-fill ' + cls +
           '" style="width:' + (stat.pct || 0) + '%"></div></div>' +
         '<p class="learn-note">' + (stat.rounds
-          ? "当天第一轮答对 " + stat.correct + " / 共 " + stat.total + " 题（" + stat.rounds + " 个第一轮）" +
+          ? "最近一次第一轮答对 " + stat.correct + " / 共 " + stat.latestTotal + " 题" +
+            (stat.prevPct === null ? "（目前只有这一个第一轮）"
+              : " · 上次第一轮 " + stat.prevPct + "% → 这次 " + stat.pct + "%") +
             '<br>答对平均反应 <span class="learn-reaction-strong">' +
-            (stat.avgReaction === null ? "—" : stat.avgReaction + " 秒") + '</span> · 第一轮整轮用时合计 ' +
+            (stat.avgReaction === null ? "—" : stat.avgReaction + " 秒") + '</span> · 这轮整轮用时 ' +
             formatLearnDuration(stat.durationSum)
           : "还没测过这个模式") + '</p></div>';
       // 最近 20 轮走势柱状图（左旧右新，蓝=英选中、琥珀=中选英）。
@@ -14295,7 +14303,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.99";
+    const WEB_VERSION = "3.00";
     let changelogLoaded = false;
 
     function isInAppShell() {
