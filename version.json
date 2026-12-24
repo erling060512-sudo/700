@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.06：学习情况总评改图文结合（进度环、短板对比条、行动卡按钮、指标块、三色条），数据口径不变；选词库改暂存确认，点空白取消不应用。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v3.07：手机/平板触屏不显示电脑键盘快捷键提示（六页签右侧小字与顶栏「快捷键」按钮只在电脑鼠标/触控板宽屏显示），快捷键功能不变。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "e3efff326c874e6840e6237764d54dd66556cee4828e59d612487eac273b8fdf",
-  "webVersion": "3.06"
+  "webSha256": "53dcff16fd6974e9442b16f7c2e5d6bff8b401dad5c4c17cd0354b87376d8e8a",
+  "webVersion": "3.07"
 }

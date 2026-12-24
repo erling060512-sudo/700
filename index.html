@@ -336,7 +336,12 @@
        在画面中部（top:50% 居中），顶栏展开/收起都不动它、不错位；
        窄屏/手机完全隐藏不占地方，提示不挡点击。 */
     .quiz-kbd-hint, .page-kbd-hint { display:none; }
-    @media (min-width:1024px) {
+    /* 手机/平板触屏不显示快捷键提示、顶栏「⌨️ 快捷键」按钮也不露（泰英 2026-12-24）：
+       显示条件在宽度 ≥1024px 之外再要求 hover:hover 且 pointer:fine（鼠标/触控板），
+       手机横屏、大屏触屏都进不来，main 也不再预留右侧提示栏；电脑显示与快捷键功能不变。 */
+    #btn-kbd-help { display:none; }
+    @media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+      #btn-kbd-help { display:flex; }
       main { margin-right:228px !important; }
       /* v2.88：小字已移到 main 外（见 </main> 后注释），fixed 相对视口
          固定；translate3d 让它独占合成层，顶栏/main 动画期间不重绘、
@@ -15377,7 +15382,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.06";
+    const WEB_VERSION = "3.07";
     let changelogLoaded = false;
 
     function isInAppShell() {
