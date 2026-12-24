@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.03：闪卡Shift连读3遍（错题本同口径），回车读一遍保留，小字与快捷键说明同步。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v3.04：拓展考点短语整条链接（括号可有可无匹配，leave a (good/bad) impression on sb. 整条可点），补齐拓展独有短语与词形弹卡音标/词性/中文释义。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "06e3e4b6d663f06b42e82cd5892750d2e1a931f596f0a138cd9129fb00d0d612",
-  "webVersion": "3.03"
+  "webSha256": "6cc5a79b719d13b23ab0b3b20816626f055e499df5f576637fde2497d766969c",
+  "webVersion": "3.04"
 }

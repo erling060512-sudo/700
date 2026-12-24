@@ -3798,6 +3798,44 @@
       POPUP_BY_WORD.set(item.word.toLowerCase().trim(), { word: item.word, phonetic: item.phonetic, pos: item.pos, meaning: item.meaning, id: item.id });
     });
 
+    // v3.04：拓展考点里出现、但不在词表/related_words 里的单个词（缩写、英式拼写、
+    // 不规则变化形等）补进弹卡索引，点开同样有音标/词性/中文释义；只补索引不改词表，
+    // 错例 advices、后缀碎片（-ess/-ly 等）故意不收、保持纯文本。
+    const EXTRA_POPUP_WORDS = [
+      ["ad", "[æd]", "n.", "广告"],
+      ["car", "[kɑː(r)]", "n.", "汽车"],
+      ["auto", "[ˈɔːtəʊ]", "n.", "汽车（automobile 的缩写）"],
+      ["CV", "[ˌsiː ˈviː]", "n.", "简历"],
+      ["part", "[pɑːt]", "n.", "部件，部分"],
+      ["find", "[faɪnd]", "v.", "发现"],
+      ["lay", "[leɪ]", "v.", "躺（lie 的过去式）"],
+      ["lain", "[leɪn]", "v.", "躺（lie 的过去分词）"],
+      ["withstood", "[wɪðˈstʊd]", "v.", "抵挡，经受住（withstand 的过去式/过去分词）"],
+      ["beaten", "[ˈbiːtn]", "v.", "打，打败（beat 的过去分词）"],
+      ["chose", "[tʃəʊz]", "v.", "选择（choose 的过去式）"],
+      ["chosen", "[ˈtʃəʊzn]", "v.", "选择（choose 的过去分词）"],
+      ["congratulations", "[kənˌɡrætʃuˈleɪʃnz]", "n.", "祝贺（常用复数）"],
+      ["licence", "[ˈlaɪsns]", "n.", "执照，许可证（英式拼写）"],
+      ["behaviour", "[bɪˈheɪvjə(r)]", "n.", "举止，行为（英式拼写）"],
+      ["overcame", "[ˌəʊvəˈkeɪm]", "v.", "战胜，克服（overcome 的过去式）"],
+      ["shook", "[ʃʊk]", "v.", "摇动，颤抖，震动（shake 的过去式）"],
+      ["shaken", "[ˈʃeɪkən]", "v.", "摇动，颤抖，震动（shake 的过去分词）"],
+      ["spoilt", "[spɔɪlt]", "v.", "损坏，宠坏，溺爱（spoil 的过去式/过去分词，英式）"],
+      ["undertook", "[ˌʌndəˈtʊk]", "v.", "承担，担任（undertake 的过去式）"],
+      ["undertaken", "[ˌʌndəˈteɪkən]", "v.", "承担，担任（undertake 的过去分词）"],
+      ["withdrew", "[wɪðˈdruː]", "v.", "收回，撤销，撤退（withdraw 的过去式）"],
+      ["withdrawn", "[wɪðˈdrɔːn]", "v.", "收回，撤销，撤退（withdraw 的过去分词）"],
+      ["can", "[kæn]", "modal v.", "能，会"],
+      ["could", "[kʊd]", "modal v.", "能（can 的过去式/委婉说法）"]
+    ];
+    EXTRA_POPUP_WORDS.forEach(([word, phonetic, pos, meaning]) => {
+      const k = word.toLowerCase();
+      if (!POPUP_BY_WORD.has(k)) POPUP_BY_WORD.set(k, { word, phonetic, pos, meaning });
+    });
+    // related_words 里 customer 的词性是空的，弹卡不能缺词性，补 n.（只补索引）
+    const customerHit = POPUP_BY_WORD.get("customer");
+    if (customerHit && !customerHit.pos) customerHit.pos = "n.";
+
     // 轻量词形还原：去 -s / -es / -ed / -ing / -ies 找原形
     function lookupPopupWord(raw) {
       if (!raw) return null;
@@ -4049,18 +4087,59 @@
           if (!PHRASE_BY_TEXT.has(key)) PHRASE_BY_TEXT.set(key, { word: r.word, phonetic: r.phonetic || PHRASE_IPA_MAP[key] || "", pos: "短语", meaning: r.meaning, key });
         }
       }
+      // v3.04：只出现在拓展考点里、短语栏和 related_words 都没有的整短语补进索引
+      // （泰英 2026-12-24 截图 impress 指出：短语不能只链中间一个词，要整条链、
+      // 点开读整条、弹卡带短语音标和中文释义；单词仍是单词）。释义取拓展原文，
+      // 音标逐词拼（弱读功能词同 PHRASE_IPA_MAP 口径）。只补索引不改词表一字。
+      const EXTRA_DERIVATIVE_PHRASES = [
+        ["be absorbed in doing sth.", "[bi əbˈzɔːbd ɪn ˈduːɪŋ ˈsʌmθɪŋ]", "全神贯注于做某事"],
+        ["take action", "[teɪk ˈækʃn]", "采取行动"],
+        ["take measures", "[teɪk ˈmeʒəz]", "采取措施"],
+        ["It is advised that", "[ɪt ɪz ədˈvaɪzd ðæt]", "建议……（从句用 should 型虚拟语气）"],
+        ["It is essential that", "[ɪt ɪz ɪˈsenʃl ðæt]", "……是必要的（从句用 should 型虚拟语气）"],
+        ["play a decisive/crucial role in sth.", "[pleɪ ə dɪˈsaɪsɪv/ˈkruːʃl rəʊl ɪn ˈsʌmθɪŋ]", "在…中起到重要作用"],
+        ["deserve/need/want/require repairing", "[dɪˈzɜːv/niːd/wɒnt/rɪˈkwaɪə rɪˈpeərɪŋ]", "值得/需要修理（主动形式表被动意义）"],
+        ["deserve/need/want/require to be repaired", "[dɪˈzɜːv/niːd/wɒnt/rɪˈkwaɪə tə bi rɪˈpeəd]", "值得/需要被修理"],
+        ["try to do", "[traɪ tə duː]", "尽力去做"],
+        ["abuse one’s power", "[əˈbjuːz wʌnz ˈpaʊə(r)]", "滥用职权"],
+        ["object to", "[əbˈdʒekt tuː]", "反对"],
+        ["stick to", "[stɪk tuː]", "坚持"],
+        ["insist on", "[ɪnˈsɪst ɒn]", "坚持（观点，看法）"],
+        ["resist the temptation", "[rɪˈzɪst ðə tempˈteɪʃn]", "抵制诱惑"],
+        ["to do sth.", "[tə duː ˈsʌmθɪŋ]", "做某事"],
+        ["doing sth.", "[ˈduːɪŋ ˈsʌmθɪŋ]", "做某事"]
+      ];
+      EXTRA_DERIVATIVE_PHRASES.forEach(([word, phonetic, meaning]) => {
+        const key = normPhraseKey(stripParensForKey(word));
+        if (!PHRASE_BY_TEXT.has(key)) PHRASE_BY_TEXT.set(key, { word, phonetic, pos: "短语", meaning, key });
+        // 弯撇/直撇两种写法都认（abuse one's power）
+        const altKey = key.replace(/’/g, "'");
+        if (altKey !== key && !PHRASE_BY_TEXT.has(altKey)) PHRASE_BY_TEXT.set(altKey, { word, phonetic, pos: "短语", meaning, key: altKey });
+      });
     })();
     function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
     // 最长优先：短语匹配按 key 长度从长到短排，长的先试；“...”可匹配“...”或“…”（前后可带空格）
     const PHRASE_KEYS = [...PHRASE_BY_TEXT.keys()].sort((a, b) => b.length - a.length);
-    const PHRASE_RE = new RegExp("(^|[^A-Za-z])(" + PHRASE_KEYS.map(k => {
-      let p = escapeRegExp(k);
-      p = p.replace(/\\\.\s*\\\.\s*\\\./g, "(?:\\s*(?:\\.\\.\\.|…)\\s*)");
-      return p + "\\.?";
-    }).join("|") + ")(?![A-Za-z])", "gi");
+    // v3.04：括号可有可无地整条匹配——索引键去掉了括号段（如 leave a impression
+    // on sb），原文却写 leave a (good/bad) impression on sb.，旧正则对不上、只链
+    // 中间 impression 一个词（泰英截图）。现每个词可被括号包住、词与词之间可插
+    // 一段括号，如 (doing) 两种写法都认；末尾句点不吃省略号的第一点
+    // （On behalf of... 不再链成 On behalf of.）。
+    function phraseKeyPattern(k) {
+      return k.split(" ").map(tok => {
+        let p = escapeRegExp(tok);
+        p = p.replace(/\\\.\s*\\\.\s*\\\./g, "(?:\\s*(?:\\.\\.\\.|…)\\s*)");
+        return "(?:\\(" + p + "\\)|" + p + ")";
+      }).join("\\s+(?:\\([^)]*\\)\\s+)?");
+    }
+    const PHRASE_RE = new RegExp("(^|[^A-Za-z])(" + PHRASE_KEYS.map(k => phraseKeyPattern(k) + "(?:\\.(?!\\.))?").join("|") + ")(?![A-Za-z])", "gi");
     function lookupPhrase(text) {
       if (!text) return null;
-      return PHRASE_BY_TEXT.get(normPhraseKey(stripParensForKey(text))) || null;
+      // 先按去掉括号段查（leave a (good/bad) impression -> leave a impression），
+      // 再按去掉括号符号、保留括号内词查（at the risk of (doing) sth -> ...doing sth）
+      return PHRASE_BY_TEXT.get(normPhraseKey(stripParensForKey(text)))
+        || PHRASE_BY_TEXT.get(normPhraseKey(String(text).replace(/[()（）]/g, " ")))
+        || null;
     }
 
     function escapeHtml(s) {
@@ -8735,13 +8814,17 @@
       text = text.replace(/\[[^\]]*\]/g, " ");
       text = text.replace(/[əˈˌːɔæʃʒθðŋʊɪɛɒʌɑɜɡɹɫ]/g, " ");
       text = text.replace(/[’‘]/g, "'");
-      // 1. 剥离括号注释，如 (=be addicted to)、（强调动作）、(to)、(doing)
+      // 1. 剥离括号注释，如 (=be addicted to)、（强调动作）、(to)、(doing)；
+      // v3.04 例外：括号里是斜杠二选一的实词（(good/bad)）取第一个读，
+      // leave a (good/bad) impression 读 leave a good impression，不读成 a impression
+      text = text.replace(/\(([A-Za-z]+)\/[A-Za-z]+\)/g, "$1");
       text = text.replace(/\([^)]*\)/g, " ");
       text = text.replace(/（[^）]*）/g, " ");
       // 2. 剥离所有中文字符及中文标点
       text = text.replace(/[\u4e00-\u9fa5，。！？；：“”‘’（）【】、…=]/g, " ");
       // 3. 处理斜杠同义表达，取第一个自然搭配词（如 attach importance/significance to -> attach importance to）
-      text = text.replace(/([a-zA-Z]+)\/[a-zA-Z]+/g, "$1");
+      // v3.04：斜杠链（deserve/need/want/require repairing）整链取第一个，后面保留
+      text = text.replace(/([a-zA-Z]+)(?:\/[a-zA-Z]+)+/g, "$1");
       if (text.includes("/")) {
         text = text.split("/")[0];
       }
@@ -15078,7 +15161,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.03";
+    const WEB_VERSION = "3.04";
     let changelogLoaded = false;
 
     function isInAppShell() {
