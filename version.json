@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v2.98：闪卡/测验词库下拉点开时当前选中项居中显示（只居中、不改高亮）。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v2.99：顺序连读时返回顶部按钮不再上移、始终固定右下角，连读结束不跳。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "ea8319dcd6f55342149c774a917dd7524299178f30a34f15c82d5818c69f7d1b",
-  "webVersion": "2.98"
+  "webSha256": "a7c364ad490f9798736de2edb9580108e689622c3432ce060be1c8d42d930077",
+  "webVersion": "2.99"
 }

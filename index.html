@@ -229,14 +229,14 @@
       background: var(--frost-noise), linear-gradient(135deg, rgba(30,58,110,0.88), rgba(15,35,70,0.85));
       color: #eaf3ff; border-color: rgba(147,197,253,0.45);
     }
-    /* v2.40 L2/C：底部胶囊出现时 transform 上移避让（与 show/scrolling/active
-       组合对齐）；连读条更高，单独更高一档 btt-raised-batch，两者同现取高档 */
+    /* v2.40 L2/C：底部胶囊（测验下一题/多选确认）出现时 transform 上移
+       避让（与 show/scrolling/active 组合对齐）。v2.99 泰英要求：顺序
+       连读时返回顶部不要往上移、始终固定右下角，连读结束也不跳——
+       删掉连读条那一档更高避让（原 btt-raised-batch），连读条出现/
+       消失都不再动这个按钮。 */
     body.btt-raised #back-to-top-fab { transform: translateY(-66px) scale(0.92); }
     body.btt-raised #back-to-top-fab.show { transform: translateY(-74px) scale(1); }
     body.btt-raised #back-to-top-fab.show:active { transform: translateY(-74px) scale(0.94); }
-    body.btt-raised-batch #back-to-top-fab { transform: translateY(-120px) scale(0.92); }
-    body.btt-raised-batch #back-to-top-fab.show { transform: translateY(-128px) scale(1); }
-    body.btt-raised-batch #back-to-top-fab.show:active { transform: translateY(-128px) scale(0.94); }
     /* 连读条底距带安全区（手势区不压条） */
     #batch-floating-bar { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
 
@@ -7684,7 +7684,7 @@
     // 变淡计时器只起一个、到期按最后滚动时刻补齐 180ms 再恢复。
     let backToTopBtnEl = null;
     let backToTopBarEls = null;
-    let backToTopWritten = { show: null, scrolling: null, raised: null, raisedBatch: null };
+    let backToTopWritten = { show: null, scrolling: null, raised: null };
     function writeBttClass(el, cls, on, key) {
       if (backToTopWritten[key] === on) return;
       backToTopWritten[key] = on;
@@ -7697,8 +7697,8 @@
       if (!backToTopBarEls) {
         backToTopBarEls = {
           quiz: document.getElementById("quiz-next-bottom-bar"),
-          pill: document.getElementById("bank-confirm-pill"),
-          batch: document.getElementById("batch-floating-bar")
+          pill: document.getElementById("bank-confirm-pill")
+          // v2.99：连读条不再让返回顶部上移避让（泰英：始终固定右下角）
         };
       }
       const modalLocked = window.__modalScrollLockY != null;
@@ -7728,10 +7728,8 @@
       const bottomBarUp = [backToTopBarEls.quiz, backToTopBarEls.pill]
         .some((el) => el && !el.classList.contains("hidden"));
       writeBttClass(document.body, "btt-raised", bottomBarUp, "raised");
-      // v2.41 C：连读条出现时更高一档避让（CSS btt-raised-batch v2.40
-      // 已备好、JS 一直没接；连读条底距已带 safe-area）
-      const batchBarUp = !!(backToTopBarEls.batch && !backToTopBarEls.batch.classList.contains("hidden"));
-      writeBttClass(document.body, "btt-raised-batch", batchBarUp, "raisedBatch");
+      // v2.99：连读条出现/结束都不动返回顶部（删原 btt-raised-batch
+      // 更高一档避让），按钮始终固定右下角、连读结束不跳。
     }
     function backToTop() {
       // 连读钉卡中点返回顶部 = 手动滑开当前词（同 v2.19 口径）：只松开
@@ -7742,7 +7740,7 @@
     }
     document.addEventListener("DOMContentLoaded", () => {
       updateBackToTop(window.scrollY);
-      ["quiz-next-bottom-bar", "bank-confirm-pill", "batch-floating-bar"].forEach((id) => {
+      ["quiz-next-bottom-bar", "bank-confirm-pill"].forEach((id) => {
         const el = document.getElementById(id);
         if (el && window.MutationObserver) {
           new MutationObserver(() => updateBackToTop(window.scrollY)).observe(el, { attributes: true, attributeFilter: ["class"] });
@@ -14297,7 +14295,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.98";
+    const WEB_VERSION = "2.99";
     let changelogLoaded = false;
 
     function isInAppShell() {
