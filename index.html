@@ -1774,7 +1774,7 @@
           <div class="page-kbd-hint-title">⌨️ 闪卡快捷键</div>
           <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
           <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
-          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词</div>
+          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词 · <span class="kbd-key">Shift</span> 连读3遍</div>
           <div><span class="kbd-key">P</span> 开始/暂停连读</div>
           <div><span class="kbd-key">B</span> 盲测 · <span class="kbd-key">V</span> 单张/双列</div>
           <div><span class="kbd-key">/</span> 搜索 · <span class="kbd-key">?</span> 全部快捷键</div>
@@ -1795,7 +1795,7 @@
           <div class="page-kbd-hint-title">⌨️ 错题本快捷键</div>
           <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
           <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
-          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词</div>
+          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词 · <span class="kbd-key">Shift</span> 连读3遍</div>
           <div><span class="kbd-key">P</span> 开始/暂停连读</div>
           <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 切页签 · <span class="kbd-key">小键盘 7</span><span class="kbd-key">9</span> 左右切页签</div>
           <div><span class="kbd-key">?</span> 全部快捷键</div>
@@ -2747,7 +2747,8 @@
         <tr><td colspan="2" style="font-weight:800">闪卡 / 错题本</td></tr>
         <tr><td><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span></td><td>单张：上一张/下一张；双列：移动焦点卡并平滑滚到它</td></tr>
         <tr><td><span class="kbd-key">Space</span></td><td>盲测时显示当前卡中文；没开盲测时读当前词</td></tr>
-        <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">R</span></td><td>读当前词（连读中则暂停/继续）</td></tr>
+        <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">R</span></td><td>读当前词一遍（顺序连读中则暂停/继续）</td></tr>
+        <tr><td><span class="kbd-key">Shift</span></td><td>当前词连读 3 遍（回车下面那个键；和点「连读3遍」按钮一样）</td></tr>
         <tr><td><span class="kbd-key">P</span></td><td>开始/暂停顺序连读</td></tr>
         <tr><td><span class="kbd-key">B</span> / <span class="kbd-key">V</span></td><td>闪卡：遮中文盲测开/关 · 单张/双列切换</td></tr>
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
@@ -9340,6 +9341,22 @@
           return;
         }
         if (e.repeat) return;
+        // v3.03：Shift 连读3遍（泰英 2026-12-24 确认：回车读一遍保留，
+        // 回车下面的 Shift 读三遍）。左右 Shift 都可以，长按不连发
+        // （上面 e.repeat 已挡）；和点卡上「连读3遍」按钮同口径，
+        // 顺序连读中按会停下顺序连读改读当前词三遍。闪卡/错题本同口径。
+        if (key === "Shift") {
+          e.preventDefault();
+          const el = kbdCurrentCardEl();
+          const w = kbdCurrentWord();
+          if (w) {
+            const btn = el ? Array.from(el.querySelectorAll("button"))
+              .find((b) => b.textContent.includes("连读3遍")) : null;
+            kbdPressFx(btn || el);
+            speakTriple(w.word, btn || null);
+          }
+          return;
+        }
         if (key === " " || key === "Enter" || lower === "r") {
           e.preventDefault();
           if (typeof batchController !== "undefined" && batchController.active) {
@@ -15061,7 +15078,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.02";
+    const WEB_VERSION = "3.03";
     let changelogLoaded = false;
 
     function isInAppShell() {

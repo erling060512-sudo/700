@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.02：学习数据顺序重排，正确率/自评/想起方式/反应/明细连排，真保留率贴漏斗、慢榜贴反应、攻克回流贴词榜，只挪位置口径不动。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v3.03：闪卡Shift连读3遍（错题本同口径），回车读一遍保留，小字与快捷键说明同步。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "6656fe48148e5fd856744b7c872638ef266f349e28caff2ad2a6e2183e4ac120",
-  "webVersion": "3.02"
+  "webSha256": "06e3e4b6d663f06b42e82cd5892750d2e1a931f596f0a138cd9129fb00d0d612",
+  "webVersion": "3.03"
 }
