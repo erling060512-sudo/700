@@ -1074,6 +1074,50 @@
       #tab-data .learn-verdict-card + .learn-verdict-card { border-left:0; padding-left:0; margin-left:0;
         border-top:1px solid #edf1f6; padding-top:12px; }
       html.dark #tab-data .learn-verdict-card + .learn-verdict-card { border-top-color:#26334a; } }
+    /* v3.06 总评图文（泰英：全是文字单调，要一眼看懂）：进度环/
+       对比条/指标块/三色条，单浅蓝主色，红/琥珀只作语义点缀 */
+    #tab-data .learn-verdict-ring-wrap { display:flex; align-items:center; gap:14px; margin-top:8px; }
+    #tab-data .learn-verdict-ring { flex:0 0 auto; }
+    #tab-data .learn-verdict-ring .ring-bg { stroke:#e6edf7; }
+    html.dark #tab-data .learn-verdict-ring .ring-bg { stroke:#26334a; }
+    #tab-data .learn-verdict-ring .ring-fg { stroke:var(--ld-accent); }
+    #tab-data .learn-verdict-ring text { fill:var(--ld-ink); font-weight:800; }
+    #tab-data .learn-verdict-sub { font-size:13px; color:var(--ld-sub); line-height:1.65; margin-top:6px; }
+    #tab-data .learn-verdict-bar-row { display:grid; grid-template-columns:86px minmax(0,1fr) 44px;
+      gap:8px; align-items:center; margin-top:8px; font-size:12.5px; font-weight:700; color:var(--ld-sub); }
+    #tab-data .learn-verdict-bar { height:12px; border-radius:999px; background:#e6edf7; overflow:hidden; }
+    html.dark #tab-data .learn-verdict-bar { background:#26334a; }
+    #tab-data .learn-verdict-bar > div { height:100%; border-radius:999px; background:var(--ld-accent); }
+    #tab-data .learn-verdict-bar > div.warn { background:#e8a13a; }
+    #tab-data .learn-verdict-bar > div.bad { background:#d96a7e; }
+    #tab-data .learn-verdict-bar-pct { text-align:right; color:var(--ld-ink); font-variant-numeric:tabular-nums; }
+    #tab-data .learn-verdict-action { margin-top:12px; }
+    #tab-data .learn-verdict-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:12px; margin-top:18px; }
+    #tab-data .learn-verdict-metric { background:#f7fafd; border:1px solid var(--ld-line);
+      border-radius:14px; padding:12px 14px; min-width:0; }
+    html.dark #tab-data .learn-verdict-metric { background:#1e2a3f; }
+    #tab-data .learn-verdict-metric-name { font-size:12px; font-weight:800; color:var(--ld-faint); }
+    #tab-data .learn-verdict-metric-num { font-size:24px; font-weight:850; color:var(--ld-ink);
+      line-height:1.25; margin-top:2px; font-variant-numeric:tabular-nums; }
+    #tab-data .learn-verdict-metric-num small { font-size:13px; font-weight:700; color:var(--ld-faint); }
+    #tab-data .learn-verdict-stack { display:flex; height:12px; border-radius:999px;
+      overflow:hidden; margin-top:10px; background:#e6edf7; }
+    html.dark #tab-data .learn-verdict-stack { background:#26334a; }
+    #tab-data .learn-verdict-stack .stable { background:var(--ld-accent); }
+    #tab-data .learn-verdict-stack .unstable { background:#e8a13a; }
+    #tab-data .learn-verdict-stack .know { background:#2563eb; }
+    #tab-data .learn-verdict-stack .derived { background:#ecc27a; }
+    #tab-data .learn-verdict-stack .guess { background:#e8a7b4; }
+    html.dark #tab-data .learn-verdict-stack .know { background:#5b93dd; }
+    html.dark #tab-data .learn-verdict-stack .derived { background:#8a6d33; }
+    html.dark #tab-data .learn-verdict-stack .guess { background:#8c4a5a; }
+    #tab-data .learn-verdict-legend { display:flex; flex-wrap:wrap; gap:6px 14px;
+      font-size:12.5px; font-weight:700; color:var(--ld-sub); margin-top:8px; }
+    #tab-data .learn-verdict-legend .dot { display:inline-block; width:9px; height:9px;
+      border-radius:3px; margin-right:5px; vertical-align:-1px; }
+    @media (max-width:640px) { #tab-data .learn-verdict-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #tab-data .learn-verdict-bar-row { grid-template-columns:76px minmax(0,1fr) 40px; } }
 
     /* v3.01 图表清晰度（泰英：柱状图不够清晰）：所有柱状/条形图统一
        基线+参考线+刻度标签+数值标签+MM-DD 日期轴，单浅蓝主色，
@@ -6760,7 +6804,7 @@
       const stubbornN = VOCAB_DATA.filter((w) => stubbornSet().has(w.id) && !isStubbornDismissed(w.id)).length;
       if (!layers.learnedTotal) {
         return { stage: "还没开始", weakness: "暂无数据，评不了短板",
-          today: "读 Day 1 一轮、测一轮，评价就会出来",
+          today: "读 Day 1 一轮、测一轮，评价就会出来", weaknessKind: "none", todayKind: "start", todayCount: 0,
           text: "还没开始记录，先读一天测一轮。" };
       }
       const learnedPct = Math.round((layers.learnedTotal / layers.total) * 100);
@@ -6773,29 +6817,33 @@
       else stage = "全库已学过一遍：相对稳的占 " + stablePct + "%，剩下是回看防遗忘";
       // 最大短板：候选打分，只用样本够的指标
       const cands = [];
-      if (unstablePct >= 15) cands.push({ score: unstablePct, text: "已掌握但不稳 " + unstable.total + " 个（占学过的 " + unstablePct + "%），掌握数偏虚" });
-      if (self.rated >= 20 && self.derivedPct >= 35) cands.push({ score: self.derivedPct, text: "最近有自评日期 " + self.latestLabel + " 推出来占答对自评 " + self.derivedPct + "%，眼熟未熟练、真会只有 " + self.knowPct + "%" });
-      if (self.rated >= 20 && self.guessPct >= 15) cands.push({ score: self.guessPct + 20, text: "最近有自评日期 " + self.latestLabel + " 猜对占 " + self.guessPct + "%，正确率虚高" });
-      if (recall.first.rated >= 20 && recall.recogPct >= 35) cands.push({ score: recall.recogPct, text: "最近有自评日期 " + recall.latestLabel + " 看选项想起占 " + recall.recogPct + "%，认读依赖重、阅读没选项容易卡" });
-      if (stubbornN >= 10) cands.push({ score: Math.min(60, stubbornN), text: "错题本积了 " + stubbornN + " 个还没记住" });
+      if (unstablePct >= 15) cands.push({ kind: "unstable", score: unstablePct, text: "已掌握但不稳 " + unstable.total + " 个（占学过的 " + unstablePct + "%），掌握数偏虚" });
+      if (self.rated >= 20 && self.derivedPct >= 35) cands.push({ kind: "self", score: self.derivedPct, text: "最近有自评日期 " + self.latestLabel + " 推出来占答对自评 " + self.derivedPct + "%，眼熟未熟练、真会只有 " + self.knowPct + "%" });
+      if (self.rated >= 20 && self.guessPct >= 15) cands.push({ kind: "self", score: self.guessPct + 20, text: "最近有自评日期 " + self.latestLabel + " 猜对占 " + self.guessPct + "%，正确率虚高" });
+      if (recall.first.rated >= 20 && recall.recogPct >= 35) cands.push({ kind: "recall", score: recall.recogPct, text: "最近有自评日期 " + recall.latestLabel + " 看选项想起占 " + recall.recogPct + "%，认读依赖重、阅读没选项容易卡" });
+      if (stubbornN >= 10) cands.push({ kind: "stubborn", score: Math.min(60, stubbornN), text: "错题本积了 " + stubbornN + " 个还没记住" });
       const keep = logStats.buckets[2].total >= 10 ? logStats.buckets[2]
         : logStats.buckets[1].total >= 10 ? logStats.buckets[1] : null;
-      if (keep && keep.pct < 65) cands.push({ score: 100 - keep.pct, text: keep.name + "真保留率只有 " + keep.pct + "%，忘得偏快" });
+      if (keep && keep.pct < 65) cands.push({ kind: "retention", score: 100 - keep.pct, text: keep.name + "真保留率只有 " + keep.pct + "%，忘得偏快" });
       if (logStats.everWrong >= 10 && logStats.relapseRate !== null && logStats.relapseRate >= 30)
-        cands.push({ score: logStats.relapseRate, text: "错题回流率 " + logStats.relapseRate + "%，攻克了又忘" });
+        cands.push({ kind: "relapse", score: logStats.relapseRate, text: "错题回流率 " + logStats.relapseRate + "%，攻克了又忘" });
       cands.sort((a, b) => b.score - a.score);
       const weakness = cands.length ? cands[0].text
         : "暂无明显短板（样本够的指标都没报警；样本不足的指标不硬评）";
       // 今天最该做一件事：不稳到期 > 错题积压 > 今日建议 > 推进新天（v2.91 补学新增词已学完、入口去掉）
-      let today;
-      if (unstable.dueNow >= 5) today = "专练已掌握但不稳里到期的 " + Math.min(20, unstable.dueNow) + " 词，防成批再错";
-      else if (stubbornN >= 10) today = "专练顽固词榜 Top 10，先把错题本压下去";
+      let today, todayKind, todayCount = 0;
+      if (unstable.dueNow >= 5) { todayKind = "unstable"; todayCount = Math.min(20, unstable.dueNow);
+        today = "专练已掌握但不稳里到期的 " + todayCount + " 词，防成批再错"; }
+      else if (stubbornN >= 10) { todayKind = "stubborn"; todayCount = 10;
+        today = "专练顽固词榜 Top 10，先把错题本压下去"; }
       else {
         const review = computeTodayReviewWords();
-        if (review.length) today = "测今日建议复习 " + review.length + " 词，确认到期词还记不记得";
-        else today = "按计划学下一天新词：先读一轮再测一轮";
+        if (review.length) { todayKind = "review"; todayCount = review.length;
+          today = "测今日建议复习 " + review.length + " 词，确认到期词还记不记得"; }
+        else { todayKind = "next"; today = "按计划学下一天新词：先读一轮再测一轮"; }
       }
-      return { stage, weakness, today,
+      return { stage, weakness, today, weaknessKind: cands.length ? cands[0].kind : "none",
+        todayKind, todayCount,
         text: "阶段：" + stage + "。最大短板：" + weakness + "。今天最该做：" + today + "。" };
     }
     // 一句话学习情况（辅助，图表为主）：综合掌握/不稳/错题/第一轮/反应/自评/保留
@@ -6831,13 +6879,115 @@
       return s;
     }
     function learnVerdictHtml() {
+      // v3.06 总评图文（泰英：全是文字单调）：三栏图形化+指标块+
+      // 三色条，数字与 computeOverallVerdict 长段逐项同源，口径不变；
+      // 长段不再整段显示，结论缩成 ev.text 一两句，导出字段不变。
       const ev = computeOverallEvaluation();
-      const card = (name, main) => '<div class="learn-verdict-card"><div class="learn-mode-name">' +
-        name + '</div><div class="learn-verdict-main">' + escapeHtml(main) + '</div></div>';
+      const layers = computeProficiencyLayers();
+      const unstable = computeUnstableMastered();
+      const self = computeSelfRatingStats();
+      const recall = computeRecallStats();
+      const logStats = computeAnswerLogStats();
+      const stubbornN = VOCAB_DATA.filter((w) => stubbornSet().has(w.id) && !isStubbornDismissed(w.id)).length;
+      const learnedPct = layers.total ? Math.round((layers.learnedTotal / layers.total) * 100) : 0;
+      const stablePct = layers.learnedTotal ? Math.round((layers.stableMastered / layers.learnedTotal) * 100) : 0;
+      const stageName = !layers.learnedTotal ? "还没开始"
+        : learnedPct < 25 ? "起步阶段" : learnedPct < 60 ? "推进阶段"
+        : learnedPct < 100 ? "后半程" : "全库已学过一遍";
+      const R = 34, C = 2 * Math.PI * R;
+      const ring = '<svg class="learn-verdict-ring" width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="学过 ' +
+        layers.learnedTotal + '/' + layers.total + ' 词，' + learnedPct + '%">' +
+        '<circle class="ring-bg" cx="42" cy="42" r="' + R + '" fill="none" stroke-width="9"/>' +
+        '<circle class="ring-fg" cx="42" cy="42" r="' + R + '" fill="none" stroke-width="9" stroke-linecap="round" ' +
+        'stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - learnedPct / 100)).toFixed(1) +
+        '" transform="rotate(-90 42 42)"/>' +
+        '<text x="42" y="48" text-anchor="middle" font-size="19">' + learnedPct + '%</text></svg>';
+      const stageCard = '<div class="learn-verdict-card"><div class="learn-mode-name">当前阶段</div>' +
+        '<div class="learn-verdict-ring-wrap">' + ring + '<div>' +
+        '<div class="learn-verdict-main">' + stageName + '</div>' +
+        '<div class="learn-verdict-sub">学过 ' + layers.learnedTotal + '/' + layers.total + ' 词' +
+        (layers.learnedTotal ? '<br>相对稳的占学过的 ' + stablePct + '%' : '') + '</div></div></div></div>';
+      const barRow = (label, pct, cls) => '<div class="learn-verdict-bar-row"><span>' + label +
+        '</span><div class="learn-verdict-bar"><div class="' + (cls || "") + '" style="width:' +
+        Math.max(0, Math.min(100, pct)) + '%"></div></div>' +
+        '<span class="learn-verdict-bar-pct">' + pct + '%</span></div>';
+      let weakVisual = "";
+      if (ev.weaknessKind === "recall" && recall.first.rated) {
+        weakVisual = barRow("先想起", recall.recallPct, "") + barRow("看选项想起", recall.recogPct, "warn") +
+          '<div class="learn-verdict-sub">' + escapeHtml(recall.latestLabel) + ' · n=' + recall.first.rated + ' 题</div>';
+      } else if (ev.weaknessKind === "self" && self.rated) {
+        weakVisual = barRow("真会", self.knowPct, "") + barRow("推出来", self.derivedPct, "warn") +
+          barRow("猜的", self.guessPct, "bad") +
+          '<div class="learn-verdict-sub">' + escapeHtml(self.latestLabel) + ' · n=' + self.rated + ' 题</div>';
+      } else if (ev.weaknessKind === "unstable" && layers.learnedTotal) {
+        const up = Math.round((unstable.total / layers.learnedTotal) * 100);
+        weakVisual = barRow("不稳占比", up, "warn") +
+          '<div class="learn-verdict-sub">不稳 ' + unstable.total + ' 个 / 学过 ' + layers.learnedTotal + ' 词</div>';
+      }
+      const weakCard = '<div class="learn-verdict-card"><div class="learn-mode-name">最大短板</div>' +
+        '<div class="learn-verdict-main">' + escapeHtml(ev.weakness) + '</div>' + weakVisual + '</div>';
+      const actionBtn = ev.todayKind === "unstable"
+        ? '<button class="learn-primary-btn" onclick="startUnstableMasteredQuiz()">专练这 ' + ev.todayCount + ' 词</button>'
+        : ev.todayKind === "stubborn"
+        ? '<button class="learn-primary-btn" onclick="startStubbornTopQuiz()">专练这 10 词</button>'
+        : ev.todayKind === "review"
+        ? '<button class="learn-primary-btn" onclick="startTodayReviewQuiz()">测这 ' + ev.todayCount + ' 词</button>'
+        : '<button class="learn-primary-btn" onclick="jumpToTab(\'tab-flash\')">去闪卡学新词</button>';
+      const todayCard = '<div class="learn-verdict-card"><div class="learn-mode-name">今天最该做一件事</div>' +
+        '<div class="learn-verdict-main">' + escapeHtml(ev.today) + '</div>' +
+        '<div class="learn-verdict-action">' + actionBtn + '</div></div>';
+      // 指标块：数字与原长段逐项同源
+      const hist = [...appState.quizHistory].sort((a, b) => a.t - b.t);
+      const marks = annotateQuizRounds(hist);
+      const firsts = hist.filter((h, i) => marks[i].isFirst);
+      const latestFirst = firsts[firsts.length - 1] || null;
+      const keep = logStats.buckets[2].total >= 10 ? logStats.buckets[2]
+        : logStats.buckets[1].total >= 10 ? logStats.buckets[1]
+        : logStats.buckets[0].total >= 10 ? logStats.buckets[0] : null;
+      const metric = (name, num, sub) => '<div class="learn-verdict-metric">' +
+        '<div class="learn-verdict-metric-name">' + name + '</div>' +
+        '<div class="learn-verdict-metric-num">' + num + '</div>' +
+        (sub ? '<div class="learn-verdict-sub">' + sub + '</div>' : "") + '</div>';
+      const unstableSeg = Math.min(unstable.total, layers.trueMastered);
+      const stableSeg = Math.max(0, layers.trueMastered - unstableSeg);
+      const masteredMetric = '<div class="learn-verdict-metric">' +
+        '<div class="learn-verdict-metric-name">已标掌握</div>' +
+        '<div class="learn-verdict-metric-num">' + layers.trueMastered + ' <small>个</small></div>' +
+        (layers.trueMastered
+          ? '<div class="learn-verdict-stack"><div class="stable" style="width:' +
+            (stableSeg / layers.trueMastered * 100) + '%"></div><div class="unstable" style="width:' +
+            (unstableSeg / layers.trueMastered * 100) + '%"></div></div>' +
+            '<div class="learn-verdict-legend"><span><span class="dot" style="background:var(--ld-accent)"></span>相对稳 ' +
+            stableSeg + '</span><span><span class="dot" style="background:#e8a13a"></span>不稳 ' + unstableSeg + '</span></div>'
+          : '<div class="learn-verdict-sub">还没标掌握的词</div>') + '</div>';
+      const selfMetric = '<div class="learn-verdict-metric">' +
+        '<div class="learn-verdict-metric-name">答对自评' +
+        (self.rated ? '（' + escapeHtml(self.latestLabel) + '）' : "") + '</div>' +
+        (self.rated
+          ? '<div class="learn-verdict-stack" style="margin-top:14px">' +
+            '<div class="know" style="width:' + self.knowPct + '%"></div>' +
+            '<div class="derived" style="width:' + self.derivedPct + '%"></div>' +
+            '<div class="guess" style="width:' + self.guessPct + '%"></div></div>' +
+            '<div class="learn-verdict-legend"><span><span class="dot" style="background:#2563eb"></span>真会 ' + self.knowPct +
+            '%</span><span><span class="dot" style="background:#ecc27a"></span>推出来 ' + self.derivedPct +
+            '%</span><span><span class="dot" style="background:#e8a7b4"></span>猜的 ' + self.guessPct + '%</span></div>' +
+            '<div class="learn-verdict-sub">n=' + self.rated + ' 题' +
+            (self.rated < 20 ? ' · 样本少，仅供参考' : "") + '</div>'
+          : '<div class="learn-verdict-sub">还没有自评记录，答完顺手点真会/推出来/猜的</div>') + '</div>';
+      const metrics = '<div class="learn-verdict-metrics">' + masteredMetric +
+        metric("错题本还没记住", stubbornN + ' <small>个</small>', stubbornN ? "专练选对自动移出" : "错题本是空的") +
+        metric("最近第一轮正确率", latestFirst ? latestFirst.accuracy + '<small>%</small>' : "—",
+          latestFirst ? "" : "还没测过第一轮") +
+        metric("答对平均反应", latestFirst && latestFirst.avgReactionSec !== null &&
+          latestFirst.avgReactionSec !== undefined ? latestFirst.avgReactionSec + ' <small>秒</small>' : "—",
+          latestFirst ? "最近第一轮" : "还没测过第一轮") +
+        metric("真保留率", keep ? keep.pct + '<small>%</small>' : "—",
+          keep ? escapeHtml(keep.name) + " · " + keep.correct + "/" + keep.total + " 次" : "样本不足，不硬评") +
+        selfMetric + '</div>';
       return '<div class="learn-section learn-glass"><div class="learn-section-title">学习情况总评</div>' +
-        '<div class="learn-verdict-grid">' + card("当前阶段", ev.stage) +
-        card("最大短板", ev.weakness) + card("今天最该做一件事", ev.today) + '</div>' +
-        '<p class="learn-verdict">' + computeOverallVerdict() + '</p>' +
+        '<div class="learn-verdict-grid">' + stageCard + weakCard + todayCard + '</div>' +
+        metrics +
+        '<p class="learn-verdict">' + escapeHtml(ev.text) + '</p>' +
         '<p class="learn-note">评价口径：全部轮次全量纳入——第一轮反映隔天保留、后续轮次反映巩固进步，两者都评价，再结合错次、反应和自评；样本不足的指标不硬评。</p></div>';
     }
     // 数据页总览顺序（图表为主，一句话总览只作辅助）：总览→掌握→分层→
@@ -15215,7 +15365,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.05";
+    const WEB_VERSION = "3.06";
     let changelogLoaded = false;
 
     function isInAppShell() {

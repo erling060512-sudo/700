@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.05：闪卡/错题本方向键框选与顺序连读当前卡统一为同一个焦点，连读中上下左右从当前卡看相邻、不再跳回顶部。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v3.06：学习情况总评改图文结合（进度环、短板对比条、行动卡按钮、指标块、三色条），数据口径不变。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "b8f891e86e7346917907875d4bfc6c7cc743f94ba2ce2fa058f0d2d725dc285a",
-  "webVersion": "3.05"
+  "webSha256": "8b8f57501bcf2a9cd437d6ec0dac74fd76abed4517acd7a926ec961dfdd03f63",
+  "webVersion": "3.06"
 }
