@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.01：学习数据新增已验证间隔漏斗、巩固成本趋势、首测反应中位数；自评/想起方式改最近日期口径；图表刻度/日期MM-DD统一。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v3.02：学习数据顺序重排，正确率/自评/想起方式/反应/明细连排，真保留率贴漏斗、慢榜贴反应、攻克回流贴词榜，只挪位置口径不动。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "c77cea173a7a6ce85e119a8288c59509dee73680c1f683a08347d67be639037b",
-  "webVersion": "3.01"
+  "webSha256": "6656fe48148e5fd856744b7c872638ef266f349e28caff2ad2a6e2183e4ac120",
+  "webVersion": "3.02"
 }

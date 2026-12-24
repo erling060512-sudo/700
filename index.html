@@ -6113,9 +6113,15 @@
         relapseRate: conquered ? Math.round((relapsed / conquered) * 100) : null,
         slow, slowMinCount };
     }
-    function learnAnswerLogHtml() {
+    // v3.02 泰英要求学习数据重排：联系深的挨在一起少滚动。逐题深挖
+    // 原来三块捆在页底，现拆开各归其组——真保留率紧跟已验证间隔
+    // 漏斗（都是隔多久还记得）、每词反应慢榜紧跟反应走势/首测反应、
+    // 错题攻克与回流紧跟顽固/不稳词榜。口径与文案一字不动，只拆位置；
+    // 无逐题记录时只在真保留率位置出一张占位说明，另外两处不出空卡。
+    function learnAnswerLogPartHtml(part) {
       const d = computeAnswerLogStats();
       if (!d.logCount) {
+        if (part !== "retention") return "";
         return '<div class="learn-section learn-glass"><div class="learn-section-title">逐题深挖</div>' +
           '<p class="learn-note">从这一版开始，每道题都会记下来（词、对错、反应秒数、是不是当天第一轮）。' +
           '测几轮、隔几天再测，这里就能算出隔 1/3/7 天还记得多少、错题攻克后又忘多少、哪些词答对但反应最慢。' +
@@ -6145,18 +6151,18 @@
         '<div class="learn-row-sub">答对 ' + x.count + ' 次 · 最近答对 ' +
         formatLearnDateTime(x.lastAt * 1000) + '</div></div>' +
         '<span class="learn-wrong-badge">平均 ' + x.avg + ' 秒</span></div>').join("");
-      return '<div class="learn-section learn-glass"><div class="learn-section-title">真保留率</div>' +
+      if (part === "retention") return '<div class="learn-section learn-glass"><div class="learn-section-title">真保留率</div>' +
         '<div class="learn-week-grid">' + bucketCards + '</div>' +
         '<p class="learn-note">' + retentionSentence + '保留率用第一轮算隔天还记得多少；巩固轮的进步在走势和反应里同样评价，不丢弃。</p>' +
-        learnEvalHtml(evalAnswerLog(d).retention) + '</div>' +
-        '<div class="learn-section learn-glass"><div class="learn-section-title">错题攻克与回流</div>' +
+        learnEvalHtml(evalAnswerLog(d).retention) + '</div>';
+      if (part === "conquer") return '<div class="learn-section learn-glass"><div class="learn-section-title">错题攻克与回流</div>' +
         '<div class="learn-stat-grid">' +
           '<div class="learn-stat-card"><div class="learn-stat-num rose">' + d.everWrong + '</div><div class="learn-mode-name">日志里错过的词</div></div>' +
           '<div class="learn-stat-card"><div class="learn-stat-num">' + (d.conquerRate === null ? "—" : d.conquerRate + "%") + '</div><div class="learn-mode-name">后来攻克率</div></div>' +
           '<div class="learn-stat-card"><div class="learn-stat-num amber">' + (d.relapseRate === null ? "—" : d.relapseRate + "%") + '</div><div class="learn-mode-name">攻克后回流率</div></div>' +
         '</div><p class="learn-note">' + conquerSentence + '</p>' +
-        learnEvalHtml(evalAnswerLog(d).conquer) + '</div>' +
-        '<div class="learn-section learn-glass"><div class="learn-section-title">每词反应慢榜</div>' +
+        learnEvalHtml(evalAnswerLog(d).conquer) + '</div>';
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">每词反应慢榜</div>' +
         (d.slow.length ? slowRows +
           '<p class="learn-note">按答对平均反应从慢到快' +
           (d.slowMinCount === 1 ? "；样本还少，答对 1 次的也列了，仅供参考" : "（至少答对 2 次才上榜）") +
@@ -6756,19 +6762,26 @@
     }
     // 数据页总览顺序（图表为主，一句话总览只作辅助）：总览→掌握→分层→
     // 自评图表→周对比→未来到期→热力格→顽固榜→已掌握但不稳→逐题深挖
-    // v2.71 学习数据重新规划排序分组（泰英要求）：行动卡（今日建议/
-    // 补学）在页顶，卡内依次总评→按词库组合走势→掌握结构→自评与
-    // 想起方式→节奏与到期→重点词榜→全部轮次明细；图表各归一组不
-    // 重复堆叠，手机滑动时分组标题标明位置。
+    // v2.71 学习数据重新规划排序分组（泰英要求）：行动卡在页顶。
+    // v3.02 泰英再要求优化上下顺序：前后联系深的挨在一起、少滚动
+    // 来回找——组合走势组内正确率→自评（每轮走势+最近日期）→想起
+    // 方式（每轮走势+最近日期）→反应（走势+首测中位数+慢榜）→全部
+    // 轮次明细连着看；真保留率贴已验证间隔漏斗、已掌握量贴掌握
+    // 结构、错题攻克与回流贴重点词榜、巩固成本贴节奏组。只挪位置，
+    // 各块统计口径/文案/评价不动。
     function learnGroupTitle(t) {
       return '<div class="learn-group-title">' + t + '</div>';
     }
     function learnMasteryGroupHtml() {
-      return learnGroupTitle("掌握结构") +
+      // v3.02 重排：漏斗→真保留率（都看隔多久还记得）→分层→掌握
+      // 情况→26 天→已掌握量随天数（原在节奏组，与掌握量同看）。
+      return learnGroupTitle("掌握结构 · 记得牢不牢") +
         learnSafeHtml("已验证间隔漏斗", learnVerifiedFunnelHtml) +
-        learnSafeHtml("单词掌握情况", learnMasteryHtml) +
+        learnSafeHtml("真保留率", () => learnAnswerLogPartHtml("retention")) +
         learnSafeHtml("熟练度分层", learnLayersHtml) +
-        learnSafeHtml("26 天掌握情况", learnDayHeatHtml);
+        learnSafeHtml("单词掌握情况", learnMasteryHtml) +
+        learnSafeHtml("26 天掌握情况", learnDayHeatHtml) +
+        learnSafeHtml("已掌握量随天数", learnSnapshotHtml);
     }
     function learnSelfGroupHtml() {
       return learnGroupTitle("自评与想起方式") +
@@ -6801,26 +6814,29 @@
         '<p class="learn-note">' + sentence + '</p>' +
         learnEvalHtml(log.length ? "投入评价：连读是输入、测验是检验，两边一起看——连读多的天若第一轮保留也涨，说明读进去的在转化；只连读不测则容易眼熟。" : "投入评价：还没有事件记录，先连读一轮或点读几个词，这里就会有数。") + '</div>';
     }
-    function learnRhythmGroupHtml() {
-      return learnGroupTitle("节奏与到期") +
+    function learnRhythmGroupHtml(includeFirstReaction) {
+      // v3.02 重排：首测反应移到组合走势的反应块旁、已掌握量移到
+      // 掌握结构；本组只留巩固成本→本周对比→未来到期→学习投入。
+      // 无测验记录时没有组合走势组，首测反应回本组打头不消失。
+      return learnGroupTitle("节奏与到期 · 接下来怎么练") +
+        (includeFirstReaction ? learnSafeHtml("首测反应中位数", learnFirstTestReactionHtml) : "") +
         learnSafeHtml("巩固成本趋势", learnConsolidationCostHtml) +
-        learnSafeHtml("首测反应中位数", learnFirstTestReactionHtml) +
         learnSafeHtml("本周与上周", learnWeekCompareHtml) +
         learnSafeHtml("未来 7 天到期回看", learnFutureDueHtml) +
-        learnSafeHtml("已掌握量随天数", learnSnapshotHtml) +
         learnSafeHtml("学习投入", learnStudyEventHtml);
     }
     function learnRankGroupHtml() {
-      return learnGroupTitle("重点词榜") +
+      // v3.02 重排：错题攻克与回流紧跟顽固/不稳词榜（都看错词攻没攻下）。
+      return learnGroupTitle("重点词榜 · 先攻哪些词") +
         learnSafeHtml("顽固词榜", learnStubbornTopHtml) +
         learnSafeHtml("已掌握但不稳", learnUnstableMasteredHtml) +
-        learnSafeHtml("逐题深挖", learnAnswerLogHtml);
+        learnSafeHtml("错题攻克与回流", () => learnAnswerLogPartHtml("conquer"));
     }
     function learnOverviewHtml() {
       return learnGroupTitle("一眼结论") +
         learnSafeHtml("学习情况总评", learnVerdictHtml) +
-        learnMasteryGroupHtml() + learnSelfGroupHtml() +
-        learnRhythmGroupHtml() + learnRankGroupHtml();
+        learnSelfGroupHtml() + learnMasteryGroupHtml() +
+        learnRhythmGroupHtml(true) + learnRankGroupHtml();
     }
     // 导出存档的结构化汇总（v2.34）：原始数据之外再附一份自解释汇总，
     // 让 AI 拿到存档不用懂代码就能直接分析掌握情况。字段名写全、时间用
@@ -7440,7 +7456,7 @@
           '<div class="learn-section-title">还没有测验记录</div>' +
           '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率与反应速度走势，' +
           '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
-          learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) + learnMasteryGroupHtml() + learnSelfGroupHtml() + learnRhythmGroupHtml() + learnRankGroupHtml() + capNote;
+          learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) + learnSelfGroupHtml() + learnMasteryGroupHtml() + learnRhythmGroupHtml(true) + learnRankGroupHtml() + capNote;
         return;
       }
       const latest = hist[hist.length - 1];
@@ -7690,7 +7706,7 @@
         '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>';
       }).join("");
       body.innerHTML = learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) +
-        learnGroupTitle("按词库组合看走势") +
+        learnGroupTitle("按词库组合看走势 · 正确率 / 自评 / 想起方式 / 反应连着看") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
           (latest.mode === "zh" ? "中选英" : "英选中") + " · " + escapeHtml(latest.scopeLabel || "") + '）</span>' +
@@ -7713,17 +7729,26 @@
           '<span style="margin-left:auto">单位：% · 柱顶=正确率 · 左旧 → 右新 · 可横向滚动</span></div>' +
           '<p class="learn-note">' + trendSentence + '</p>' +
           learnEvalHtml("走势评价：第一轮柱看隔天保留、巩固轮柱看反复练的进步，全部轮次一起分析，不以第一轮为唯一标准。") + '</div>' +
-        learnSafeHtml("反应速度走势", () => reactionSectionHtml) +
+        // v3.02 重排（泰英：正确率、自评、想起方式联系深要前后连
+        // 在一起，滚太远不好看）：正确率走势后紧跟自评两块（每轮
+        // 走势+最近日期大数字）、想起方式两块，再接反应三块（走势
+        // +首测中位数+每词慢榜），最后全部轮次明细逐轮对着看。
+        // 自评/想起/首测/慢榜是全量口径不是单组合，块内文案已明说。
         learnSafeHtml("每轮自评走势", () => roundTrendHtml("self")) +
+        learnSafeHtml("答对自评", learnSelfRatingHtml) +
         learnSafeHtml("每轮想起方式走势", () => roundTrendHtml("recall")) +
+        learnSafeHtml("想起方式", learnRecallHtml) +
+        learnSafeHtml("反应速度走势", () => reactionSectionHtml) +
+        learnSafeHtml("首测反应中位数", learnFirstTestReactionHtml) +
+        learnSafeHtml("每词反应慢榜", () => learnAnswerLogPartHtml("slow")) +
         // v2.74 泰英：需要连一起看的放一起不要分散——全部轮次明细
         // 不再垫底，移到按词库组合走势组内紧跟正确率/反应/自评/
         // 想起方式走势，同一组合的图和每轮明细连着看。
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮明细</div>' +
-          '<p class="learn-note">紧跟上面四张走势图：每一轮的正确率、反应、自评与想起方式在这里逐轮对着看。</p>' +
+          '<p class="learn-note">紧跟上面正确率、自评、想起方式、反应各块：每一轮的正确率、反应、自评与想起方式在这里逐轮对着看。</p>' +
           '<div class="learn-rows-scroll">' + rows + '</div></div>' +
-        learnMasteryGroupHtml() + learnSelfGroupHtml() +
-        learnRhythmGroupHtml() + learnRankGroupHtml() + capNote;
+        learnMasteryGroupHtml() +
+        learnRhythmGroupHtml(false) + learnRankGroupHtml() + capNote;
     }
 
     // =========================================================================
@@ -15036,7 +15061,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.01";
+    const WEB_VERSION = "3.02";
     let changelogLoaded = false;
 
     function isInAppShell() {
