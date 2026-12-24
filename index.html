@@ -1772,7 +1772,7 @@
         </div></aside>
   <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-flash"><div class="page-kbd-hint-inner">
           <div class="page-kbd-hint-title">⌨️ 闪卡快捷键</div>
-          <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
+          <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中从当前卡看相邻）</div>
           <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
           <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词 · <span class="kbd-key">Shift</span> 连读3遍</div>
           <div><span class="kbd-key">P</span> 开始/暂停连读</div>
@@ -1793,7 +1793,7 @@
         </div></aside>
   <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-stubborn"><div class="page-kbd-hint-inner">
           <div class="page-kbd-hint-title">⌨️ 错题本快捷键</div>
-          <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点</div>
+          <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中从当前卡看相邻）</div>
           <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
           <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词 · <span class="kbd-key">Shift</span> 连读3遍</div>
           <div><span class="kbd-key">P</span> 开始/暂停连读</div>
@@ -2745,7 +2745,7 @@
         <tr><td><span class="kbd-key">/</span> 或 <span class="kbd-key">Ctrl</span>+<span class="kbd-key">K</span></td><td>跳到闪卡搜索框（输入时快捷键自动停用，Esc 退出输入）</td></tr>
         <tr><td><span class="kbd-key">Esc</span></td><td>关弹窗 / 停连读（和原来一样）</td></tr>
         <tr><td colspan="2" style="font-weight:800">闪卡 / 错题本</td></tr>
-        <tr><td><span class="kbd-key">←</span><span class="kbd-key">→</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span></td><td>单张：上一张/下一张；双列：移动焦点卡并平滑滚到它</td></tr>
+        <tr><td><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span></td><td>单张：↑/← 上一张、↓/→ 下一张；双列：←/→ 相邻一张、↑/↓ 上下行移动焦点卡并平滑滚到它；顺序连读中焦点与连读当前卡是同一个，从当前卡出发看相邻</td></tr>
         <tr><td><span class="kbd-key">Space</span></td><td>盲测时显示当前卡中文；没开盲测时读当前词</td></tr>
         <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">R</span></td><td>读当前词一遍（顺序连读中则暂停/继续）</td></tr>
         <tr><td><span class="kbd-key">Shift</span></td><td>当前词连读 3 遍（回车下面那个键；和点「连读3遍」按钮一样）</td></tr>
@@ -9203,12 +9203,38 @@
       return MODAL_IDS.some((id) => { const el = document.getElementById(id);
         return el && !el.classList.contains("hidden"); });
     }
+    // v3.05：键盘框选与顺序连读当前卡统一为同一个焦点（泰英 2026-12-24
+    // 反馈：连读框住一张、方向键框的是另一张，按方向键直接跳回顶部）。
+    // 根因：两套状态各记各的——连读记 batchActiveCardEl/.card-active-reading，
+    // 键盘记 kbdFocusCardId/.kbd-focus-card，互不同步；kbdFocusCardId 为空/
+    // 过期时 kbdCurrentCardEl 退回「离视口顶最近/第一张」，于是跳顶。
+    // 且闪卡/错题本 ↑/↓ 此前根本没接，走浏览器默认滚动。改法：连读每推进
+    // 到一张卡就把键盘焦点同步到同一张（同一张卡同时带连读底+键盘框，
+    // 只剩一个框）；方向键从这张出发上下左右看相邻，移走后连读底仍标
+    // 正在读的那张、键盘框在看的那张，下一词推进时焦点再跟回连读卡
+    // （同手动滑开当前词、下一词重新钉卡的口径）。闪卡/错题本同口径。
+    function kbdSetFocusCard(el) {
+      if (!el || !el.id || el.id.indexOf("word-card-") !== 0) return;
+      kbdFocusCardId = el.id.replace("word-card-", "");
+      document.querySelectorAll(".kbd-focus-card").forEach((c) => {
+        if (c !== el) c.classList.remove("kbd-focus-card");
+      });
+      el.classList.add("kbd-focus-card");
+    }
     function kbdCurrentCardEl() {
       const gridId = currentTab === "tab-stubborn" ? "stubborn-cards-grid" : "flash-cards-grid";
       const grid = document.getElementById(gridId);
       if (!grid) return null;
       if (kbdFocusCardId) { const f = document.getElementById("word-card-" + kbdFocusCardId);
         if (f && grid.contains(f)) return f; }
+      // v3.05：键盘焦点没记下时先认连读当前卡（同一焦点），不再退回顶部
+      if (typeof batchController !== "undefined" && batchController.active &&
+          batchActiveCardEl && grid.contains(batchActiveCardEl) &&
+          ((batchController.source === "flash" && currentTab === "tab-flash") ||
+           (batchController.source === "stubborn" && currentTab === "tab-stubborn"))) {
+        kbdSetFocusCard(batchActiveCardEl);
+        return batchActiveCardEl;
+      }
       // 单张模式网格里只有一张；双列取离视口顶最近的可见卡
       const cards = grid.querySelectorAll('[id^="word-card-"]');
       let best = null, bestDist = 1e9;
@@ -9217,18 +9243,34 @@
           const d = Math.abs(r.top - 90); if (d < bestDist) { bestDist = d; best = c; } } });
       return best || cards[0] || null;
     }
-    function kbdMoveGridFocus(dir) {
+    function kbdMoveGridFocus(dir, vertical) {
       const gridId = currentTab === "tab-stubborn" ? "stubborn-cards-grid" : "flash-cards-grid";
       const grid = document.getElementById(gridId); if (!grid) return false;
       const cards = Array.from(grid.querySelectorAll('[id^="word-card-"]'));
       if (!cards.length) return false;
       const cur = kbdCurrentCardEl();
       let idx = cur ? cards.indexOf(cur) : -1;
-      idx = Math.max(0, Math.min(cards.length - 1, idx + dir));
-      const target = cards[idx];
-      kbdFocusCardId = target.id.replace("word-card-", "");
-      cards.forEach((c) => c.classList.toggle("kbd-focus-card", c === target));
-      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      // v3.05：↑/↓ 按列数跳一整行（双列跳 2 张、单列跳 1 张），
+      // ←/→ 跳相邻一张；列数读网格实际排布，不写死宽度断点。
+      let step = 1;
+      if (vertical) {
+        try {
+          const cols = getComputedStyle(grid).gridTemplateColumns
+            .split(" ").filter((x) => x && x !== "none").length;
+          if (cols > 0) step = cols;
+        } catch (e) {}
+      }
+      const raw = idx + dir * step;
+      // 上下行越界（顶行按↑/底行按↓）原地不动，不挪到第一/最后一张
+      const next = vertical
+        ? (raw < 0 || raw >= cards.length ? idx : raw)
+        : Math.max(0, Math.min(cards.length - 1, raw));
+      const target = cards[next];
+      kbdSetFocusCard(target);
+      // v3.05：连读中用方向键看相邻 = 手动滑开当前词，松开本词钉卡
+      // 不跟滚动抢（同滚轮/触摸口径），推进到下一词时焦点跟回连读卡。
+      if (typeof batchController !== "undefined" && batchController.active) batchPinTop = false;
+      if (next !== idx) target.scrollIntoView({ behavior: "smooth", block: "center" });
       return true;
     }
     function kbdCurrentWord() {
@@ -9410,17 +9452,25 @@
         const isFlash = currentTab === "tab-flash";
         const single = isFlash ? flashViewMode === "single"
           : (typeof stubbornViewMode !== "undefined" && stubbornViewMode === "single");
-        if (key === "ArrowLeft" || key === "ArrowRight" || lower === "j" || lower === "k") {
+        // v3.05：上下左右四方向都移同一个焦点（↑/↓ 此前没接、走浏览器
+        // 默认滚动）；连读中从当前连读卡出发看相邻。单张 ↑/← 上一张、
+        // ↓/→ 下一张；双列 ←/→ 相邻一张、↑/↓ 上下行。J/K 同 ←/→ 保留。
+        if (key === "ArrowLeft" || key === "ArrowRight" ||
+            key === "ArrowUp" || key === "ArrowDown" || lower === "j" || lower === "k") {
           e.preventDefault();
-          const dir = (key === "ArrowRight" || lower === "j") ? 1 : -1;
+          const vertical = key === "ArrowUp" || key === "ArrowDown";
+          const dir = (key === "ArrowRight" || key === "ArrowDown" || lower === "j") ? 1 : -1;
           if (single) {
             if (typeof singleNavBoost === "function")
               singleNavBoost(isFlash ? (dir > 0 ? "flashSingleNext" : "flashSinglePrev")
                 : (dir > 0 ? "stubbornSingleNext" : "stubbornSinglePrev"), dir);
             if (isFlash) { dir > 0 ? flashSingleNext() : flashSinglePrev(); }
             else { dir > 0 ? stubbornSingleNext() : stubbornSinglePrev(); }
-            kbdFocusCardId = null;
-          } else kbdMoveGridFocus(dir);
+            // 翻到哪张焦点就跟到哪张，不再清空（清空正是跳顶的来源之一）
+            const shown = kbdCurrentCardEl();
+            if (shown) kbdSetFocusCard(shown);
+            if (typeof batchController !== "undefined" && batchController.active) batchPinTop = false;
+          } else kbdMoveGridFocus(dir, vertical);
           return;
         }
         if (e.repeat) return;
@@ -11424,6 +11474,8 @@
         batchActiveCardEl = cardEl || null;
         if (cardEl) {
           cardEl.classList.add("card-active-reading");
+          // v3.05：键盘焦点同步到连读当前卡——同一个框，方向键从这张出发
+          if (typeof kbdSetFocusCard === "function") kbdSetFocusCard(cardEl);
           // v1.39/v2.19：每词开始都重新钉住，卡片顶端贴屏幕顶端（block: "start"）；
           // 当前词期间手动滑开后 verifyBatchPin 退出不抢，直到下一词再顶齐
           // v1.46：先把垫高块加到够长，短卡也能顶到顶端
@@ -12571,9 +12623,11 @@
         const item = newList[idx];
         const oldEl = grid.children[idx];
         const wasActive = oldEl.classList.contains("card-active-reading");
+        const wasKbdFocus = oldEl.classList.contains("kbd-focus-card");
         const newEl = buildWordCardElement(item, buildOpts);
         newEl.dataset.flashIdx = idx;
         if (wasActive) { newEl.classList.add("card-active-reading"); batchActiveCardEl = newEl; }
+        if (wasKbdFocus) newEl.classList.add("kbd-focus-card"); // v3.05：原地换卡不丢键盘框
         oldEl.replaceWith(newEl);
         cache.set(wordId, { el: newEl, sig: gridCardSig(item, useBlind, isStubbornView) });
         observeFlashCardsForPreload(grid, idx);
@@ -15161,7 +15215,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.04";
+    const WEB_VERSION = "3.05";
     let changelogLoaded = false;
 
     function isInAppShell() {
