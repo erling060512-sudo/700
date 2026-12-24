@@ -1953,6 +1953,26 @@ class MainActivity : AppCompatActivity() {
             }.start()
             return
         }
+        // v2.07 版本闸：调起安装前解析下载包的包名与 versionCode，
+        // 必须是本应用且比当前已装版本新才装。镜像/CDN 缓存串到旧包、
+        // 或直链指向还没换新的附件时，这里拦下删包报错，绝不装旧版。
+        val archiveInfo = try {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+        } catch (_: Exception) {
+            null
+        }
+        val archiveCode = if (archiveInfo == null) -1L
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) archiveInfo.longVersionCode
+        else @Suppress("DEPRECATION") archiveInfo.versionCode.toLong()
+        if (archiveInfo == null || archiveInfo.packageName != packageName ||
+            archiveCode <= BuildConfig.VERSION_CODE
+        ) {
+            file.delete()
+            clearPendingApkDownload()
+            toast("下载到的不是新版安装包，已删除，请稍后再试")
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !packageManager.canRequestPackageInstalls()
         ) {

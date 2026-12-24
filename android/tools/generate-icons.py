@@ -4,7 +4,7 @@
 用法：
     python3 tools/generate-icons.py            # 在 android/ 目录下运行，或任意目录（脚本自己找仓库根目录）
 
-来源：空间“专升本700词”的日历图标（蓝顶白底、灰色数字 12），
+来源：空间“专升本700词”的日历图标（蓝顶白底、灰色数字 26），
 文件在 ts-spaces/.../icon.webp，仓库里以 base64 文本形式存在 app-icon.webp.b64
 （push-files 传不了二进制，所以图标不直接以 .webp/.png 进仓库，构建时现解现转）。
 

@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.07：手机/平板触屏不显示电脑键盘快捷键提示（六页签右侧小字与顶栏「快捷键」按钮只在电脑鼠标/触控板宽屏显示），快捷键功能不变。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v3.08：APK 图标数字由 12 改为 26（日历图标其他不变），APK 壳升 2.07/28 并加安装前版本闸（下载包不是比当前新的版本不装）；离线内置网页照常，网页热更新到 v3.08。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "53dcff16fd6974e9442b16f7c2e5d6bff8b401dad5c4c17cd0354b87376d8e8a",
-  "webVersion": "3.07"
+  "webSha256": "4325da8ab837431e7ada5032c111f2c26ad33a0e4e5220789854225cbc274375",
+  "webVersion": "3.08"
 }
