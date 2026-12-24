@@ -11130,6 +11130,27 @@
       panel.innerHTML = html;
     }
 
+    // v2.98：打开词库下拉时把当前选中项滚到面板中间（泰英 2026-12-24：
+    // 选了 Day 13 练完返回再点开，Day 13 应在中间位置，方便接着选下一步；
+    // 只居中、不改高亮样式）。单选居中当前单选项；多选同样居中——
+    // 按勾选项在面板里的最前到最后取中点，整组落在面板中间。
+    // 靠上/靠下的项受滚动上限截住、尽量靠近中间，
+    // 面板底部原有垫高保证最后一行也能居中。
+    function centerBankPanelOnCurrent(kind) {
+      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
+      const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
+      if (!panel || !sel) return;
+      const multi = kind === "flash" ? flashBankMulti : quizBankMulti;
+      const rows = Array.from(panel.querySelectorAll("[data-bank-value]"));
+      const current = multi.length > 0
+        ? rows.filter(r => multi.includes(r.dataset.bankValue))
+        : rows.filter(r => r.dataset.bankValue === sel.value);
+      if (current.length === 0) return;
+      const first = current[0], last = current[current.length - 1];
+      const center = (first.offsetTop + last.offsetTop + last.offsetHeight) / 2;
+      panel.scrollTop = Math.max(0, center - panel.clientHeight / 2);
+    }
+
     function toggleBankDropdown(kind, event) {
       if (event) event.stopPropagation();
       const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
@@ -11141,6 +11162,7 @@
         bankDropdownOpen = kind;
         if (bankPanelDirty[kind]) renderBankPanel(kind); // v2.41 M2：打开才渲染（脏了才画）
         panel.classList.remove("hidden");
+        centerBankPanelOnCurrent(kind); // v2.98：当前选中项居中（同步定位，打开即在中间、不先闪顶部再跳）
         updateBankPill();
       } else {
         panel.classList.add("hidden");
@@ -14275,7 +14297,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "2.97";
+    const WEB_VERSION = "2.98";
     let changelogLoaded = false;
 
     function isInAppShell() {
