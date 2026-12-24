@@ -1,11 +1,11 @@
 {
   "apkDownloadUrl": "https://github.com/erling060512-sudo/700/releases/download/apk-v2.07/ZSB700.apk",
   "apkFileName": "ZSB700.apk",
-  "apkSha256": "",
+  "apkSha256": "c25c221e7d89795a912f539fdd6c5af5e23ee6b0b315a9e26c3b8fc1d9785848",
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.08：APK 图标数字由 12 改为 26（日历图标其他不变），APK 壳升 2.07/28 并加安装前版本闸（下载包不是比当前新的版本不装）；离线内置网页照常，网页热更新到 v3.08。",
+  "releaseNotes": "v3.09：APK 2.07（图标26版）已发布，补上安装包指纹校验，App 内检查更新可正常下载安装；网页热更新到 v3.09，功能与 v3.08 相同。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "4325da8ab837431e7ada5032c111f2c26ad33a0e4e5220789854225cbc274375",
-  "webVersion": "3.08"
+  "webSha256": "f3bbaed2b1ca94478c66ce98d10850bb5dc5a38f92c0b4a8840ca515253f26b1",
+  "webVersion": "3.09"
 }
