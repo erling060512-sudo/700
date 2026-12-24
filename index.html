@@ -1864,7 +1864,7 @@
   <!-- v1.46：题库/词库多选确认胶囊（底部居中样式）——勾了方框后点它应用多选，上面显示已选数量 -->
   <div id="bank-confirm-pill" class="hidden fixed left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-lg" style="bottom: calc(1rem + env(safe-area-inset-bottom));">
     <button onclick="applyBankMulti()" id="bank-confirm-btn" class="w-full py-3.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-base font-extrabold shadow-xl transition">
-      ✅ 应用选择
+      ✅ 开始使用这个词库
     </button>
   </div>
 
@@ -12103,8 +12103,20 @@
     // 点小方框是多选（勾上/取消）；勾完点屏幕底部居中的灵动岛胶囊确认，上面显示已选数量。
     // 单选状态仍走原来隐藏的 select 的 value，现有逻辑不动；多选存在单独的数组里。
     // =========================================================================
-    let flashBankMulti = []; // 闪卡多选的词库 value 列表
-    let quizBankMulti = [];  // 测验多选的题库 value 列表
+    let flashBankMulti = []; // 闪卡多选的词库 value 列表（已应用）
+    let quizBankMulti = [];  // 测验多选的题库 value 列表（已应用）
+    // v3.06 泰英：选词库先暂存——打开面板时把已应用选择抄进暂存，
+    // 点行/勾方框只改暂存，点底部「开始使用这个词库」才真正应用；
+    // 点空白/再点按钮/Esc 关闭=取消，暂存丢弃、已应用选择原样不动。
+    let bankStaged = null; // {kind, single, multi:[...]}
+    function bankAppliedMulti(kind) { return kind === "flash" ? flashBankMulti : quizBankMulti; }
+    function bankStagedFor(kind) {
+      return bankStaged && bankStaged.kind === kind ? bankStaged : null;
+    }
+    function beginBankStaging(kind) {
+      const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
+      bankStaged = { kind, single: sel ? sel.value : null, multi: [...bankAppliedMulti(kind)] };
+    }
     // bankDropdownOpen / bankPanelDirty 声明在 saveState 处（v2.41 M2/L6）
 
     // v2.15：题库/词库下拉分组——常用靠前，其后已攻克、高频、每日错题、按天，
@@ -12169,8 +12181,9 @@
       const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
       const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
       if (!panel || !sel) return;
-      const multi = kind === "flash" ? flashBankMulti : quizBankMulti;
-      const singleVal = sel.value;
+      const staged = bankStagedFor(kind);
+      const multi = staged ? staged.multi : bankAppliedMulti(kind);
+      const singleVal = staged ? staged.single : sel.value;
       let html = "";
       for (const g of ["common", "conquered", "high", "wrong", "day"]) {
         const opts = Array.from(sel.options).filter(o => bankGroupOf(kind, o.value) === g);
@@ -12206,11 +12219,12 @@
       const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
       const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
       if (!panel || !sel) return;
-      const multi = kind === "flash" ? flashBankMulti : quizBankMulti;
+      const staged = bankStagedFor(kind);
+      const multi = staged ? staged.multi : bankAppliedMulti(kind);
       const rows = Array.from(panel.querySelectorAll("[data-bank-value]"));
       const current = multi.length > 0
         ? rows.filter(r => multi.includes(r.dataset.bankValue))
-        : rows.filter(r => r.dataset.bankValue === sel.value);
+        : rows.filter(r => r.dataset.bankValue === (staged ? staged.single : sel.value));
       if (current.length === 0) return;
       const first = current[0], last = current[current.length - 1];
       const center = (first.offsetTop + last.offsetTop + last.offsetHeight) / 2;
@@ -12226,48 +12240,47 @@
       if (other) other.classList.add("hidden");
       if (willOpen) {
         bankDropdownOpen = kind;
+        beginBankStaging(kind); // v3.06：打开先暂存已应用选择，改动不直接生效
+        bankPanelDirty[kind] = true; // 按暂存回显勾选重画
         if (bankPanelDirty[kind]) renderBankPanel(kind); // v2.41 M2：打开才渲染（脏了才画）
         panel.classList.remove("hidden");
         centerBankPanelOnCurrent(kind); // v2.98：当前选中项居中（同步定位，打开即在中间、不先闪顶部再跳）
         updateBankPill();
       } else {
-        panel.classList.add("hidden");
-        bankDropdownOpen = null;
-        updateBankPill();
+        closeBankDropdown(kind); // v3.06：再点按钮关闭=取消暂存
       }
       updateBackToTop(window.scrollY); // v2.41 C：下拉打开隐藏返回顶部、关掉恢复
     }
 
-    function closeBankDropdown(kind) {
+    function closeBankDropdown(kind, applied) {
       const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
       if (panel) panel.classList.add("hidden");
       if (bankDropdownOpen === kind) bankDropdownOpen = null;
+      // v3.06：没点「开始使用这个词库」就关（点空白/Esc/再点按钮）
+      // =取消，暂存丢弃、已应用选择不变，下次打开按已应用回显。
+      if (bankStagedFor(kind)) { bankStaged = null; bankPanelDirty[kind] = true; }
+      syncBankButtonLabel(kind);
       updateBankPill();
       updateBackToTop(window.scrollY); // v2.41 C：下拉关掉，返回顶部按滚动位恢复
     }
 
-    // 点行本身 = 单选（跟原来下拉一样，马上生效、收起面板）
+    // 点行本身 = 暂存单选（v3.06 泰英：不马上生效，点底部
+    // 「开始使用这个词库」才应用；点空白关闭=取消、保持原词库）
     function selectBankSingle(kind, value) {
-      const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
-      if (!sel) return;
-      sel.value = value; // 不存在的值会被静默吞掉（跟原来下拉一样）
-      bankPanelDirty[kind] = true; // v2.41 M2：单选清多选+换 active 行，下次打开重画
-      if (kind === "flash") {
-        flashBankMulti = [];
-        closeBankDropdown("flash");
-        syncBankButtonLabel("flash");
-        onFlashFilterChange();
-      } else {
-        quizBankMulti = [];
-        closeBankDropdown("quiz");
-        syncBankButtonLabel("quiz");
-        startNewQuiz();
-      }
+      if (!bankStagedFor(kind)) beginBankStaging(kind);
+      bankStaged.single = value;
+      bankStaged.multi = [];
+      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
+      const st = panel ? panel.scrollTop : 0;
+      renderBankPanel(kind); // 按暂存重画勾选/高亮
+      if (panel) panel.scrollTop = st; // 重画不跳滚动位置
+      updateBankPill();
     }
 
     // 点小方框 = 多选（勾上/取消，面板不收，等胶囊确认）
     function toggleBankMulti(kind, value) {
-      const arr = kind === "flash" ? flashBankMulti : quizBankMulti;
+      if (!bankStagedFor(kind)) beginBankStaging(kind);
+      const arr = bankStaged.multi; // v3.06：勾选只改暂存
       const i = arr.indexOf(value);
       if (i >= 0) arr.splice(i, 1); else arr.push(value);
       // v2.41 M2：原地切换这一行的勾选 + 单选高亮，不再整面板 innerHTML
@@ -12285,8 +12298,7 @@
         if (box) box.checked = arr.includes(value);
         const checkSpan = row.querySelector('[role="checkbox"]');
         if (checkSpan) checkSpan.setAttribute("aria-checked", arr.includes(value) ? "true" : "false");
-        const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
-        const singleVal = sel ? sel.value : null;
+        const singleVal = bankStaged ? bankStaged.single : null;
         panel.querySelectorAll("[data-bank-value]").forEach((r) => {
           const active = arr.length === 0 && r.dataset.bankValue === singleVal;
           r.classList.toggle("bg-blue-50/60", active);
@@ -12303,8 +12315,7 @@
           }
         });
       }
-      syncBankButtonLabel(kind);
-      updateBankPill();
+      updateBankPill(); // v3.06：暂存期间按钮文案保持已应用选择不变
     }
 
     function syncBankButtonLabel(kind) {
@@ -12318,35 +12329,36 @@
       labelEl.textContent = bankLabelFor(kind, document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select").value);
     }
 
-    // 多选确认胶囊：面板开着、且勾了至少一个方框才显示，上面写已选数量
+    // 底部确认胶囊（v3.06 泰英）：面板开着就显示，点「开始使用
+    // 这个词库」才把暂存选择真正应用；点空白关闭=取消不应用。
     function updateBankPill() {
       const pill = document.getElementById("bank-confirm-pill");
       const btn = document.getElementById("bank-confirm-btn");
       if (!pill || !btn) return;
       if (!bankDropdownOpen) { pill.classList.add("hidden"); return; }
-      const multi = bankDropdownOpen === "flash" ? flashBankMulti : quizBankMulti;
-      if (multi.length === 0) { pill.classList.add("hidden"); return; }
-      btn.textContent = bankDropdownOpen === "flash"
-        ? `✅ 应用选择（已选 ${multi.length} 个词库）`
-        : `▶️ 开始测验（已选 ${multi.length} 个题库）`;
+      const staged = bankStagedFor(bankDropdownOpen);
+      const n = staged && staged.multi.length > 0 ? staged.multi.length : 1;
+      btn.textContent = `✅ 开始使用这个词库（已选 ${n} 个${bankDropdownOpen === "flash" ? "词库" : "题库"}）`;
       pill.classList.remove("hidden");
     }
 
-    // 点胶囊 = 应用多选（闪卡：按并起来的词库重画卡片；测验：按并起来的题库开一轮）
+    // 点胶囊 = 开始使用这个词库（v3.06）：把暂存选择提交为已应用
+    // （闪卡按新词库重画；测验按新题库开一轮），然后关面板。
     function applyBankMulti() {
       if (!bankDropdownOpen) return;
       const kind = bankDropdownOpen;
-      bankPanelDirty[kind] = true; // v2.41 M2：应用后关面板，下次打开按最新勾选/词数重画
-      if (kind === "flash") {
-        closeBankDropdown("flash");
-        syncBankButtonLabel("flash");
-        // v2.27：多选也保留同一个橙色按钮，文案改成已选几个词库（renderFlashCards 里同步）
-        renderFlashCards();
-      } else {
-        closeBankDropdown("quiz");
-        syncBankButtonLabel("quiz");
-        startNewQuiz();
+      const staged = bankStagedFor(kind);
+      if (staged) {
+        const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
+        if (sel && staged.single) sel.value = staged.single;
+        if (kind === "flash") flashBankMulti = [...staged.multi];
+        else quizBankMulti = [...staged.multi];
       }
+      bankPanelDirty[kind] = true;
+      closeBankDropdown(kind, true);
+      syncBankButtonLabel(kind);
+      if (kind === "flash") renderFlashCards();
+      else startNewQuiz();
     }
 
     // 点面板外面就收起面板（不影响行内按钮的点击）
