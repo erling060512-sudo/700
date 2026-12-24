@@ -5,7 +5,7 @@
   "apkVersionCode": 27,
   "apkVersionName": "2.06",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.00：英选中/中选英大数字改显示最近一次第一轮正确率，小字上次→这次，不再合并多天平均。网页-only热更新，apk保持2.06/27。",
+  "releaseNotes": "v3.01：学习数据新增已验证间隔漏斗、巩固成本趋势、首测反应中位数；自评/想起方式改最近日期口径；图表刻度/日期MM-DD统一。网页-only热更新，apk保持2.06/27。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "2c997567c438f924787bfe80f31ff9238f0279e43cc1a310231ad56f644d1342",
-  "webVersion": "3.00"
+  "webSha256": "c77cea173a7a6ce85e119a8288c59509dee73680c1f683a08347d67be639037b",
+  "webVersion": "3.01"
 }
