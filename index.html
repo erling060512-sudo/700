@@ -1832,12 +1832,12 @@
   <aside class="quiz-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-quiz"><div class="quiz-kbd-hint-inner">
           <div class="quiz-kbd-hint-title">⌨️ 测验快捷键</div>
           <div><span class="kbd-key">任意键</span> 显示选项</div>
-          <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 确认</div>
+          <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">↵</span> 确认</div>
           <div><span class="kbd-key">主键盘 1~4</span> 选选项</div>
           <div><span class="kbd-key">R</span> 读词</div>
           <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
           <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
-          <div><span class="kbd-key">Space</span>/<span class="kbd-key">↵</span> 下一题</div>
+          <div><span class="kbd-key">Space</span> 听发音 · <span class="kbd-key">↵</span> 下一题</div>
           <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">小键盘 7</span><span class="kbd-key">9</span> 左右切页签 · <span class="kbd-key">?</span> 全部</div>
         </div></aside>
   <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-stubborn"><div class="page-kbd-hint-inner">
@@ -2801,15 +2801,16 @@
         <tr><td><span class="kbd-key">P</span></td><td>开始/暂停顺序连读</td></tr>
         <tr><td><span class="kbd-key">B</span> / <span class="kbd-key">V</span></td><td>闪卡：遮中文盲测开/关 · 单张/双列切换</td></tr>
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
-        <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 确认框住的选项 → 答完后下一题（一键走完全程）</td></tr>
+        <tr><td><span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 确认框住的选项 → 答完后下一题（一键走完全程）</td></tr>
+        <tr><td><span class="kbd-key">Space</span></td><td>听发音（不再下一题）：英选中听题干词；中选英听框住的英文选项，答错后还没框选时听正确词，框选别的选项后听框住那个</td></tr>
         <tr><td><span class="kbd-key">任意键</span></td><td>选项还模糊时，随便按哪个键都先去掉模糊显示选项（这一下不选答案），第一个选项自动被浅绿框框住</td></tr>
-        <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span></td><td>上下移动浅绿框选选项（一开始框第一个，往下框第二个；到头再按绕回另一头）</td></tr>
-        <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>选项显示后，确认选择框住的那个选项（答完后则是下一题）</td></tr>
+        <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span></td><td>上下移动浅绿框选选项（一开始框第一个，往下框第二个；到头再按绕回另一头）；中选英答完后也能移框，再按 Space 听框住选项发音</td></tr>
+        <tr><td><span class="kbd-key">Enter</span></td><td>选项显示后，确认选择框住的那个选项（答完后则是下一题）</td></tr>
         <tr><td><span class="kbd-key">主键盘 1~4</span></td><td>直接选第 1~4 个选项（ABCD 字母键与右侧小键盘数字都不选选项，防误触；选项还模糊时先按一次只显示、不误选）</td></tr>
         <tr><td><span class="kbd-key">R</span></td><td>英选中读题干词；中选英读已选/正确词（不提前泄露）</td></tr>
         <tr><td><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span></td><td>答完自评第一排：真会 / 推出来 / 猜的（小键盘数字也可以）</td></tr>
         <tr><td><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span></td><td>答完自评第二排：先想起 / 看选项想起 / 看选项也没想起（小键盘数字也可以）</td></tr>
-        <tr><td><span class="kbd-key">Space</span> / <span class="kbd-key">Enter</span></td><td>答完后下一题（按钮上 ↵ 就是回车；→ 不再下一题）</td></tr>
+        <tr><td><span class="kbd-key">Enter</span></td><td>答完后下一题（按钮上 ↵ 就是回车；Space 改听发音，→ 不下一题）</td></tr>
       </table>
       <p class="text-xs text-slate-500">在搜索框、存档框等输入框里打字时，快捷键不会触发；带 Ctrl/⌘ 的浏览器组合键也不抢。</p>
       <button onclick="closeKbdHelp()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
@@ -9440,6 +9441,9 @@
     // 不出现鼠标一处、键盘框另一处。答完/新题清框、回到第一个。
     let kbdQuizOptIdx = 0;
     let kbdQuizFocusVisible = false;
+    // v3.11：中选英答完后有没有用方向键框选过——没框选时空格读正确词，
+    // 框选过则空格读框住那个选项（泰英 2026-12-25 要求）
+    let kbdQuizMovedAfterAnswer = false;
     function kbdQuizOptionEls() {
       const list = document.getElementById("quiz-options-list");
       return list ? Array.from(list.children) : [];
@@ -9451,7 +9455,14 @@
     }
     function kbdShowQuizFocus() { kbdQuizFocusVisible = true; kbdApplyQuizFocus(); }
     function kbdResetQuizFocus() {
-      kbdQuizOptIdx = 0; kbdQuizFocusVisible = false; kbdApplyQuizFocus();
+      kbdQuizOptIdx = 0; kbdQuizFocusVisible = false;
+      kbdQuizMovedAfterAnswer = false; kbdApplyQuizFocus();
+    }
+    // v3.11：答完清框但记住所选位置，答后方向键从所选选项出发移框
+    function kbdMarkQuizAnswered(selectedIdx) {
+      if (selectedIdx >= 0) kbdQuizOptIdx = selectedIdx;
+      kbdQuizFocusVisible = false;
+      kbdQuizMovedAfterAnswer = false; kbdApplyQuizFocus();
     }
     function kbdMoveQuizFocus(dir) {
       const n = kbdQuizOptionEls().length; if (!n) return;
@@ -9545,16 +9556,36 @@
           e.preventDefault();
           revealQuizOptions(false, true);
           kbdQuizOptIdx = 0; kbdShowQuizFocus();
-          // R 顺带读词（英选中/已答口径同原 R），其余键这一下只揭示
+          // R 顺带读词（英选中口径同原 R）；v3.11 空格揭示同时听发音——
+          // 英选中听题干词，中选英听框住的第一个选项（不泄露正确项），
+          // 其余键这一下只揭示
           if (lower === "r" && quizState.mode !== "zh") speakText(q.target.word, false);
+          if (key === " ") speakText(quizState.mode === "zh"
+            ? (q.options[kbdQuizOptIdx] || q.target).word : q.target.word, false);
           return;
         }
-        if ((key === " " || key === "Enter") && !e.repeat) {
+        // v3.11：回车专管确认/下一题，空格改听发音、不再下一题
+        // （泰英 2026-12-25 要求）。英选中空格听题干词；中选英答前
+        // 听框住的英文选项，答完没框选听正确词（选错也听正确），
+        // 方向键框选别的选项后听框住那个。开始前/总结页空格仍开始一轮。
+        if (key === " " && !e.repeat) {
           e.preventDefault();
           if (preStart) { startQuizRound(); return; }
           if (!q) { startNewQuiz(); return; } // 总结页空格再来一轮
+          const framed = q.options[kbdQuizOptIdx];
+          const speakWord = quizState.mode !== "zh" ? q.target.word
+            : (quizState.answered && !kbdQuizMovedAfterAnswer)
+              ? q.target.word : (framed || q.target).word;
+          if (quizState.mode === "zh" && framed)
+            kbdPressFx(document.getElementById("qopt-" + framed.id));
+          speakText(speakWord, false);
+          return;
+        }
+        if (key === "Enter" && !e.repeat) {
+          e.preventDefault();
+          if (preStart) { startQuizRound(); return; }
+          if (!q) { startNewQuiz(); return; } // 总结页回车再来一轮
           if (quizState.answered) { nextQuizQuestion(); return; }
-          // v2.87：选项已显示时 Space/Enter 都确认框住的选项（泰英要求）
           if (q.options[kbdQuizOptIdx]) {
             quizRevealAt = 0;
             kbdPressFx(document.getElementById("qopt-" + q.options[kbdQuizOptIdx].id));
@@ -9565,12 +9596,16 @@
         // v2.83：↑/↓ 移浅绿框（长按可连移，到头绕回另一头）
         // v2.95：取消 W/S 上下框选（泰英待办，只用方向键上下；
         // ABCD 选选项 v2.94 已取消）
-        if ((key === "ArrowUp" || key === "ArrowDown") && q && !preStart && !quizState.answered) {
+        // v3.11：中选英答完后方向键照样移框（空格听框住选项发音）；
+        // 英选中答完方向键不框中文选项，留给页面滚动
+        if ((key === "ArrowUp" || key === "ArrowDown") && q && !preStart &&
+            (!quizState.answered || quizState.mode === "zh")) {
           e.preventDefault();
           kbdMoveQuizFocus(key === "ArrowDown" ? 1 : -1);
+          if (quizState.answered) kbdQuizMovedAfterAnswer = true;
           return;
         }
-        // v2.87：→ 不再下一题（泰英要求），下一题只用 Space/Enter
+        // v2.87：→ 不再下一题；v3.11 下一题只用 Enter，Space 听发音
         if (lower === "r" && q && !e.repeat) {
           e.preventDefault();
           if (quizState.mode !== "zh" || quizState.answered) speakText(q.target.word, false);
@@ -14540,7 +14575,11 @@
       // v1.53：揭示锁——揭示后 300ms 内的点击是同一次点透过来的，忽略，不算答题
       if (quizRevealAt && Date.now() - quizRevealAt < 300) return;
       quizState.answered = true;
-      if (typeof kbdResetQuizFocus === "function") kbdResetQuizFocus(); // v2.83：答完清框，对错色接管
+      // v3.11：答完清框、对错色接管，但记住所选位置供答后方向键移框
+      if (typeof kbdMarkQuizAnswered === "function") {
+        const qAns = quizState.questions[quizState.index];
+        kbdMarkQuizAnswered(qAns ? qAns.options.findIndex(o => o.id === selectedId) : -1);
+      }
       // v2.16：中选英答对瞬间先发声——点击处理里同步触发播放，不等选项变色/
       // 反馈渲染/动画；答错不播。选项音频已提前预载/进内存，play 同 tick 发出。
       {
@@ -15402,7 +15441,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.10";
+    const WEB_VERSION = "3.11";
     let changelogLoaded = false;
 
     function isInAppShell() {

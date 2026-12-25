@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.10：顺序连读中方向键框选其他卡、回车读1遍/Shift读3遍改临时插播，不再打断连读，听完按空格从原位置继续。",
+  "releaseNotes": "v3.11：测验空格改听发音、回车下一题；中选英答完方向键可框选选项听发音，选错未框选时空格听正确发音。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "4895ecce076522c54b85b7ddb1bfee5f3c34468ff368e1de704ed020031e1f6e",
-  "webVersion": "3.10"
+  "webSha256": "e109373bc2910a0acd35e2213a53151fc6c193b57b0828ac2b29d35f7e12949e",
+  "webVersion": "3.11"
 }
