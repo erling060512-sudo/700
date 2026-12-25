@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.09：APK 2.07（图标26版）已发布，补上安装包指纹校验，App 内检查更新可正常下载安装；网页热更新到 v3.09，功能与 v3.08 相同。",
+  "releaseNotes": "v3.10：顺序连读中方向键框选其他卡、回车读1遍/Shift读3遍改临时插播，不再打断连读，听完按空格从原位置继续。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "f3bbaed2b1ca94478c66ce98d10850bb5dc5a38f92c0b4a8840ca515253f26b1",
-  "webVersion": "3.09"
+  "webSha256": "4895ecce076522c54b85b7ddb1bfee5f3c34468ff368e1de704ed020031e1f6e",
+  "webVersion": "3.10"
 }

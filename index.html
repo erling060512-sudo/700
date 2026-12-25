@@ -1822,8 +1822,8 @@
   <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-flash"><div class="page-kbd-hint-inner">
           <div class="page-kbd-hint-title">⌨️ 闪卡快捷键</div>
           <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中从当前卡看相邻）</div>
-          <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
-          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词 · <span class="kbd-key">Shift</span> 连读3遍</div>
+          <div><span class="kbd-key">Space</span> 连读暂停/继续 · 盲测显中文/读词</div>
+          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读框选词1遍 · <span class="kbd-key">Shift</span> 读3遍（连读中插播不打断）</div>
           <div><span class="kbd-key">P</span> 开始/暂停连读</div>
           <div><span class="kbd-key">B</span> 盲测 · <span class="kbd-key">V</span> 单张/双列</div>
           <div><span class="kbd-key">/</span> 搜索 · <span class="kbd-key">?</span> 全部快捷键</div>
@@ -1843,8 +1843,8 @@
   <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-stubborn"><div class="page-kbd-hint-inner">
           <div class="page-kbd-hint-title">⌨️ 错题本快捷键</div>
           <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中从当前卡看相邻）</div>
-          <div><span class="kbd-key">Space</span> 盲测显中文/读词</div>
-          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读当前词 · <span class="kbd-key">Shift</span> 连读3遍</div>
+          <div><span class="kbd-key">Space</span> 连读暂停/继续 · 盲测显中文/读词</div>
+          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读框选词1遍 · <span class="kbd-key">Shift</span> 读3遍（连读中插播不打断）</div>
           <div><span class="kbd-key">P</span> 开始/暂停连读</div>
           <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 切页签 · <span class="kbd-key">小键盘 7</span><span class="kbd-key">9</span> 左右切页签</div>
           <div><span class="kbd-key">?</span> 全部快捷键</div>
@@ -2795,9 +2795,9 @@
         <tr><td><span class="kbd-key">Esc</span></td><td>关弹窗 / 停连读（和原来一样）</td></tr>
         <tr><td colspan="2" style="font-weight:800">闪卡 / 错题本</td></tr>
         <tr><td><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span></td><td>单张：↑/← 上一张、↓/→ 下一张；双列：←/→ 相邻一张、↑/↓ 上下行移动焦点卡并平滑滚到它；顺序连读中焦点与连读当前卡是同一个，从当前卡出发看相邻</td></tr>
-        <tr><td><span class="kbd-key">Space</span></td><td>盲测时显示当前卡中文；没开盲测时读当前词</td></tr>
-        <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">R</span></td><td>读当前词一遍（顺序连读中则暂停/继续）</td></tr>
-        <tr><td><span class="kbd-key">Shift</span></td><td>当前词连读 3 遍（回车下面那个键；和点「连读3遍」按钮一样）</td></tr>
+        <tr><td><span class="kbd-key">Space</span></td><td>顺序连读中暂停/继续（插播后从原位置续读）；没连读时盲测显中文、没开盲测读当前词</td></tr>
+        <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">R</span></td><td>读框选词一遍（顺序连读中临时插播，不打断连读）</td></tr>
+        <tr><td><span class="kbd-key">Shift</span></td><td>框选词连读 3 遍（回车下面那个键；顺序连读中临时插播，不打断连读）</td></tr>
         <tr><td><span class="kbd-key">P</span></td><td>开始/暂停顺序连读</td></tr>
         <tr><td><span class="kbd-key">B</span> / <span class="kbd-key">V</span></td><td>闪卡：遮中文盲测开/关 · 单张/双列切换</td></tr>
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
@@ -9613,6 +9613,10 @@
         if (key === "ArrowLeft" || key === "ArrowRight" ||
             key === "ArrowUp" || key === "ArrowDown" || lower === "j" || lower === "k") {
           e.preventDefault();
+          // v3.10：连读中方向键框选相邻卡先暂停保住连读位置（不打断、
+          // 不重置队列），框选听完按空格从原位置继续；连读底仍标原卡
+          if (typeof batchController !== "undefined" && batchController.active &&
+              !batchController.paused) toggleBatchPause();
           const vertical = key === "ArrowUp" || key === "ArrowDown";
           const dir = (key === "ArrowRight" || key === "ArrowDown" || lower === "j") ? 1 : -1;
           if (single) {
@@ -9632,7 +9636,8 @@
         // v3.03：Shift 连读3遍（泰英 2026-12-24 确认：回车读一遍保留，
         // 回车下面的 Shift 读三遍）。左右 Shift 都可以，长按不连发
         // （上面 e.repeat 已挡）；和点卡上「连读3遍」按钮同口径，
-        // 顺序连读中按会停下顺序连读改读当前词三遍。闪卡/错题本同口径。
+        // 顺序连读中按是临时插播读框选卡三遍，不打断连读、空格续读。
+        // 闪卡/错题本同口径。
         if (key === "Shift") {
           e.preventDefault();
           const el = kbdCurrentCardEl();
@@ -9641,21 +9646,23 @@
             const btn = el ? Array.from(el.querySelectorAll("button"))
               .find((b) => b.textContent.includes("连读3遍")) : null;
             kbdPressFx(btn || el);
-            speakTriple(w.word, btn || null);
+            speakTriple(w.word, btn || null,
+              typeof batchController !== "undefined" && batchController.active);
           }
           return;
         }
         if (key === " " || key === "Enter" || lower === "r") {
           e.preventDefault();
-          if (typeof batchController !== "undefined" && batchController.active) {
-            toggleBatchPause(); return;
-          }
+          const batchActive = typeof batchController !== "undefined" && batchController.active;
+          // v3.10：空格=顺序连读暂停/继续（插播后按空格从原位置续读）；
+          // 回车/R=读框选卡一遍，连读中是临时插播不打断连读
+          if (key === " " && batchActive) { toggleBatchPause(); return; }
           const el = kbdCurrentCardEl();
           if (key === " " && el && el.querySelector(".blind-blur:not(.revealed)")) {
             revealBlindCard(el.id.replace("word-card-", ""), el); kbdPressFx(el); return;
           }
           const w = kbdCurrentWord();
-          if (w) { kbdPressFx(el); speakText(w.word, false); }
+          if (w) { kbdPressFx(el); speakText(w.word, false, null, batchActive ? "interlude" : null); }
           return;
         }
         if (lower === "p") {
@@ -10100,14 +10107,20 @@
           resolve();
           return;
         }
-        if (owner !== "triple") tripleSeqToken++;
+        if (owner !== "triple" && owner !== "triple-interlude") tripleSeqToken++;
         if (owner !== "phrase") phraseSeqToken++;
         // v2.69：连读暂停中点别的发音（拓展考点弹窗词/读单词/短语等）不清除
         // 暂停状态——泰英暂停后去听弹窗发音，回来还要接着连读；只有连读
         // 正在读（未暂停）时新点按才整轮打断（v2.23 语义保留）。
         if (owner !== "batch") recordStudyEvent("speak", {
           s: owner || "single", x: cleanText, r: isSlow ? "slow" : "normal" });
-        if (owner !== "batch" && batchController.active && !batchController.paused) stopBatchSequence();
+        // v3.10：键盘插播（方向键框选后回车读1遍/Shift读3遍）只是临时
+        // 听一下框选卡，不打断顺序连读——连读正在读就先暂停保住位置
+        // （队列/当前词/遍数都不动），插播完按空格从原位置继续；
+        // 已暂停时插播同样不清除暂停。鼠标点读等其它入口口径不变。
+        if ((owner === "interlude" || owner === "triple-interlude") &&
+            batchController.active && !batchController.paused) toggleBatchPause();
+        else if (owner !== "batch" && batchController.active && !batchController.paused) stopBatchSequence();
         else stopAllAudio();
         const myGen = ++speakGeneration; // v1.91/v2.23：停掉旧的之后再领这一遍的代次，旧遍的异步回调凭它自认过期；停播作废代次也不会误伤自己
         const localVoiceKey = voicePackLocalKey(cleanText); // v2.00：本地资源包命中就不走网络、也不打断预加载
@@ -10537,14 +10550,16 @@
     // 走 speakText 时（owner 不是 "triple"）也会递增这个号，旧循环同样退出。
     // 另：新三遍开始就让旧短语序列停下（phraseSeqToken++），不然短语序列醒来
     // 还会接着读下一段、盖掉新三遍。
-    async function speakTriple(word, btnEl = null) {
-      if (batchController.active && !batchController.paused) stopBatchSequence(); // v2.69：暂停中听连读3遍不清除暂停
+    async function speakTriple(word, btnEl = null, keepBatch = false) {
+      // v3.10：keepBatch=键盘 Shift 插播，不停顺序连读（speakText 里
+      // 先暂停保位置）；点按钮的连读3遍口径不变（v2.69 暂停中不清除暂停）
+      if (!keepBatch && batchController.active && !batchController.paused) stopBatchSequence();
       const token = ++tripleSeqToken;
       phraseSeqToken++; // v1.91：新三遍开始，旧短语序列停下
       try {
         for (let i = 0; i < 3; i++) {
           if (token !== tripleSeqToken) return; // 已被新点按取代，不再读旧词
-          const p = speakText(word, false, btnEl, "triple"); // v1.92：中间放慢整个取消——连读三遍三遍都用同一个正常语速，不再第二遍放慢；单独点“慢速跟读”按钮还能慢读（它直接调 speakText(..., true)，不受影响）
+          const p = speakText(word, false, btnEl, keepBatch ? "triple-interlude" : "triple"); // v1.92：中间放慢整个取消——连读三遍三遍都用同一个正常语速，不再第二遍放慢；单独点“慢速跟读”按钮还能慢读（它直接调 speakText(..., true)，不受影响）
           if (btnEl) { tripleBtnEl = btnEl; btnEl.classList.add("speaking-triple"); }
           await p;
           if (token !== tripleSeqToken) return;
@@ -11664,10 +11679,15 @@
           await speakText(item.word, false, null, "batch"); // v2.23：标明连读发起，不打断自己；同时作废旧三遍/短语序列
           if (!batchAlive()) break;
           if (rep < repeatTimes - 1) await sleep(batchReadGap());
+          // v3.10：插播/暂停发生在这一遍期间时，停在当前词当前遍之后等
+          // 继续，不先推进到下一遍/下一词——空格续读位置与暂停前一致
+          while (batchController.paused && batchAlive()) await sleep(200);
+          if (!batchAlive()) break;
         }
 
         if (!batchAlive()) break;
         await sleep(batchReadGap());
+        while (batchController.paused && batchAlive()) await sleep(200);
       }
 
       // v2.23：只有仍是当前轮次的循环才收尾（完成提示 + 收连读条）；
@@ -15382,7 +15402,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.09";
+    const WEB_VERSION = "3.10";
     let changelogLoaded = false;
 
     function isInAppShell() {
