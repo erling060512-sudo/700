@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.14：词库点单条一行直接加载并关闭；只有勾多选框才暂存、点开始使用确认。",
+  "releaseNotes": "v3.15：学习数据新增智能复习队列、已掌握但危险、自评校准、混淆词对、模式差距转化与遗忘曲线/就绪度等模型。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "08769178a5a0077c5bc564faadf0a5990965f1cb602c6c195c5e95688a3ba7ac",
-  "webVersion": "3.14"
+  "webSha256": "d14fbd11f1c3835d464ea3582215c369c0c37d329900f72ceafb3c406e20d904",
+  "webVersion": "3.15"
 }
