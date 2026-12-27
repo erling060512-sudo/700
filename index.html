@@ -359,7 +359,7 @@
          长行自动折行、内容一字不变；其余页签预留与提示宽不变。
          显示口径不变：桌面 ≥1024 且 hover/pointer:fine 才进本媒体查询，
          触屏隐藏。 */
-      body:has(#tab-data:not(.hidden)) main { width:calc(100% - 124px); margin-right:124px !important; }
+      body:has(#tab-data:not(.hidden)) main { width:calc(100% - 124px); margin-right:124px !important; min-width:0; }
       .page-kbd-hint[data-kbd-hint-for="tab-data"] { width:108px; right:8px; }
       .page-kbd-hint[data-kbd-hint-for="tab-data"] .page-kbd-hint-inner { font-size:11px; line-height:1.75; }
       .page-kbd-hint[data-kbd-hint-for="tab-data"] .page-kbd-hint-title { font-size:11px; }
@@ -578,12 +578,14 @@
       /* v3.19 电脑端打磨(泰英实测两列网格一大片空白): 改 masonry 式
          CSS 多列紧凑排布——卡片高度自适应、上下贴紧, 不再行高对齐
          留空; 主容器同步放宽, 内容与手机完全一致只排布不同。 */
-      main:has(> #tab-data:not(.hidden)) { max-width:1420px; }
-      #tab-data { max-width:1400px; }
-      #quiz-history-body { display:block; column-count:2; column-gap:16px; }
-      #quiz-history-body > * { break-inside:avoid; margin:0 0 16px; }
-      #quiz-history-body > .learn-group-title { margin:10px 2px 2px; }
-      #quiz-history-body > .learn-span-all { column-span:all; }
+      /* v3.22 排布重做（泰英：多列往下滚大片空白、排版乱，不硬凑
+         多列）：退回单列流式——区块按顺序整宽往下排，卡内小图/
+         芯片再分列；无列平衡空白、无横向溢出。 */
+      main:has(> #tab-data:not(.hidden)) { max-width:1180px; }
+      #tab-data { max-width:1120px; }
+      #quiz-history-body { display:block; }
+      #quiz-history-body > * { margin:0 0 14px; min-width:0; }
+      #quiz-history-body > .learn-group-title { margin:18px 2px 8px; }
       #tab-data .learn-section { padding:18px 20px; }
       /* 介绍卡桌面内部双列, 不占整屏高度(内容与手机一致) */
       #tab-data > div:first-child { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; align-items:start; }
@@ -774,7 +776,7 @@
        深色只改字号不改配色，沿 v2.33 深色口径。 */
     @media (min-width:1024px) {
       /* v3.19: 容器宽由 v3.18 两列规则统一 1400px, 此处旧 56rem 不再盖回 */
-      #tab-data { max-width:1400px; }
+      #tab-data { max-width:1120px; }
       #tab-data h2 { font-size:30px; }
       #tab-data > div:first-child p { font-size:17px; line-height:1.7; }
       #tab-data .learn-card { padding:26px; }
@@ -1813,46 +1815,54 @@
       .quiz-summary-stats > div { padding: 10px 6px; }
       .quiz-summary-stats > div > div:last-child { font-size: 20px; }
     }
-    /* v3.21 学习数据蓝系统一（泰英截图：迁移条/校准条绿橙刺眼）：
-       真会深蓝/推出来中蓝/猜的浅蓝，中选英浅蓝与英选中深蓝区分，
-       分层/到期峰值/未完成全蓝阶；红只留危险（错题/退步/弱项）。 */
-    #tab-data .learn-progress-fill.zh { background:#38bdf8; }
-    #tab-data .learn-bar.zh, #tab-data .learn-dot.zh { background:#38bdf8; }
-    #tab-data .learn-mode-chip.zh { background:#e0f2fe; color:#075985; }
+    /* v3.22 学习数据配色恢复三色（泰英纠正：不是全蓝色，恢复基调
+       蓝+橙黄+粉红，只去掉绿色）：真会/英选中/稳=蓝，推出来/
+       中选英/不稳=橙黄，猜的/危险/峰值=粉红。 */
+    html, body { overflow-x:clip; }
+    code { overflow-wrap:anywhere; }
+    #tab-data .learn-progress-fill.zh { background:linear-gradient(90deg,#d97706,#fbbf24); }
+    #tab-data .learn-bar.zh, #tab-data .learn-dot.zh { background:#f59e0b; }
+    #tab-data .learn-mode-chip.zh { background:#fef3c7; color:#92400e; }
+    #tab-data .learn-mode-pct.zh { color:#b45309; }
     #tab-data .learn-round-chip { background:#dbeafe; color:#1e40af; }
-    #tab-data .learn-stat-num.amber { color:#2563eb; }
-    #tab-data .learn-layer-seg.learning { background:#93c5fd; }
-    #tab-data .learn-layer-seg.unstable { background:#60a5fa; }
-    #tab-data .learn-layer-dot.learning { background:#93c5fd; }
-    #tab-data .learn-layer-dot.unstable { background:#60a5fa; }
-    #tab-data .learn-due-bar.peak { background:#1d4ed8; }
+    #tab-data .learn-stat-num { color:#2563eb; }
+    #tab-data .learn-stat-num.amber { color:#b45309; }
+    #tab-data .learn-stat-num.rose { color:#db2777; }
+    #tab-data .learn-layer-seg.learning, #tab-data .learn-layer-dot.learning { background:#f59e0b; }
+    #tab-data .learn-layer-seg.unstable, #tab-data .learn-layer-dot.unstable { background:#ec4899; }
+    #tab-data .learn-due-bar.peak { background:#ec4899; }
+    #tab-data .learn-self-seg.know, #tab-data .learn-self-stack .know,
+    #tab-data .learn-verdict-stack .know { background:#2563eb; }
     #tab-data .learn-self-seg.derived, #tab-data .learn-self-stack .derived,
-    #tab-data .learn-verdict-stack .derived { background:#60a5fa; }
+    #tab-data .learn-verdict-stack .derived { background:#f59e0b; }
     #tab-data .learn-self-seg.guess, #tab-data .learn-self-stack .guess,
-    #tab-data .learn-verdict-stack .guess { background:#bfdbfe; }
-    #tab-data .learn-verdict-stack .unstable { background:#93c5fd; }
-    #tab-data .learn-verdict-bar > div.warn { background:#60a5fa; }
-    #tab-data .learn-bar.unfinished, #tab-data .learn-dot.unfinished { background:#93c5fd; }
+    #tab-data .learn-verdict-stack .guess { background:#ec4899; }
+    #tab-data .learn-verdict-stack .unstable { background:#f59e0b; }
+    #tab-data .learn-verdict-bar > div.warn { background:#f59e0b; }
+    #tab-data .learn-bar.unfinished, #tab-data .learn-dot.unfinished { background:#ec4899; }
     #tab-data .learn-delta.good { color:#1e40af; background:#dbeafe; }
-    html.dark #tab-data .learn-stat-num.amber { color:#93c5fd; }
-    html.dark #tab-data .learn-layer-seg.learning { background:#3d6cae; }
-    html.dark #tab-data .learn-layer-seg.unstable { background:#2f5b96; }
-    html.dark #tab-data .learn-due-bar.peak { background:#93c5fd; }
-    html.dark #tab-data .learn-bar.zh, html.dark #tab-data .learn-dot.zh { background:#38bdf8; }
-    html.dark #tab-data .learn-mode-chip.zh { background:#0c3a54; color:#7dd3fc; }
+    html.dark #tab-data .learn-bar.zh, html.dark #tab-data .learn-dot.zh { background:#f59e0b; }
+    html.dark #tab-data .learn-mode-chip.zh { background:#78350f; color:#fde68a; }
+    html.dark #tab-data .learn-mode-pct.zh { color:#fcd34d; }
     html.dark #tab-data .learn-round-chip { background:#1e3a8a; color:#bfdbfe; }
+    html.dark #tab-data .learn-stat-num { color:#93c5fd; }
+    html.dark #tab-data .learn-stat-num.amber { color:#fcd34d; }
+    html.dark #tab-data .learn-stat-num.rose { color:#f9a8d4; }
+    html.dark #tab-data .learn-layer-seg.learning { background:#d97706; }
+    html.dark #tab-data .learn-layer-seg.unstable { background:#db2777; }
+    html.dark #tab-data .learn-due-bar.peak { background:#ec4899; }
     html.dark #tab-data .learn-self-seg.derived, html.dark #tab-data .learn-self-stack .derived,
-    html.dark #tab-data .learn-verdict-stack .derived { background:#3d6cae; }
+    html.dark #tab-data .learn-verdict-stack .derived { background:#d97706; }
     html.dark #tab-data .learn-self-seg.guess, html.dark #tab-data .learn-self-stack .guess,
-    html.dark #tab-data .learn-verdict-stack .guess { background:#274a75; }
-    html.dark #tab-data .learn-bar.unfinished, html.dark #tab-data .learn-dot.unfinished { background:#3d6cae; }
+    html.dark #tab-data .learn-verdict-stack .guess { background:#db2777; }
+    html.dark #tab-data .learn-bar.unfinished, html.dark #tab-data .learn-dot.unfinished { background:#db2777; }
     html.dark #tab-data .learn-delta.good { color:#bfdbfe; background:#1e3a8a; }
     html.dark #tab-data .learn-full-chip { background:#1e3a8a; color:#bfdbfe; }
     /* v3.21 电脑端再压密度（泰英：空白多、凑不齐双列不硬凑）：
        列宽自适应（宽屏自动三列、窄桌面两列），卡片内边距/行距/
        图高收紧，榜单行更紧；手机单列内容一致只排布不同。 */
     @media (min-width:1024px) {
-      #quiz-history-body { column-count:auto; column-width:400px; column-gap:14px; }
+      #quiz-history-body { display:block; }
       #quiz-history-body > * { margin:0 0 14px; }
       #tab-data .learn-section { padding:14px 16px; border-radius:16px; }
       #tab-data > div:first-child { padding:16px 20px; }
@@ -7083,7 +7093,7 @@
             (stableSeg / layers.trueMastered * 100) + '%"></div><div class="unstable" style="width:' +
             (unstableSeg / layers.trueMastered * 100) + '%"></div></div>' +
             '<div class="learn-verdict-legend"><span><span class="dot" style="background:var(--ld-accent)"></span>相对稳 ' +
-            stableSeg + '</span><span><span class="dot" style="background:#93c5fd"></span>不稳 ' + unstableSeg + '</span></div>'
+            stableSeg + '</span><span><span class="dot" style="background:#f59e0b"></span>不稳 ' + unstableSeg + '</span></div>'
           : '<div class="learn-verdict-sub">还没标掌握的词</div>') + '</div>';
       const selfMetric = '<div class="learn-verdict-metric">' +
         '<div class="learn-verdict-metric-name">答对自评' +
@@ -7094,8 +7104,8 @@
             '<div class="derived" style="width:' + self.derivedPct + '%"></div>' +
             '<div class="guess" style="width:' + self.guessPct + '%"></div></div>' +
             '<div class="learn-verdict-legend"><span><span class="dot" style="background:#2563eb"></span>真会 ' + self.knowPct +
-            '%</span><span><span class="dot" style="background:#60a5fa"></span>推出来 ' + self.derivedPct +
-            '%</span><span><span class="dot" style="background:#bfdbfe"></span>猜的 ' + self.guessPct + '%</span></div>' +
+            '%</span><span><span class="dot" style="background:#f59e0b"></span>推出来 ' + self.derivedPct +
+            '%</span><span><span class="dot" style="background:#ec4899"></span>猜的 ' + self.guessPct + '%</span></div>' +
             '<div class="learn-verdict-sub">n=' + self.rated + ' 题' +
             (self.rated < 20 ? ' · 样本少，仅供参考' : "") + '</div>'
           : '<div class="learn-verdict-sub">还没有自评记录，答完顺手点真会/推出来/猜的</div>') + '</div>';
@@ -7464,7 +7474,7 @@
     }
     function smartRiskBarHtml(p) {
       const pct = Math.round(smartClamp(p, 0, 1) * 100);
-      const color = pct >= 85 ? "#1d4ed8" : pct >= 70 ? "#60a5fa" : "#e11d48"; // v3.21 蓝系深浅, 红只标危险
+      const color = pct >= 85 ? "#2563eb" : pct >= 70 ? "#f59e0b" : "#ec4899"; // v3.22 蓝/橙黄/粉红三色, 只去绿
       return '<div class="learn-progress" style="margin-top:6px"><div style="height:100%;border-radius:999px;width:' +
         pct + '%;background:' + color + '"></div></div>';
     }
@@ -7502,9 +7512,9 @@
           '<button class="learn-secondary-btn" onclick="startSmartQuiz(\'queue\',\'' + (recommendZh ? "en" : "zh") + '\')">' + (recommendZh ? "改英选中" : "改中选英") + '</button></div>' : "") +
         '</div>' +
         (q.length ? '<div class="smart-bars">' +
-          [["保留<50%", q.filter((x) => x.pNow < 0.5).length, "#e11d48"],
-           ["50–70%", q.filter((x) => x.pNow >= 0.5 && x.pNow < 0.7).length, "#93c5fd"],
-           ["70–85%", q.filter((x) => x.pNow >= 0.7 && x.pNow < 0.85).length, "#60a5fa"],
+          [["保留<50%", q.filter((x) => x.pNow < 0.5).length, "#ec4899"],
+           ["50–70%", q.filter((x) => x.pNow >= 0.5 && x.pNow < 0.7).length, "#fbbf24"],
+           ["70–85%", q.filter((x) => x.pNow >= 0.7 && x.pNow < 0.85).length, "#f59e0b"],
            ["85–92%", q.filter((x) => x.pNow >= 0.85).length, "#2563eb"]]
           .map(([lb, n, col]) => smartBarRowHtml(lb, q.length ? n / q.length : 0, n + " 词", col)).join("") + '</div>' +
           '<div class="learn-chip-grid">' + q.slice(0, 12).map((x) =>
@@ -7523,7 +7533,7 @@
             : "样本不足，先用先验估算") +
           '</div>' + smartBarRowHtml("隔天保留", c.n ? c.ok / c.n : 0,
             (c.n ? smartPct(c.ok / c.n) : "—") + " · n=" + c.n,
-            g === 2 ? "#1d4ed8" : g === 1 ? "#60a5fa" : "#bfdbfe") // v3.21 真会深蓝/推出来中蓝/猜的浅蓝 +
+            g === 2 ? "#2563eb" : g === 1 ? "#f59e0b" : "#ec4899") + // v3.22 真会蓝/推出来橙黄/猜的粉红
           '</div></div>';
       }).join("");
       const dangerHtml = '<div class="learn-section"><div class="learn-head"><div>' +
@@ -7548,7 +7558,7 @@
         return '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + label +
           ' <span class="learn-note">已评答对 ' + n + ' 题</span></div>' +
           '<div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-top:6px">' +
-          seg("真会", arr[2], "#1d4ed8") + seg("推出来", arr[1], "#60a5fa") + seg("猜的", arr[0], "#bfdbfe") + '</div>' +
+          seg("真会", arr[2], "#2563eb") + seg("推出来", arr[1], "#f59e0b") + seg("猜的", arr[0], "#ec4899") + '</div>' +
           '<div class="learn-row-sub">真会 ' + (n ? Math.round(arr[2] / n * 100) : 0) + '% · 推出来 ' +
           (n ? Math.round(arr[1] / n * 100) : 0) + '% · 猜的 ' + (n ? Math.round(arr[0] / n * 100) : 0) + '%</div></div></div>';
       };
@@ -7581,7 +7591,7 @@
         '</div>' + d.confusionPairs.map((p) =>
           '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' +
           learnWordLinkHtml(p.a) + ' ↔ ' + learnWordLinkHtml(p.b) + '</div>' +
-          smartBarRowHtml("混淆次数", Math.min(1, p.n / Math.max(1, d.confusionPairs[0].n)), p.n + " 次", "#60a5fa") +
+          smartBarRowHtml("混淆次数", Math.min(1, p.n / Math.max(1, d.confusionPairs[0].n)), p.n + " 次", "#ec4899") +
           '<div class="learn-row-sub">' + escapeHtml(Object.entries(p.dirs).map(([k, n]) => {
             const [from, to] = k.split(">");
             const fw = VOCAB_DATA.find((w) => w.id === from), tw = VOCAB_DATA.find((w) => w.id === to);
@@ -7604,7 +7614,7 @@
       const gapRows = '<div class="smart-bars">' + d.gapBuckets.map((b) =>
         smartBarRowHtml(b.label + "后记得", b.n >= 10 ? b.ok / b.n : 0,
           b.n >= 10 ? smartPct(b.ok / b.n) + " · n=" + b.n : "样本不足",
-          "#2563eb")).join("") + "</div>";
+          ["#2563eb", "#2563eb", "#f59e0b", "#f59e0b", "#ec4899"][d.gapBuckets.indexOf(b)] || "#2563eb")).join("") + "</div>";
       const curvePts = [[0, r.now], [7, r.d7], [14, r.d14], [30, r.d30]];
       const curveMax = Math.max(10, r.now);
       const curveSvg = '<svg viewBox="0 0 320 120" style="width:100%;max-width:420px;display:block" aria-hidden="true">' +
@@ -7616,6 +7626,12 @@
       const curveHtml = '<div class="learn-section"><div class="learn-section-title">个人遗忘曲线与考试就绪度</div>' +
         '<div class="smart-flex">' + smartRingHtml(r.now / r.total, smartPct(r.now / r.total), "考试就绪度（估算）", "#2563eb") +
         '<div class="smart-bars">' + curveSvg + '</div></div>' +
+        '<div class="smart-bars">' +
+        smartBarRowHtml("现在保留", r.now / r.total, Math.round(r.now) + " 词", "#2563eb") +
+        smartBarRowHtml("7天不复习", r.d7 / r.total, Math.round(r.d7) + " 词", "#2563eb") +
+        smartBarRowHtml("14天不复习", r.d14 / r.total, Math.round(r.d14) + " 词", "#f59e0b") +
+        smartBarRowHtml("30天不复习", r.d30 / r.total, Math.round(r.d30) + " 词", "#ec4899") +
+        '</div>' +
         '<div class="learn-stat-grid">' +
         '<div class="learn-stat-card"><div class="learn-stat-num">' + Math.round(r.now) + '</div><div class="learn-mode-name">现在预测还记得（词）</div><p class="learn-note">881 词里，含没学过的按 0 算</p></div>' +
         '<div class="learn-stat-card"><div class="learn-stat-num amber">' + Math.round(r.d14) + '</div><div class="learn-mode-name">14 天不复习预测保留</div><p class="learn-note">7 天 ' + Math.round(r.d7) + ' · 30 天 ' + Math.round(r.d30) + ' 词</p></div>' +
@@ -7649,10 +7665,18 @@
         '</div>' +
         (ft.rounds >= 3 && ft.firstAcc !== null ? '<div class="smart-bars">' +
           smartBarRowHtml("前段正确率", ft.firstAcc, smartPct(ft.firstAcc), "#2563eb") +
-          smartBarRowHtml("后段正确率", ft.lastAcc, smartPct(ft.lastAcc), "#e11d48") +
+          smartBarRowHtml("后段正确率", ft.lastAcc, smartPct(ft.lastAcc), "#ec4899") +
           smartBarRowHtml("前段反应", Math.min(1, ft.firstReaction / 10), ft.firstReaction.toFixed(1) + "秒", "#2563eb") +
-          smartBarRowHtml("后段反应", Math.min(1, ft.lastReaction / 10), ft.lastReaction.toFixed(1) + "秒", "#60a5fa") +
+          smartBarRowHtml("后段反应", Math.min(1, ft.lastReaction / 10), ft.lastReaction.toFixed(1) + "秒", "#f59e0b") +
           '</div>' : "") +
+        '<div class="smart-bars">' +
+        smartBarRowHtml("词族迁移率", fam.parentMastered >= 10 ? fam.derivMastered / fam.parentMastered : 0,
+          fam.parentMastered >= 10 ? smartPct(fam.derivMastered / fam.parentMastered) : "样本不足", "#2563eb") +
+        smartBarRowHtml("派生落后", fam.parentMastered ? Math.min(1, fam.lagging.length / Math.max(1, fam.parentMastered)) : 0,
+          fam.lagging.length + " 个", "#ec4899") +
+        smartBarRowHtml("复发占比", (ef.rescued + ef.relapsesTotal) ? ef.relapsesTotal / (ef.rescued + ef.relapsesTotal) : 0,
+          ef.relapsesTotal + " 次", "#f59e0b") +
+        '</div>' +
         '<p class="learn-note"><strong>疲劳信号：</strong>' + fatigueText + '</p>' +
         '<p class="learn-note"><strong>词族迁移：</strong>' + familyText + '</p>' +
         (fam.lagging.length ? '<button class="learn-primary-btn" onclick="startSmartQuiz(\'family\',\'en\')">专练落后的派生词 ' +
@@ -8286,13 +8310,13 @@
       const capNote = '<div class="learn-section"><div class="learn-section-title">学习记录保留</div>' +
         '<div class="smart-bars">' +
         smartBarRowHtml("逐题日志", appState.answerLog.length / ANSWER_LOG_LIMIT,
-          appState.answerLog.length + " / " + ANSWER_LOG_LIMIT + " 条", "#1d4ed8") +
+          appState.answerLog.length + " / " + ANSWER_LOG_LIMIT + " 条", "#2563eb") +
         smartBarRowHtml("学习事件", (appState.studyEventLog || []).length / STUDY_EVENT_LIMIT,
-          (appState.studyEventLog || []).length + " / " + STUDY_EVENT_LIMIT + " 条", "#60a5fa") +
+          (appState.studyEventLog || []).length + " / " + STUDY_EVENT_LIMIT + " 条", "#f59e0b") +
         smartBarRowHtml("每轮汇总", appState.quizHistory.length / QUIZ_HISTORY_LIMIT,
-          appState.quizHistory.length + " / " + QUIZ_HISTORY_LIMIT + " 轮", "#93c5fd") +
+          appState.quizHistory.length + " / " + QUIZ_HISTORY_LIMIT + " 轮", "#ec4899") +
         smartBarRowHtml("每日快照", appState.dailySnapshots.length / DAILY_SNAPSHOT_LIMIT,
-          appState.dailySnapshots.length + " / " + DAILY_SNAPSHOT_LIMIT + " 天", "#bfdbfe") +
+          appState.dailySnapshots.length + " / " + DAILY_SNAPSHOT_LIMIT + " 天", "#2563eb") +
         '</div><p class="learn-note">逐题/事件日志存 IndexedDB（上限各 30 万条，约每天 300 题记 1000 天），核心进度存 localStorage；超上限才滚最旧。导出备份全量带上。</p></div>';
       if (!hist.length) {
         body.innerHTML =
@@ -16169,7 +16193,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.21";
+    const WEB_VERSION = "3.22";
     let changelogLoaded = false;
 
     function isInAppShell() {

@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.21：学习数据绿橙全改蓝系深浅，电脑端列宽自适应再压密度多图表；逐题/事件日志上限各30万条迁IndexedDB，记录拉长。",
+  "releaseNotes": "v3.22：修学习数据横滚根因（校准行注释吞拼接符致后续区块嵌套），配色恢复蓝+橙黄+粉红只去绿，排布退回单列宽版无大空白，各块补图表。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "53d53702ce34d6b39d8b9458f451137478000af4b1967ac1a91353d2caebbd37",
-  "webVersion": "3.21"
+  "webSha256": "7c1cad97714c9ab1cd30a3b7f86c1f87c6731f530477115997cb706506b50155",
+  "webVersion": "3.22"
 }
