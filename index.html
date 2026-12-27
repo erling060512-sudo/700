@@ -9457,11 +9457,14 @@
       kbdQuizOptIdx = 0; kbdQuizFocusVisible = false;
       kbdQuizMovedAfterAnswer = false; kbdApplyQuizFocus();
     }
-    // v3.11：答完清框但记住所选位置，答后方向键从所选选项出发移框
+    // v3.11：答完记住所选位置，答后方向键从所选选项出发移框
+    // v3.13：答前蓝框可见时答完框保留在所选选项上（泰英 2026-12-27
+    // 实测：选错 B、框在 B，按空格却读正确 D）——有框选空格就读框住
+    // 的；答前没框（鼠标点选）答完仍无框，空格才读正确词。
     function kbdMarkQuizAnswered(selectedIdx) {
       if (selectedIdx >= 0) kbdQuizOptIdx = selectedIdx;
-      kbdQuizFocusVisible = false;
-      kbdQuizMovedAfterAnswer = false; kbdApplyQuizFocus();
+      kbdQuizMovedAfterAnswer = kbdQuizFocusVisible;
+      kbdApplyQuizFocus();
     }
     function kbdMoveQuizFocus(dir) {
       const n = kbdQuizOptionEls().length; if (!n) return;
@@ -9470,7 +9473,8 @@
     }
     function kbdQuizHover(e, idx) {
       if (e && e.pointerType && e.pointerType !== "mouse") return;
-      if (typeof quizState === "undefined" || quizState.answered) return;
+      if (typeof quizState === "undefined") return;
+      // v3.13：答后鼠标悬停也算框选（蓝框跟到悬停选项），空格读框住的
       const list = document.getElementById("quiz-options-list");
       if (!list || list.classList.contains("quiz-options-blurred")) return;
       kbdQuizOptIdx = idx; kbdShowQuizFocus();
@@ -9578,8 +9582,10 @@
           if (preStart) { startQuizRound(); return; }
           if (!q) { startNewQuiz(); return; } // 总结页空格再来一轮
           const framed = q.options[kbdQuizOptIdx];
+          // v3.13：以蓝框是否可见为准——答后只要有框选，空格永远读
+          // 框住选项；仅答后完全未框选时读正确词（选错也读正确）
           const speakWord = quizState.mode !== "zh" ? q.target.word
-            : (quizState.answered && !kbdQuizMovedAfterAnswer)
+            : (quizState.answered && !kbdQuizFocusVisible)
               ? q.target.word : (framed || q.target).word;
           if (quizState.mode === "zh" && framed)
             kbdPressFx(document.getElementById("qopt-" + framed.id));
@@ -14585,7 +14591,11 @@
       if (quizState.mode === "zh" && quizState.answered) {
         const q = quizState.questions[quizState.index];
         const opt = q && q.options.find(o => o.id === selectedId);
-        if (opt && opt.word) speakText(opt.word, false); // v2.16：不传按钮，选项外观不变、不闪烁，只发声
+        // v3.13：答后点选也算框选，蓝框移到点中选项，之后空格读它
+        if (opt && typeof kbdShowQuizFocus === "function") {
+          kbdQuizOptIdx = q.options.indexOf(opt); kbdShowQuizFocus();
+        }
+        if (opt && opt.word) speakText(opt.word, false); // v2.16：不传按钮，只发声
         return;
       }
       handleQuizAnswer(selectedId);
@@ -14649,6 +14659,8 @@
         // 两区手型光标各自保留（英选中无主按钮、不加）
         if (mainBtn) btn.classList.add("cursor-pointer");
       });
+      // v3.13：上面换色重写 className 会抹掉蓝框类，答前有框时补回
+      if (typeof kbdApplyQuizFocus === "function") kbdApplyQuizFocus();
 
       const isCurrentlyStubborn = stubbornSet().has(target.id);
 
@@ -15462,7 +15474,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.12";
+    const WEB_VERSION = "3.13";
     let changelogLoaded = false;
 
     function isInAppShell() {

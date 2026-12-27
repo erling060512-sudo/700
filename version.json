@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.12：测验方向键框选改蓝框（选对仍绿、选错仍红）；空格/回车长按连发与空格抬起不再滚页面/误点按钮。",
+  "releaseNotes": "v3.13：中选英答后只要有蓝框选，空格永远读框住选项；仅完全未框选时读正确词。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "feba18a950d4b4c7b539080943df68f13a1962323e697f9ef86dc95f868e6b13",
-  "webVersion": "3.12"
+  "webSha256": "ef8530958d2fff4f08ce561c6ae2d929d76cf9ca4001e173ba214d847d9a5437",
+  "webVersion": "3.13"
 }
