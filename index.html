@@ -559,6 +559,17 @@
     html.dark .smart-table th { color:#cbd5e1; }
     html.dark .smart-table td,html.dark .smart-table th { border-top-color:#334155; }
     html.dark .smart-table td:first-child,html.dark .smart-table th:first-child { color:#f1f5f9; }
+    /* v3.18 学习数据排版：手机单列，电脑端加宽两列网格多呈现 */
+    #quiz-history-body { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+    #quiz-history-body > .learn-section { margin-top:0; min-width:0; }
+    #quiz-history-body > .learn-group-title { margin:10px 2px 0; }
+    @media (min-width:1024px) {
+      #tab-data { max-width:1400px; }
+      #quiz-history-body { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 24px; align-items:start; }
+      #quiz-history-body > .learn-group-title { grid-column:1 / -1; }
+      #quiz-history-body > .learn-section.learn-glass { grid-column:1 / -1; }
+      #quiz-history-body .learn-bars { overflow-x:auto; }
+    }
     .learn-stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
     .learn-stat-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; padding:12px; min-width:0; }
     .learn-stat-num { font-size:30px; font-weight:900; line-height:1.1; color:#047857; }
@@ -15973,7 +15984,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.17";
+    const WEB_VERSION = "3.18";
     let changelogLoaded = false;
 
     function isInAppShell() {

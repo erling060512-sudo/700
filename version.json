@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.17：学习数据图表为主（横条/环/曲线/迁移矩阵），文字只留结论，最近轮次提前。",
+  "releaseNotes": "v3.18：学习数据电脑端两列网格、手机单列。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "073e30d4cb596cfaf193438c3ff8dd62209d810ff06a576cbc326649379c1f15",
-  "webVersion": "3.17"
+  "webSha256": "36023d026bf49c3954357b3420a1d566529f8561266e0411722550c404e253ba",
+  "webVersion": "3.18"
 }
