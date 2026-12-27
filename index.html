@@ -540,6 +540,25 @@
     .learn-group-chip.active { background:#1e3a8a; border-color:#1e3a8a; color:#ffffff; }
     html.dark .learn-group-chip { background:#172554; border-color:#1e40af; color:#bfdbfe; }
     html.dark .learn-group-chip.active { background:#334155; border-color:#60a5fa; color:#ffffff; }
+    /* v3.17 图表为主：环/横条/热力矩阵/数据表，文字只留结论 */
+    .smart-flex { display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin-top:10px; }
+    .smart-ring-wrap { text-align:center; min-width:120px; }
+    .smart-bars { flex:1 1 220px; min-width:200px; }
+    .smart-bar-row { display:flex; align-items:center; gap:8px; margin-top:7px; font-size:12px; font-weight:800; color:#475569; }
+    .smart-bar-label { width:86px; flex-shrink:0; text-align:right; }
+    .smart-bar-track { flex:1; height:16px; background:#e2e8f0; border-radius:999px; overflow:hidden; }
+    .smart-bar-fill { height:100%; border-radius:999px; }
+    .smart-bar-val { width:64px; flex-shrink:0; }
+    .smart-table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+    .smart-table th,.smart-table td { padding:8px 6px; border-top:1px solid #e2e8f0; text-align:center; }
+    .smart-table th { color:#475569; font-weight:900; }
+    .smart-table td:first-child,.smart-table th:first-child { text-align:left; font-weight:900; color:#0f172a; }
+    .smart-heat { border-radius:10px; font-weight:900; }
+    html.dark .smart-bar-row { color:#cbd5e1; }
+    html.dark .smart-bar-track { background:#334155; }
+    html.dark .smart-table th { color:#cbd5e1; }
+    html.dark .smart-table td,html.dark .smart-table th { border-top-color:#334155; }
+    html.dark .smart-table td:first-child,html.dark .smart-table th:first-child { color:#f1f5f9; }
     .learn-stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
     .learn-stat-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; padding:12px; min-width:0; }
     .learn-stat-num { font-size:30px; font-weight:900; line-height:1.1; color:#047857; }
@@ -7350,6 +7369,21 @@
       return '<div class="learn-progress" style="margin-top:6px"><div style="height:100%;border-radius:999px;width:' +
         pct + '%;background:' + color + '"></div></div>';
     }
+    function smartBarRowHtml(label, pct, valText, color) {
+      return '<div class="smart-bar-row"><span class="smart-bar-label">' + label + '</span>' +
+        '<span class="smart-bar-track"><span class="smart-bar-fill" style="display:block;width:' +
+        Math.round(smartClamp(pct, 0, 1) * 100) + '%;background:' + color + '"></span></span>' +
+        '<span class="smart-bar-val">' + valText + '</span></div>';
+    }
+    function smartRingHtml(pct, centerText, label, color) {
+      const c = 2 * Math.PI * 42, filled = c * smartClamp(pct, 0, 1);
+      return '<div class="smart-ring-wrap"><svg width="110" height="110" viewBox="0 0 110 110" aria-hidden="true">' +
+        '<circle cx="55" cy="55" r="42" fill="none" stroke="#e2e8f0" stroke-width="12"></circle>' +
+        '<circle cx="55" cy="55" r="42" fill="none" stroke="' + color + '" stroke-width="12" stroke-linecap="round" ' +
+        'stroke-dasharray="' + filled.toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 55 55)"></circle>' +
+        '<text x="55" y="60" text-anchor="middle" font-size="20" font-weight="900" fill="currentColor">' + centerText + '</text></svg>' +
+        '<div class="learn-mode-name">' + label + '</div></div>';
+    }
     function learnSmartGroupHtml() {
       const d = computeSmartModel();
       const q = d.queue, danger = d.danger;
@@ -7358,33 +7392,40 @@
       const queueHtml = '<div class="learn-section learn-glass"><div class="learn-head"><div>' +
         '<div class="learn-section-title">今日智能复习队列 <span class="learn-big">' + q.length + '</span> 词</div>' +
         '<p class="learn-note">' + (q.length
-          ? "按遗忘风险排的：自评（真会/推出来/猜的）、想起方式、反应快慢、距上次天数、错次和复发一起算预测保留率，越低越靠前；今天答过的词不推回来。真会又快答的词间隔自动拉长，不占队列。" +
-            (recommendZh ? "这批词多数中选英还没测稳，推荐用中选英测。" : "推荐先用英选中确认保留，中选英按钮也在。")
+          ? "按遗忘风险排，越靠前越该先测。" + (recommendZh ? "这批推荐中选英。" : "推荐先英选中。")
           : "今天没有高风险到期词：要么都刚练过，要么预测保留都还高。按计划推进新天就行。") + '</p></div>' +
         (q.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button class="learn-primary-btn" onclick="startSmartQuiz(\'queue\',\'' + (recommendZh ? "zh" : "en") + '\')">一键开测（' + (recommendZh ? "中选英" : "英选中") + '）</button>' +
           '<button class="learn-secondary-btn" onclick="startSmartQuiz(\'queue\',\'' + (recommendZh ? "en" : "zh") + '\')">' + (recommendZh ? "改英选中" : "改中选英") + '</button></div>' : "") +
         '</div>' +
-        (q.length ? '<div class="learn-chip-grid">' + q.slice(0, 12).map((x) =>
+        (q.length ? '<div class="smart-bars">' +
+          [["保留<50%", q.filter((x) => x.pNow < 0.5).length, "#e11d48"],
+           ["50–70%", q.filter((x) => x.pNow >= 0.5 && x.pNow < 0.7).length, "#f97316"],
+           ["70–85%", q.filter((x) => x.pNow >= 0.7 && x.pNow < 0.85).length, "#d97706"],
+           ["85–92%", q.filter((x) => x.pNow >= 0.85).length, "#059669"]]
+          .map(([lb, n, col]) => smartBarRowHtml(lb, q.length ? n / q.length : 0, n + " 词", col)).join("") + '</div>' +
+          '<div class="learn-chip-grid">' + q.slice(0, 12).map((x) =>
           '<div class="learn-chip"><div class="learn-chip-word">' + learnWordLinkHtml(x.word) +
           ' <span class="learn-note">保留 ' + smartPct(x.pNow) + '</span></div>' +
           smartRiskBarHtml(x.pNow) +
           '<div class="learn-chip-reason">' + escapeHtml(x.reasons.join(" · ") || "到期回看") +
           (x.daysSince !== null ? " · " + x.daysSince + " 天没测" : "") + '</div></div>').join("") + '</div>' +
           (q.length > 12 ? '<p class="learn-note">先列风险最高的 12 个，开测是整组 ' + q.length + ' 词（打乱顺序）。</p>' : "") : "") +
-        '<p class="learn-note">口径：FSRS式DSR近似（借鉴Anki现行FSRS）——每词算难度D、稳定度S（保留率降到90%的天数）、当前可提取性R；自评映射Again选错/Hard猜的/Good推出来/Easy真会，反应快慢修正，难度先验用词长/派生/错次/模式特征（借鉴Duolingo半衰期回归思路），再用你自己的隔天验证校准。单文件近似实现、非官方FSRS参数，样本少的词估算更粗。</p></div>';
+        '<p class="learn-note">FSRS式DSR近似（D难度/S稳定度/R可提取性），估算口径，样本少更粗。</p></div>';
       const calibRows = [[2, "真会"], [1, "推出来"], [0, "猜的"]].map(([g, name]) => {
         const c = d.calib[g];
         return '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + name + '</div>' +
           '<div class="learn-row-sub">' + (c.n >= 10
-            ? "隔天验证 " + c.ok + "/" + c.n + " 次还答对，你的自评" +
-              (g === 2 ? "很准，标真会基本可信" : g === 1 ? "是半会，要靠复习转真会" : "基本等于没记住，要重点回看")
-            : "隔天验证样本只有 " + c.n + " 次，样本不足，先用先验值估算，练多了自动换成你的真实数") +
-          '</div></div><span class="learn-row-pct">' + (c.n ? smartPct(c.ok / c.n) : "—") + '</span></div>';
+            ? "隔天验证 " + c.ok + "/" + c.n + " 次还答对"
+            : "样本不足，先用先验估算") +
+          '</div>' + smartBarRowHtml("隔天保留", c.n ? c.ok / c.n : 0,
+            (c.n ? smartPct(c.ok / c.n) : "—") + " · n=" + c.n,
+            g === 2 ? "#059669" : g === 1 ? "#d97706" : "#e11d48") +
+          '</div></div>';
       }).join("");
       const dangerHtml = '<div class="learn-section"><div class="learn-head"><div>' +
         '<div class="learn-section-title">已掌握但危险 <span class="learn-big">' + danger.length + '</span> 词</div>' +
-        '<p class="learn-note">标了已掌握、但预测保留率低于 85% 的词——考试真正容易丢分的是这批，不是错题本里明摆着没记住的。</p></div>' +
+        '<p class="learn-note">已标掌握但预测保留<85%，考试容易丢分的是这批。</p></div>' +
         (danger.length ? '<button class="learn-primary-btn" onclick="startSmartQuiz(\'danger\',\'en\')">专练最危险的 ' +
           Math.min(30, danger.length) + ' 词</button>' : "") + '</div>' +
         danger.slice(0, 10).map((x) =>
@@ -7394,7 +7435,7 @@
           (x.daysSince !== null ? " · " + x.daysSince + " 天没测" : "") + '</div></div>' +
           '<span class="learn-row-pct">' + smartPct(x.pNow) + '</span></div>').join("") +
         '<div class="learn-section-title" style="margin-top:16px">自评校准（你标的准不准）</div>' + calibRows +
-        '<p class="learn-note">校准口径：只算答对后评了自评、且隔了日历日又测到的词；风险分用收缩估计（样本少靠先验、样本多用你的真实保留率）。</p></div>';
+        '<p class="learn-note">只算隔日历日验证到的词；样本少靠先验、样本多用你的真实数。</p></div>';
       const rr = d.ratingRounds;
       const rrBar = (label, arr) => {
         const n = arr[0] + arr[1] + arr[2];
@@ -7408,23 +7449,29 @@
           (n ? Math.round(arr[1] / n * 100) : 0) + '% · 猜的 ' + (n ? Math.round(arr[0] / n * 100) : 0) + '%</div></div></div>';
       };
       const migNames = ["猜的", "推出来", "真会"];
-      const migRows = [0, 1, 2].map((from) => {
-        const row = d.migration[from], n = row[0] + row[1] + row[2];
-        return '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">上次' + migNames[from] +
-          ' <span class="learn-note">→ 下次已评</span></div><div class="learn-row-sub">' +
-          (n ? migNames.map((nm, to) => nm + " " + row[to] + " 次（" + Math.round(row[to] / n * 100) + "%）").join(" · ")
-             : "样本不足") + '</div></div></div>';
-      }).join("");
+      const migRows = '<table class="smart-table"><tr><th>上次＼下次</th>' +
+        migNames.map((nm) => "<th>" + nm + "</th>").join("") + "<th>合计</th></tr>" +
+        [0, 1, 2].map((from) => {
+          const row = d.migration[from], n = row[0] + row[1] + row[2];
+          return "<tr><td>" + migNames[from] + "</td>" + row.map((v, to) => {
+            const pct = n ? v / n : 0;
+            const bg = to > from ? "rgba(5,150,105," + (0.12 + pct * 0.55) + ")"
+              : to < from ? "rgba(225,29,72," + (0.10 + pct * 0.5) + ")"
+              : "rgba(100,116,139," + (0.08 + pct * 0.35) + ")";
+            return '<td><span class="smart-heat" style="display:block;padding:6px 2px;background:' + bg + '">' +
+              v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
+          }).join("") + "<td>" + n + "</td></tr>";
+        }).join("") + "</table>";
       const migrationHtml = '<div class="learn-section"><div class="learn-section-title">自评全轮次迁移（不只第一轮）</div>' +
-        '<p class="learn-note">你当天多轮的自评都记了、也都进风险模型：每词自评轨迹（猜→推→真会）直接修正稳定度，校准也用全部轮次的隔天验证。下面把第一轮（看隔天保留）和巩固轮（看当天进步）分开对比，再看自评怎么迁移。</p>' +
+        '<p class="learn-note">全部轮次都进模型：第一轮看保留，巩固轮看进步。</p>' +
         rrBar("第一轮（保留）", rr.first) + rrBar("巩固轮（进步）", rr.consol) + migRows +
         '<p class="learn-note">迁移合计：进步 ' + d.migUp + ' 次 · 持平 ' + d.migSame + ' 次 · 退步 ' + d.migDown +
         ' 次（同词相邻两次已评答对）。猜→推→真会走通的词，风险分自动下调、队列往后排；真会掉回猜的提前回来。</p></div>';
       const confusionHtml = '<div class="learn-section"><div class="learn-head"><div>' +
         '<div class="learn-section-title">混淆词对（总互相选错）</div>' +
         '<p class="learn-note">' + (d.confusionPairs.length
-          ? "选错时选了哪个选项从 v3.15 开始记，已记 " + d.confusionRecords + " 次选错。下面是互相混得最多的词对，对比着练比单练一个管用。"
-          : "从这一版开始记录选错时选了哪个选项（历史记录没有这一项，不硬凑）。以后选错几次，这里就会列出你总混在一起的词对。") +
+          ? "已记 " + d.confusionRecords + " 次选错，对比着练。"
+          : "从 v3.15 开始记选错选了哪个，历史没有不硬凑。") +
         '</p></div>' +
         (d.confusionPairs.length ? '<button class="learn-primary-btn" onclick="startSmartQuiz(\'confusion\',\'en\')">对比练这批词</button>' : "") +
         '</div>' + d.confusionPairs.map((p) =>
@@ -7439,7 +7486,7 @@
       const gapShown = d.modeGap.slice(0, 12);
       const modeGapHtml = '<div class="learn-section"><div class="learn-head"><div>' +
         '<div class="learn-section-title">英选中会了、中选英还没转化 <span class="learn-big">' + d.modeGap.length + '</span> 词</div>' +
-        '<p class="learn-note">英选中已标过真会（或答对率≥80%），但中选英没测过、答对率低于 80% 或从没真会过的词。认得出不等于想得起，这批专门用中选英补。</p></div>' +
+        '<p class="learn-note">认得出但想不起，这批用中选英补。</p></div>' +
         (d.modeGap.length ? '<button class="learn-primary-btn" onclick="startSmartQuiz(\'modegap\',\'zh\')">中选英专练 ' +
           Math.min(40, d.modeGap.length) + ' 词</button>' : "") + '</div>' +
         (gapShown.length ? '<div class="learn-chip-grid">' + gapShown.map((x) =>
@@ -7448,33 +7495,37 @@
           (x.zh.n ? x.zh.ok + "/" + x.zh.n + " 对" : "还没测") + '</div></div>').join("") + '</div>' : "") +
         '</div>';
       const r = d.readiness;
-      const gapRows = d.gapBuckets.map((b) =>
-        '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + b.label + '后还记得</div>' +
-        '<div class="learn-row-sub">' + (b.n >= 10 ? "实际验证 " + b.ok + "/" + b.n + " 次" : "样本 " + b.n + " 次，样本不足不硬评") +
-        '</div></div><span class="learn-row-pct">' + (b.n >= 10 ? smartPct(b.ok / b.n) : "—") + '</span></div>').join("");
+      const gapRows = '<div class="smart-bars">' + d.gapBuckets.map((b) =>
+        smartBarRowHtml(b.label + "后记得", b.n >= 10 ? b.ok / b.n : 0,
+          b.n >= 10 ? smartPct(b.ok / b.n) + " · n=" + b.n : "样本不足",
+          "#2563eb")).join("") + "</div>";
+      const curvePts = [[0, r.now], [7, r.d7], [14, r.d14], [30, r.d30]];
+      const curveMax = Math.max(10, r.now);
+      const curveSvg = '<svg viewBox="0 0 320 120" style="width:100%;max-width:420px;display:block" aria-hidden="true">' +
+        '<polyline fill="none" stroke="#2563eb" stroke-width="3" points="' +
+        curvePts.map(([dys, v], i) => (20 + i * 93) + "," + (100 - (v / curveMax) * 82).toFixed(1)).join(" ") + '"></polyline>' +
+        curvePts.map(([dys, v], i) => '<circle cx="' + (20 + i * 93) + '" cy="' + (100 - (v / curveMax) * 82).toFixed(1) +
+          '" r="4" fill="#2563eb"></circle><text x="' + (20 + i * 93) + '" y="116" text-anchor="middle" font-size="11" fill="currentColor">' +
+          (dys === 0 ? "现在" : dys + "天") + " " + Math.round(v) + "</text>").join("") + "</svg>";
       const curveHtml = '<div class="learn-section"><div class="learn-section-title">个人遗忘曲线与考试就绪度</div>' +
+        '<div class="smart-flex">' + smartRingHtml(r.now / r.total, smartPct(r.now / r.total), "考试就绪度（估算）", "#2563eb") +
+        '<div class="smart-bars">' + curveSvg + '</div></div>' +
         '<div class="learn-stat-grid">' +
         '<div class="learn-stat-card"><div class="learn-stat-num">' + Math.round(r.now) + '</div><div class="learn-mode-name">现在预测还记得（词）</div><p class="learn-note">881 词里，含没学过的按 0 算</p></div>' +
         '<div class="learn-stat-card"><div class="learn-stat-num amber">' + Math.round(r.d14) + '</div><div class="learn-mode-name">14 天不复习预测保留</div><p class="learn-note">7 天 ' + Math.round(r.d7) + ' · 30 天 ' + Math.round(r.d30) + ' 词</p></div>' +
         '<div class="learn-stat-card"><div class="learn-stat-num">' + smartPct(r.now / r.total) + '</div><div class="learn-mode-name">考试就绪度（估算）</div><p class="learn-note">已测 ' + r.attempted + ' · 已标掌握 ' + r.mastered + ' / 881</p></div>' +
         '</div>' + gapRows +
-        '<p class="learn-note">口径：就绪度=各词预测保留率之和÷881，是估算不是考试分数；没学过的词算 0，所以推进新天和防遗忘要一起涨。遗忘曲线是你的实际隔天验证数据，不是通用曲线。</p></div>';
+        '<p class="learn-note">就绪度是估算不是分数；没学过的词算 0。曲线是你的实际验证数据。</p></div>';
       const ef = d.efficiency, ft = d.fatigue, fam = d.fam;
       const fatigueText = ft.rounds >= 3 && ft.firstAcc !== null
-        ? "共 " + ft.rounds + " 轮长测验（每轮≥20题）：前段正确率 " + smartPct(ft.firstAcc) +
-          "、后段 " + smartPct(ft.lastAcc) + "，反应前段 " + ft.firstReaction.toFixed(1) +
-          " 秒、后段 " + ft.lastReaction.toFixed(1) + " 秒。" +
-          (ft.lastAcc < ft.firstAcc - 0.05 || ft.lastReaction > ft.firstReaction + 0.8
-            ? "后段明显变差，是疲劳信号——一轮控制在 30–40 题、后段开始连错就停，比硬刷完管用。"
+        ? (ft.lastAcc < ft.firstAcc - 0.05 || ft.lastReaction > ft.firstReaction + 0.8
+            ? "后段明显变差，一轮控制在 30–40 题，连错就停。"
             : "后段没明显掉，耐力还可以。")
-        : "长测验样本不足（每轮≥20题的轮次 " + ft.rounds + " 轮），先不判断疲劳。";
+        : "长测验样本不足，先不判断疲劳。";
       const familyText = fam.parentMastered >= 10
-        ? "主词已掌握的派生词共 " + fam.parentMastered + " 个，其中派生词也已掌握 " + fam.derivMastered +
-          " 个（" + smartPct(fam.derivMastered / fam.parentMastered) + "）" +
-          (fam.derivFirstN >= 10 ? "，派生词第一次测答对率 " + smartPct(fam.derivFirstOk / fam.derivFirstN) +
-            "（n=" + fam.derivFirstN + "）" : "") +
-          "。主词会了派生词不自动会，落后的 " + fam.lagging.length + " 个值得单独过一遍。"
-        : "主词已掌握的派生词样本不足（" + fam.parentMastered + " 个），先不判断迁移。";
+        ? "主词掌握后派生词也掌握 " + fam.derivMastered + "/" + fam.parentMastered +
+          "（" + smartPct(fam.derivMastered / fam.parentMastered) + "），落后 " + fam.lagging.length + " 个单独过。"
+        : "样本不足，先不判断迁移。";
       const extraHtml = '<div class="learn-section"><div class="learn-section-title">复习收益 · 疲劳信号 · 词族迁移</div>' +
         '<div class="learn-stat-grid">' +
         '<div class="learn-stat-card"><div class="learn-stat-num">' +
@@ -7490,11 +7541,17 @@
         '<div class="learn-stat-card"><div class="learn-stat-num amber">' + ef.relapsesTotal +
           '</div><div class="learn-mode-name">复发次数</div><p class="learn-note">答对后隔天又答错的次数，越少越稳</p></div>' +
         '</div>' +
+        (ft.rounds >= 3 && ft.firstAcc !== null ? '<div class="smart-bars">' +
+          smartBarRowHtml("前段正确率", ft.firstAcc, smartPct(ft.firstAcc), "#059669") +
+          smartBarRowHtml("后段正确率", ft.lastAcc, smartPct(ft.lastAcc), "#e11d48") +
+          smartBarRowHtml("前段反应", Math.min(1, ft.firstReaction / 10), ft.firstReaction.toFixed(1) + "秒", "#2563eb") +
+          smartBarRowHtml("后段反应", Math.min(1, ft.lastReaction / 10), ft.lastReaction.toFixed(1) + "秒", "#d97706") +
+          '</div>' : "") +
         '<p class="learn-note"><strong>疲劳信号：</strong>' + fatigueText + '</p>' +
         '<p class="learn-note"><strong>词族迁移：</strong>' + familyText + '</p>' +
         (fam.lagging.length ? '<button class="learn-primary-btn" onclick="startSmartQuiz(\'family\',\'en\')">专练落后的派生词 ' +
           Math.min(30, fam.lagging.length) + ' 个</button>' : "") +
-        '<p class="learn-note">口径：救回=答错后隔日历日再答对；测验时长只算整轮用时。哪种复习最划算看救回/小时和日均增量一起涨没有，单看一个会误判。</p></div>';
+        '<p class="learn-note">救回=答错后隔天再答对；两个效率数一起看。</p></div>';
       return learnGroupTitle("智能复习与预测 · 数据指挥今天学什么") +
         learnSafeHtml("今日智能复习队列", () => queueHtml) +
         learnSafeHtml("已掌握但危险与自评校准", () => dangerHtml) +
@@ -8378,6 +8435,9 @@
         '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>';
       }).join("");
       body.innerHTML = learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) + learnSmartGroupHtml() +
+        '<div class="learn-section"><div class="learn-section-title">最近轮次（「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮，最新在前）</div>' +
+          '<div class="learn-rows-scroll">' + rows + '</div></div>' +
+
         learnGroupTitle("按词库组合看走势 · 正确率 / 自评 / 想起方式 / 反应连着看") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
@@ -8416,9 +8476,6 @@
         // v2.74 泰英：需要连一起看的放一起不要分散——全部轮次明细
         // 不再垫底，移到按词库组合走势组内紧跟正确率/反应/自评/
         // 想起方式走势，同一组合的图和每轮明细连着看。
-        '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮明细</div>' +
-          '<p class="learn-note">紧跟上面正确率、自评、想起方式、反应各块：每一轮的正确率、反应、自评与想起方式在这里逐轮对着看。</p>' +
-          '<div class="learn-rows-scroll">' + rows + '</div></div>' +
         learnMasteryGroupHtml() +
         learnRhythmGroupHtml(false) + learnRankGroupHtml() + capNote;
     }
@@ -15916,7 +15973,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.16";
+    const WEB_VERSION = "3.17";
     let changelogLoaded = false;
 
     function isInAppShell() {

@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.16：自评全轮次迁移呈现，第一轮与巩固轮分开对比，每词自评轨迹进风险分。",
+  "releaseNotes": "v3.17：学习数据图表为主（横条/环/曲线/迁移矩阵），文字只留结论，最近轮次提前。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "fb0a37bf2f67cc0864014a2f889c57aff8cc71ac59f59e75b229e74fa37a3076",
-  "webVersion": "3.16"
+  "webSha256": "073e30d4cb596cfaf193438c3ff8dd62209d810ff06a576cbc326649379c1f15",
+  "webVersion": "3.17"
 }
