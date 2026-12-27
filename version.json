@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.20：学习数据轮次区块挨在一起（组合/最近轮次/自评分布与迁移/走势），智能队列等放后面；快捷键提示侧栏收窄给数据让位。",
+  "releaseNotes": "v3.21：学习数据绿橙全改蓝系深浅，电脑端列宽自适应再压密度多图表；逐题/事件日志上限各30万条迁IndexedDB，记录拉长。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "9454e7e002126f0d5fea59f2cc4b42aad6c097005b526b312fba1ee164886967",
-  "webVersion": "3.20"
+  "webSha256": "53d53702ce34d6b39d8b9458f451137478000af4b1967ac1a91353d2caebbd37",
+  "webVersion": "3.21"
 }
