@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.23：学习数据新增练习时间与间隔效果（间隔分档首答正确率+自评分布、间隔收益曲线、早午晚夜时段对比），逐题/每轮时间戳口径写明。",
+  "releaseNotes": "v3.24：修学习数据走势图今天柱子悬浮不贴基线，全部同类柱图日期标签预留固定高度、柱底对齐。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "62ab1ee76fba83673043cbda1516c0bc3047b58e69b0d23ebf7a56f810d7d256",
-  "webVersion": "3.23"
+  "webSha256": "cd9f5b15fa5c2d93e1597048fca074dc4018859ddc8c663517310b3693fda93b",
+  "webVersion": "3.24"
 }

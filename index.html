@@ -1209,9 +1209,11 @@
     html.dark #tab-data .learn-bars {
       background-image:linear-gradient(#33465f,#33465f),linear-gradient(#26334a,#26334a),linear-gradient(#26334a,#26334a); }
     #tab-data .learn-bar-label { font-size:11px; font-weight:800; color:var(--ld-sub); }
+    /* v3.24 柱底基线对齐: 日期标签固定预留两行高(22px, 与网格线
+       calc(100%-22px) 对齐), 今天/昨天多一行小注不再把柱子顶离基线 */
     #tab-data .learn-bar-date, #tab-data .learn-self-date { font-size:10px; font-weight:700;
       color:var(--ld-faint); line-height:1.15; white-space:nowrap; text-align:center;
-      font-variant-numeric:tabular-nums; }
+      font-variant-numeric:tabular-nums; height:22px; flex:none; }
     #tab-data .learn-bar-date small, #tab-data .learn-self-date small { display:block;
       font-size:9.5px; font-weight:800; color:var(--ld-accent); }
     #tab-data .learn-bars-scroll .learn-bar-wrap { flex:0 0 40px; }
@@ -1242,7 +1244,7 @@
       background-position:0 calc(100% - 34px),0 calc(100% - 76px),0 calc(100% - 118px); }
     html.dark #tab-data .learn-due-grid {
       background-image:linear-gradient(#33465f,#33465f),linear-gradient(#26334a,#26334a),linear-gradient(#26334a,#26334a); }
-    #tab-data .learn-due-label { line-height:1.25; }
+    #tab-data .learn-due-label { line-height:1.25; height:28px; flex:none; }
     #tab-data .learn-due-label small { display:block; font-size:10px; font-weight:800;
       color:var(--ld-accent); }
     /* 已验证间隔漏斗：横向条形，轨道带 0/50/100% 参考线 */
@@ -16307,7 +16309,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.23";
+    const WEB_VERSION = "3.24";
     let changelogLoaded = false;
 
     function isInAppShell() {
