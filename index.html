@@ -7497,6 +7497,119 @@
     // part="migration" 只出自评全轮次迁移（挪进轮次簇，贴自评分布），
     // part="rest" 出智能组其余块（队列等放轮次簇后面），缺省全出
     // （无测验记录时没有轮次簇，智能组整组照旧）。内容口径不变。
+
+    // v3.23 时间分析（泰英问每次练习时间有无记录、间隔多久效果如何）：
+    // 逐题 answerLog.t 秒级时间戳、每轮 quizHistory.t 完成毫秒+
+    // durationSec 都有记，本块只现算不另存。间隔分档：同词相邻两次
+    // 作答，间隔>=1天只取当天首答（隔天验证），同日取当天第一次
+    // 再测；时段按本地小时早5-12/午12-18/晚18-23/夜23-5。
+    function computeTimeAnalysis() {
+      ensureLearningData();
+      const log = [...appState.answerLog].filter((e) => e && e.w && e.t).sort((a, b) => a.t - b.t);
+      const buckets = [
+        { label: "同日再测", lo: 0, hi: 0 }, { label: "隔1天", lo: 1, hi: 1 },
+        { label: "隔2–3天", lo: 2, hi: 3 }, { label: "隔4–7天", lo: 4, hi: 7 },
+        { label: "隔8–14天", lo: 8, hi: 14 }, { label: "隔15天+", lo: 15, hi: 99999 }
+      ].map((b) => Object.assign(b, { n: 0, ok: 0, g: [0, 0, 0], react: 0, reactN: 0 }));
+      const byWord = new Map();
+      log.forEach((e) => { if (!byWord.has(e.w)) byWord.set(e.w, []); byWord.get(e.w).push(e); });
+      byWord.forEach((xs) => {
+        const seenDay = new Set(); let prev = null, sameDayCounted = new Set();
+        xs.forEach((e) => {
+          const dk = localDateKey(e.t * 1000);
+          const firstOfDay = !seenDay.has(dk); seenDay.add(dk);
+          if (prev) {
+            const gap = learnDateDiffDays(localDateKey(prev.t * 1000), dk);
+            const take = gap >= 1 ? firstOfDay : !sameDayCounted.has(dk);
+            if (take) {
+              if (gap === 0) sameDayCounted.add(dk);
+              const b = buckets.find((x) => gap >= x.lo && gap <= x.hi);
+              if (b) { b.n++; if (e.c === 1) { b.ok++;
+                if (e.g === 0 || e.g === 1 || e.g === 2) b.g[e.g]++;
+                if (Number.isFinite(e.r)) { b.react += e.r; b.reactN++; } } }
+            }
+          }
+          prev = e;
+        });
+      });
+      const periods = [
+        { label: "早上 5–12点", test: (h) => h >= 5 && h < 12 },
+        { label: "午后 12–18点", test: (h) => h >= 12 && h < 18 },
+        { label: "晚上 18–23点", test: (h) => h >= 18 && h < 23 },
+        { label: "夜里 23–5点", test: (h) => h >= 23 || h < 5 }
+      ].map((x) => Object.assign(x, { n: 0, ok: 0, react: 0, reactN: 0, know: 0, rated: 0 }));
+      log.forEach((e) => {
+        const per = periods.find((x) => x.test(new Date(e.t * 1000).getHours()));
+        if (!per) return;
+        per.n++; if (e.c === 1) { per.ok++;
+          if (Number.isFinite(e.r)) { per.react += e.r; per.reactN++; }
+          if (e.g === 0 || e.g === 1 || e.g === 2) { per.rated++; if (e.g === 2) per.know++; } }
+      });
+      const rounds = (appState.quizHistory || []).filter((h) => h && h.t);
+      return { buckets, periods, logN: log.length,
+        firstT: log.length ? log[0].t : null, lastT: log.length ? log[log.length - 1].t : null,
+        roundN: rounds.length };
+    }
+    function learnTimeHtml() {
+      const d = computeTimeAnalysis();
+      const segBar = (g) => {
+        const n = g[0] + g[1] + g[2];
+        const seg = (v, color) => n && v ? '<div style="height:100%;width:' + (v / n * 100) + '%;background:' + color + '"></div>' : "";
+        return '<div style="display:flex;height:10px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-top:4px">' +
+          seg(g[2], "#2563eb") + seg(g[1], "#f59e0b") + seg(g[0], "#ec4899") + '</div>' +
+          '<div class="learn-row-sub">答对自评 真会 ' + (n ? Math.round(g[2] / n * 100) : 0) +
+          '% · 推出来 ' + (n ? Math.round(g[1] / n * 100) : 0) + '% · 猜的 ' +
+          (n ? Math.round(g[0] / n * 100) : 0) + '%（已评 ' + n + '）</div>';
+      };
+      const bucketRows = d.buckets.map((b, i) =>
+        '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + b.label + '</div>' +
+        smartBarRowHtml("首答正确率", b.n >= 10 ? b.ok / b.n : 0,
+          b.n >= 10 ? smartPct(b.ok / b.n) + " · n=" + b.n +
+            (b.reactN ? " · 答对反应 " + (b.react / b.reactN).toFixed(1) + "秒" : "")
+            : "样本不足 · n=" + b.n,
+          ["#2563eb", "#2563eb", "#f59e0b", "#f59e0b", "#ec4899", "#ec4899"][i]) +
+        (b.n >= 10 ? segBar(b.g) : "") + '</div></div>').join("");
+      const pts = d.buckets.map((b, i) => ({ b, i })).filter((x) => x.b.n >= 10);
+      const curve = pts.length >= 2
+        ? '<svg viewBox="0 0 320 120" style="width:100%;max-width:460px;display:block" aria-hidden="true">' +
+          '<polyline fill="none" stroke="#2563eb" stroke-width="3" points="' +
+          pts.map((x) => (24 + x.i * 54) + "," + (96 - (x.b.ok / x.b.n) * 78).toFixed(1)).join(" ") + '"></polyline>' +
+          pts.map((x) => '<circle cx="' + (24 + x.i * 54) + '" cy="' + (96 - (x.b.ok / x.b.n) * 78).toFixed(1) +
+            '" r="4" fill="#f59e0b"></circle><text x="' + (24 + x.i * 54) + '" y="114" text-anchor="middle" font-size="10" fill="currentColor">' +
+            x.b.label + '</text><text x="' + (24 + x.i * 54) + '" y="' + (86 - (x.b.ok / x.b.n) * 78).toFixed(1) +
+            '" text-anchor="middle" font-size="10" fill="currentColor">' + smartPct(x.b.ok / x.b.n) + '</text>').join("") + '</svg>'
+        : '<p class="learn-note">间隔收益曲线样本不足：至少两档各 10 次以上才画，不硬凑。</p>';
+      const enough = d.buckets.filter((b) => b.n >= 30);
+      const best = enough.length ? enough.reduce((a, b) => (b.ok / b.n > a.ok / a.n ? b : a)) : null;
+      const perRows = d.periods.map((x, i) =>
+        '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + x.label +
+        ' <span class="learn-note">' + x.n + ' 题</span></div>' +
+        smartBarRowHtml("正确率", x.n >= 20 ? x.ok / x.n : 0,
+          x.n >= 20 ? smartPct(x.ok / x.n) : "样本不足", ["#2563eb", "#f59e0b", "#ec4899", "#2563eb"][i]) +
+        smartBarRowHtml("真会率", x.rated >= 20 ? x.know / x.rated : 0,
+          x.rated >= 20 ? smartPct(x.know / x.rated) + " · 已评 " + x.rated : "样本不足", "#2563eb") +
+        '<div class="learn-row-sub">答对平均反应 ' +
+        (x.reactN >= 20 ? (x.react / x.reactN).toFixed(1) + " 秒" : "样本不足") + '</div></div></div>').join("");
+      const perEnough = d.periods.filter((x) => x.n >= 50);
+      const perBest = perEnough.length >= 2
+        ? perEnough.reduce((a, b) => (b.ok / b.n > a.ok / a.n ? b : a)) : null;
+      const fmt = (t) => t ? localDateKey(t * 1000) : "—";
+      return '<div class="learn-section"><div class="learn-section-title">练习时间与间隔效果</div>' +
+        '<p class="learn-note">每次练习都有时间记录：逐题记到秒（' + d.logN + ' 题，' + fmt(d.firstT) +
+        ' 起），每轮记完成时间与用时（' + d.roundN + ' 轮）。下面看间隔多久、什么时段练效果最好。</p>' +
+        '<div class="learn-row-title" style="margin-top:8px">距上次练习间隔 · 首答正确率</div>' + bucketRows +
+        '<div class="learn-row-title" style="margin-top:10px">间隔收益曲线</div>' + curve +
+        '<p class="learn-note">' + (best
+          ? "样本够的档里「" + best.label + "」首答正确率最高（" + smartPct(best.ok / best.n) +
+            "，n=" + best.n + "）；间隔拉太长掉下来那档，就是该提前回看的界线。"
+          : "各档样本还不够（每档 30 次以上才下结论），先看上面条形，别急着定间隔。") + '</p>' +
+        '<div class="learn-row-title" style="margin-top:10px">练习时段对比</div>' + perRows +
+        '<p class="learn-note">' + (perBest
+          ? "时段里「" + perBest.label + "」正确率最高（" + smartPct(perBest.ok / perBest.n) +
+            "，n=" + perBest.n + "）；时段差异也受当时练的词库难易影响，只作参考。"
+          : "时段样本不足（每段 50 题以上才比），先不下结论。") + '</p>' +
+        '<p class="learn-note">口径：间隔按日历日，隔天档只取当天首答、同日取第一次再测；自评只算答对已评。样本不足的档明说不硬评。</p></div>';
+    }
     function learnSmartGroupHtml(part) {
       const d = computeSmartModel();
       const q = d.queue, danger = d.danger;
@@ -7690,6 +7803,7 @@
         learnSafeHtml("混淆词对", () => confusionHtml) +
         learnSafeHtml("模式差距转化", () => modeGapHtml) +
         learnSafeHtml("遗忘曲线与就绪度", () => curveHtml) +
+        learnSafeHtml("练习时间与间隔效果", learnTimeHtml) +
         learnSafeHtml("复习收益与疲劳", () => extraHtml);
     }
     function learnOverviewHtml() {
@@ -16193,7 +16307,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.22";
+    const WEB_VERSION = "3.23";
     let changelogLoaded = false;
 
     function isInAppShell() {
