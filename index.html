@@ -497,7 +497,7 @@
     .learn-progress { height:10px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-top:8px; }
     .learn-progress-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#2563eb,#60a5fa); }
     .learn-progress-fill.zh { background:linear-gradient(90deg,#d97706,#fbbf24); }
-    .learn-progress-fill.plan { background:linear-gradient(90deg,#059669,#34d399); }
+    .learn-progress-fill.plan { background:linear-gradient(90deg,#2563eb,#60a5fa); }
     .learn-bars { display:flex; align-items:flex-end; gap:4px; height:104px; margin-top:12px; padding:10px 8px 0; background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; }
     .learn-bar-wrap { flex:1 1 0; min-width:0; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; }
     .learn-bar { width:100%; max-width:26px; min-height:4px; border-radius:6px 6px 2px 2px; background:linear-gradient(180deg,#60a5fa,#2563eb); }
@@ -564,10 +564,19 @@
     #quiz-history-body > .learn-section { margin-top:0; min-width:0; }
     #quiz-history-body > .learn-group-title { margin:10px 2px 0; }
     @media (min-width:1024px) {
+      /* v3.19 电脑端打磨(泰英实测两列网格一大片空白): 改 masonry 式
+         CSS 多列紧凑排布——卡片高度自适应、上下贴紧, 不再行高对齐
+         留空; 主容器同步放宽, 内容与手机完全一致只排布不同。 */
+      main:has(> #tab-data:not(.hidden)) { max-width:1420px; }
       #tab-data { max-width:1400px; }
-      #quiz-history-body { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px 24px; align-items:start; }
-      #quiz-history-body > .learn-group-title { grid-column:1 / -1; }
-      #quiz-history-body > .learn-section.learn-glass { grid-column:1 / -1; }
+      #quiz-history-body { display:block; column-count:2; column-gap:16px; }
+      #quiz-history-body > * { break-inside:avoid; margin:0 0 16px; }
+      #quiz-history-body > .learn-group-title { margin:10px 2px 2px; }
+      #quiz-history-body > .learn-span-all { column-span:all; }
+      #tab-data .learn-section { padding:18px 20px; }
+      /* 介绍卡桌面内部双列, 不占整屏高度(内容与手机一致) */
+      #tab-data > div:first-child { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; align-items:start; }
+      #tab-data > div:first-child > h2, #tab-data > div:first-child > div:last-child { grid-column:1 / -1; }
       #quiz-history-body .learn-bars { overflow-x:auto; }
     }
     .learn-stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
@@ -753,7 +762,8 @@
        只在桌面宽屏（≥1024px）放大，手机/平板保持原样；容器同步放宽一档，
        深色只改字号不改配色，沿 v2.33 深色口径。 */
     @media (min-width:1024px) {
-      #tab-data { max-width:56rem; }
+      /* v3.19: 容器宽由 v3.18 两列规则统一 1400px, 此处旧 56rem 不再盖回 */
+      #tab-data { max-width:1400px; }
       #tab-data h2 { font-size:30px; }
       #tab-data > div:first-child p { font-size:17px; line-height:1.7; }
       #tab-data .learn-card { padding:26px; }
@@ -867,7 +877,7 @@
     #tab-data .learn-progress { height:6px; background:#e9eef5; margin-top:10px; }
     #tab-data .learn-progress-fill { background:#2f6fed; }
     #tab-data .learn-progress-fill.zh { background:#cf8a1d; }
-    #tab-data .learn-progress-fill.plan { background:#2f9e6e; }
+    #tab-data .learn-progress-fill.plan { background:#2563eb; }
     /* 熟练度分层：细条 + 单色阶（灰→淡红→淡琥珀→浅蓝→深蓝），不再彩虹粗条 */
     #tab-data .learn-layer-bar { height:14px; gap:2px; background:transparent;
       border:0; box-shadow:none; margin-top:18px; }
@@ -993,6 +1003,18 @@
     html.dark #tab-data .learn-group-chip { background:#1e2a3f; color:#a8b6c9; }
     html.dark #tab-data .learn-group-chip.active { background:#e2e8f0; color:#0f172a; }
     html.dark #tab-data .learn-mode-chip { background:#22365a; color:#bfdbfe; }
+    /* v3.19 电脑端信息密度: 字号/行距收紧(盖过 v2.39 放大档), 内容不变 */
+    @media (min-width:1024px) {
+      #tab-data .learn-note { font-size:13.5px; line-height:1.55; }
+      #tab-data .learn-section-title { font-size:17px; }
+      #tab-data .learn-row-title { font-size:15px; }
+      #tab-data .learn-row-sub { font-size:12.5px; }
+      #tab-data .learn-big { font-size:30px; }
+      #tab-data .learn-stat-num { font-size:30px; }
+      #tab-data .learn-row { padding:9px 0; }
+      #tab-data > div:first-child p { font-size:15px; line-height:1.6; }
+      #tab-data .learn-rows-scroll { display:grid; grid-template-columns:1fr 1fr; column-gap:32px; align-content:start; }
+    }
     html.dark #tab-data .learn-mode-chip.zh { background:#3d2f16; color:#fcd34d; }
     html.dark #tab-data .learn-round-chip { background:#173528; color:#6ee7b7; }
     html.dark #tab-data .learn-round-chip.consolidation { background:#26334a; color:#a8b6c9; }
@@ -7021,7 +7043,7 @@
         metric("真保留率", keep ? keep.pct + '<small>%</small>' : "—",
           keep ? escapeHtml(keep.name) + " · " + keep.correct + "/" + keep.total + " 次" : "样本不足，不硬评") +
         selfMetric + '</div>';
-      return '<div class="learn-section learn-glass"><div class="learn-section-title">学习情况总评</div>' +
+      return '<div class="learn-section learn-glass learn-span-all"><div class="learn-section-title">学习情况总评</div>' +
         '<div class="learn-verdict-grid">' + stageCard + weakCard + todayCard + '</div>' +
         metrics +
         '<p class="learn-verdict">' + escapeHtml(ev.text) + '</p>' +
@@ -7376,7 +7398,7 @@
     }
     function smartRiskBarHtml(p) {
       const pct = Math.round(smartClamp(p, 0, 1) * 100);
-      const color = pct >= 85 ? "#059669" : pct >= 70 ? "#d97706" : "#e11d48";
+      const color = pct >= 85 ? "#2563eb" : pct >= 70 ? "#d97706" : "#e11d48";
       return '<div class="learn-progress" style="margin-top:6px"><div style="height:100%;border-radius:999px;width:' +
         pct + '%;background:' + color + '"></div></div>';
     }
@@ -7400,7 +7422,7 @@
       const q = d.queue, danger = d.danger;
       const zhWeakInQueue = q.filter((x) => x.zh.n === 0 || x.zh.ok / Math.max(1, x.zh.n) < 0.8).length;
       const recommendZh = q.length >= 10 && zhWeakInQueue / q.length >= 0.6;
-      const queueHtml = '<div class="learn-section learn-glass"><div class="learn-head"><div>' +
+      const queueHtml = '<div class="learn-section learn-glass learn-span-all"><div class="learn-head"><div>' +
         '<div class="learn-section-title">今日智能复习队列 <span class="learn-big">' + q.length + '</span> 词</div>' +
         '<p class="learn-note">' + (q.length
           ? "按遗忘风险排，越靠前越该先测。" + (recommendZh ? "这批推荐中选英。" : "推荐先英选中。")
@@ -7413,7 +7435,7 @@
           [["保留<50%", q.filter((x) => x.pNow < 0.5).length, "#e11d48"],
            ["50–70%", q.filter((x) => x.pNow >= 0.5 && x.pNow < 0.7).length, "#f97316"],
            ["70–85%", q.filter((x) => x.pNow >= 0.7 && x.pNow < 0.85).length, "#d97706"],
-           ["85–92%", q.filter((x) => x.pNow >= 0.85).length, "#059669"]]
+           ["85–92%", q.filter((x) => x.pNow >= 0.85).length, "#2563eb"]]
           .map(([lb, n, col]) => smartBarRowHtml(lb, q.length ? n / q.length : 0, n + " 词", col)).join("") + '</div>' +
           '<div class="learn-chip-grid">' + q.slice(0, 12).map((x) =>
           '<div class="learn-chip"><div class="learn-chip-word">' + learnWordLinkHtml(x.word) +
@@ -7553,7 +7575,7 @@
           '</div><div class="learn-mode-name">复发次数</div><p class="learn-note">答对后隔天又答错的次数，越少越稳</p></div>' +
         '</div>' +
         (ft.rounds >= 3 && ft.firstAcc !== null ? '<div class="smart-bars">' +
-          smartBarRowHtml("前段正确率", ft.firstAcc, smartPct(ft.firstAcc), "#059669") +
+          smartBarRowHtml("前段正确率", ft.firstAcc, smartPct(ft.firstAcc), "#2563eb") +
           smartBarRowHtml("后段正确率", ft.lastAcc, smartPct(ft.lastAcc), "#e11d48") +
           smartBarRowHtml("前段反应", Math.min(1, ft.firstReaction / 10), ft.firstReaction.toFixed(1) + "秒", "#2563eb") +
           smartBarRowHtml("后段反应", Math.min(1, ft.lastReaction / 10), ft.lastReaction.toFixed(1) + "秒", "#d97706") +
@@ -8247,7 +8269,7 @@
       const groupChips = groups.map((g) =>
         '<button class="learn-group-chip' + (g.key === quizHistoryGroupKey ? " active" : "") +
         '" onclick="selectQuizHistoryGroup(\'' + g.key + '\')">' +
-        escapeHtml(g.label) + "</button>").join("");
+        escapeHtml(g.label) + " · " + g.rounds + "轮</button>").join("");
       // 两种模式分开统计（同组合内）。v2.38：只看当天第一轮——
       // 同日错后重练的巩固轮正确率天然偏高，混进来会算虚高。
       // v3.00：大数字=最近一次第一轮，不合并多天第一轮平均。
@@ -8445,19 +8467,21 @@
           '<div class="learn-row-sub">' + escapeHtml(roundRatingSummaryText(ratingSt)) + '</div>' +
         '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>';
       }).join("");
-      body.innerHTML = learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) + learnSmartGroupHtml() +
-        '<div class="learn-section"><div class="learn-section-title">最近轮次（「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮，最新在前）</div>' +
+      // v3.19 泰英: 轮次组合选择放最前面, 点不同组合下面最近轮次与
+      // 走势都换成该组合数据; 最近轮次紧随其后靠前, 再总评/智能组。
+      body.innerHTML = learnGroupTitle("轮次组合 · 点组合看对应轮次") +
+        '<div class="learn-section learn-glass learn-span-all"><div class="learn-section-title">按题库组合看</div>' +
+          '<div class="learn-group-chips">' + groupChips + '</div>' +
+          '<p class="learn-note">当前看「' + escapeHtml(groupLabel) + '」全部 ' + recent.length +
+          ' 轮：下面最近轮次和走势都只算这个组合，不和别的组合混平均。点上面换组合。</p></div>' +
+        '<div class="learn-section learn-span-all"><div class="learn-section-title">最近轮次（「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮，最新在前）</div>' +
           '<div class="learn-rows-scroll">' + rows + '</div></div>' +
-
+        learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) + learnSmartGroupHtml() +
         learnGroupTitle("按词库组合看走势 · 正确率 / 自评 / 想起方式 / 反应连着看") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
           (latest.mode === "zh" ? "中选英" : "英选中") + " · " + escapeHtml(latest.scopeLabel || "") + '）</span>' +
         '<p class="learn-note">' + latestSentence + '</p></div>' +
-        '<div class="learn-section"><div class="learn-section-title">按题库组合看</div>' +
-          '<div class="learn-group-chips">' + groupChips + '</div>' +
-          '<p class="learn-note">不同组合难度不一样，下面走势和模式差距只看「' + escapeHtml(groupLabel) +
-          '」的数据，不和别的组合混在一起平均。点上面可换组合。</p></div>' +
         '<div class="learn-section"><div class="learn-section-title">英选中 vs 中选英（同一组合内比）</div>' +
           '<div class="learn-mode-grid">' + modeCard("英选中（看词选义）", en, "") +
             modeCard("中选英（看义选词）", zh, "zh") + '</div>' +
@@ -15984,7 +16008,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.18";
+    const WEB_VERSION = "3.19";
     let changelogLoaded = false;
 
     function isInAppShell() {

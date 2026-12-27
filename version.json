@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.18：学习数据电脑端两列网格、手机单列。",
+  "releaseNotes": "v3.19：组合选择器最前、最近轮次靠前，电脑端masonry紧凑排布，图表蓝系。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "36023d026bf49c3954357b3420a1d566529f8561266e0411722550c404e253ba",
-  "webVersion": "3.18"
+  "webSha256": "d215a714c1a2bf60946534301ffd16fbcd37174c5073878ebe83fc2e9d137cec",
+  "webVersion": "3.19"
 }
