@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.15：学习数据新增智能复习队列、已掌握但危险、自评校准、混淆词对、模式差距转化与遗忘曲线/就绪度等模型。",
+  "releaseNotes": "v3.16：自评全轮次迁移呈现，第一轮与巩固轮分开对比，每词自评轨迹进风险分。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "d14fbd11f1c3835d464ea3582215c369c0c37d329900f72ceafb3c406e20d904",
-  "webVersion": "3.15"
+  "webSha256": "fb0a37bf2f67cc0864014a2f889c57aff8cc71ac59f59e75b229e74fa37a3076",
+  "webVersion": "3.16"
 }

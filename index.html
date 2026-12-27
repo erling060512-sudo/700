@@ -7187,6 +7187,16 @@
             prevT = e.t;
           });
           stability = S;
+          // 自评轨迹进风险分（全部轮次，不只第一轮）：猜→推→真会
+          // 在进步则稳定度加成，真会掉回猜则打折；轨迹写进理由直观可见
+          const trail = xs.filter((e) => e.c === 1 && (e.g === 0 || e.g === 1 || e.g === 2))
+            .slice(-4).map((e) => e.g);
+          if (trail.length >= 2) {
+            const names = ["猜", "推", "真会"];
+            reasons.push("自评轨迹 " + trail.map((g) => names[g]).join("→"));
+            if (trail[trail.length - 1] > trail[0]) { stability *= 1.2; reasons.push("自评在进步"); }
+            else if (trail[trail.length - 1] < trail[0]) { stability *= 0.7; reasons.push("自评在退步"); }
+          }
           // 个人校准修正：最近自评的真实保留与先验差多少，R按比例微调
           const calibFactor = (last.c === 1 && (last.g === 0 || last.g === 1 || last.g === 2))
             ? smartClamp(calibEst[last.g] / SMART_DEFAULT_RETENTION[last.g], 0.85, 1.05) : 1;
@@ -7292,7 +7302,26 @@
         if (xs.length) { fam.derivFirstN++; if (xs[0].c === 1) fam.derivFirstOk++; }
       });
       fam.lagging.sort((a, b) => b.deriv.risk - a.deriv.risk);
+      // 全轮次自评迁移（v3.16 泰英补充）：第一轮看保留、巩固轮看进步，
+      // 分开统计；同词相邻两次已评答对的自评变化做迁移矩阵
+      const ratingRounds = { first: [0, 0, 0], consol: [0, 0, 0] };
+      const migration = [[0,0,0],[0,0,0],[0,0,0]]; // [from][to] 0猜1推2真会
+      let migUp = 0, migDown = 0, migSame = 0;
+      log.forEach((e) => {
+        if (e.c === 1 && (e.g === 0 || e.g === 1 || e.g === 2))
+          ratingRounds[e.f ? "first" : "consol"][e.g]++;
+      });
+      byWord.forEach((xs) => {
+        const rated = xs.filter((e) => e.c === 1 && (e.g === 0 || e.g === 1 || e.g === 2));
+        for (let i = 0; i + 1 < rated.length; i++) {
+          migration[rated[i].g][rated[i + 1].g]++;
+          if (rated[i + 1].g > rated[i].g) migUp++;
+          else if (rated[i + 1].g < rated[i].g) migDown++;
+          else migSame++;
+        }
+      });
       return { log, calib, calibEst, gapBuckets, words, attempted, queue, danger,
+        ratingRounds, migration, migUp, migDown, migSame,
         confusionPairs, confusionRecords, modeGap, readiness, efficiency, fatigue, fam };
     }
     function startSmartQuiz(kind, mode) {
@@ -7366,6 +7395,31 @@
           '<span class="learn-row-pct">' + smartPct(x.pNow) + '</span></div>').join("") +
         '<div class="learn-section-title" style="margin-top:16px">自评校准（你标的准不准）</div>' + calibRows +
         '<p class="learn-note">校准口径：只算答对后评了自评、且隔了日历日又测到的词；风险分用收缩估计（样本少靠先验、样本多用你的真实保留率）。</p></div>';
+      const rr = d.ratingRounds;
+      const rrBar = (label, arr) => {
+        const n = arr[0] + arr[1] + arr[2];
+        const seg = (cls, v, color) => n && v ? '<div style="height:100%;width:' + (v / n * 100) +
+          '%;background:' + color + '" title="' + cls + ' ' + v + '"></div>' : "";
+        return '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + label +
+          ' <span class="learn-note">已评答对 ' + n + ' 题</span></div>' +
+          '<div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-top:6px">' +
+          seg("真会", arr[2], "#059669") + seg("推出来", arr[1], "#d97706") + seg("猜的", arr[0], "#e11d48") + '</div>' +
+          '<div class="learn-row-sub">真会 ' + (n ? Math.round(arr[2] / n * 100) : 0) + '% · 推出来 ' +
+          (n ? Math.round(arr[1] / n * 100) : 0) + '% · 猜的 ' + (n ? Math.round(arr[0] / n * 100) : 0) + '%</div></div></div>';
+      };
+      const migNames = ["猜的", "推出来", "真会"];
+      const migRows = [0, 1, 2].map((from) => {
+        const row = d.migration[from], n = row[0] + row[1] + row[2];
+        return '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">上次' + migNames[from] +
+          ' <span class="learn-note">→ 下次已评</span></div><div class="learn-row-sub">' +
+          (n ? migNames.map((nm, to) => nm + " " + row[to] + " 次（" + Math.round(row[to] / n * 100) + "%）").join(" · ")
+             : "样本不足") + '</div></div></div>';
+      }).join("");
+      const migrationHtml = '<div class="learn-section"><div class="learn-section-title">自评全轮次迁移（不只第一轮）</div>' +
+        '<p class="learn-note">你当天多轮的自评都记了、也都进风险模型：每词自评轨迹（猜→推→真会）直接修正稳定度，校准也用全部轮次的隔天验证。下面把第一轮（看隔天保留）和巩固轮（看当天进步）分开对比，再看自评怎么迁移。</p>' +
+        rrBar("第一轮（保留）", rr.first) + rrBar("巩固轮（进步）", rr.consol) + migRows +
+        '<p class="learn-note">迁移合计：进步 ' + d.migUp + ' 次 · 持平 ' + d.migSame + ' 次 · 退步 ' + d.migDown +
+        ' 次（同词相邻两次已评答对）。猜→推→真会走通的词，风险分自动下调、队列往后排；真会掉回猜的提前回来。</p></div>';
       const confusionHtml = '<div class="learn-section"><div class="learn-head"><div>' +
         '<div class="learn-section-title">混淆词对（总互相选错）</div>' +
         '<p class="learn-note">' + (d.confusionPairs.length
@@ -7444,6 +7498,7 @@
       return learnGroupTitle("智能复习与预测 · 数据指挥今天学什么") +
         learnSafeHtml("今日智能复习队列", () => queueHtml) +
         learnSafeHtml("已掌握但危险与自评校准", () => dangerHtml) +
+        learnSafeHtml("自评全轮次迁移", () => migrationHtml) +
         learnSafeHtml("混淆词对", () => confusionHtml) +
         learnSafeHtml("模式差距转化", () => modeGapHtml) +
         learnSafeHtml("遗忘曲线与就绪度", () => curveHtml) +
@@ -15861,7 +15916,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.15";
+    const WEB_VERSION = "3.16";
     let changelogLoaded = false;
 
     function isInAppShell() {
