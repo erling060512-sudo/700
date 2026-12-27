@@ -353,6 +353,17 @@
       html.dark .quiz-kbd-hint-inner, html.dark .page-kbd-hint-inner { color:#64748b; }
       html.dark .quiz-kbd-hint-title, html.dark .page-kbd-hint-title { color:#7d8fa8; }
       html.dark .quiz-kbd-hint .kbd-key, html.dark .page-kbd-hint .kbd-key { color:#94a3b8; background:transparent; border-color:#334155; }
+      /* v3.20 学习数据页快捷键提示收窄（泰英 2026-12-27：侧栏占位过大、
+         给数据让位）：只学习数据页——main 右侧预留 228→124px，提示
+         196→108px 贴右缘 8px，小字紧凑（11px/行高1.75、键帽收紧），
+         长行自动折行、内容一字不变；其余页签预留与提示宽不变。
+         显示口径不变：桌面 ≥1024 且 hover/pointer:fine 才进本媒体查询，
+         触屏隐藏。 */
+      body:has(#tab-data:not(.hidden)) main { width:calc(100% - 124px); margin-right:124px !important; }
+      .page-kbd-hint[data-kbd-hint-for="tab-data"] { width:108px; right:8px; }
+      .page-kbd-hint[data-kbd-hint-for="tab-data"] .page-kbd-hint-inner { font-size:11px; line-height:1.75; }
+      .page-kbd-hint[data-kbd-hint-for="tab-data"] .page-kbd-hint-title { font-size:11px; }
+      .page-kbd-hint[data-kbd-hint-for="tab-data"] .kbd-key { padding:0 3px; font-size:10px; }
     }
     @media (prefers-reduced-motion: reduce) { .kbd-press { animation:none; } }
     .blind-blur {
@@ -7417,7 +7428,11 @@
         '<text x="55" y="60" text-anchor="middle" font-size="20" font-weight="900" fill="currentColor">' + centerText + '</text></svg>' +
         '<div class="learn-mode-name">' + label + '</div></div>';
     }
-    function learnSmartGroupHtml() {
+    // v3.20 编排（泰英 2026-12-27：轮次相关区块必须挨在一起）：
+    // part="migration" 只出自评全轮次迁移（挪进轮次簇，贴自评分布），
+    // part="rest" 出智能组其余块（队列等放轮次簇后面），缺省全出
+    // （无测验记录时没有轮次簇，智能组整组照旧）。内容口径不变。
+    function learnSmartGroupHtml(part) {
       const d = computeSmartModel();
       const q = d.queue, danger = d.danger;
       const zhWeakInQueue = q.filter((x) => x.zh.n === 0 || x.zh.ok / Math.max(1, x.zh.n) < 0.8).length;
@@ -7585,10 +7600,11 @@
         (fam.lagging.length ? '<button class="learn-primary-btn" onclick="startSmartQuiz(\'family\',\'en\')">专练落后的派生词 ' +
           Math.min(30, fam.lagging.length) + ' 个</button>' : "") +
         '<p class="learn-note">救回=答错后隔天再答对；两个效率数一起看。</p></div>';
+      if (part === "migration") return learnSafeHtml("自评全轮次迁移", () => migrationHtml);
       return learnGroupTitle("智能复习与预测 · 数据指挥今天学什么") +
         learnSafeHtml("今日智能复习队列", () => queueHtml) +
         learnSafeHtml("已掌握但危险与自评校准", () => dangerHtml) +
-        learnSafeHtml("自评全轮次迁移", () => migrationHtml) +
+        (part === "rest" ? "" : learnSafeHtml("自评全轮次迁移", () => migrationHtml)) +
         learnSafeHtml("混淆词对", () => confusionHtml) +
         learnSafeHtml("模式差距转化", () => modeGapHtml) +
         learnSafeHtml("遗忘曲线与就绪度", () => curveHtml) +
@@ -8468,7 +8484,12 @@
         '</div><div class="learn-row-pct">' + h.accuracy + '%</div></div>';
       }).join("");
       // v3.19 泰英: 轮次组合选择放最前面, 点不同组合下面最近轮次与
-      // 走势都换成该组合数据; 最近轮次紧随其后靠前, 再总评/智能组。
+      // 走势都换成该组合数据; 最近轮次紧随其后靠前。
+      // v3.20 泰英编排: 轮次相关区块必须挨在一起——组合选择器→最近
+      // 轮次→每轮自评走势→答对自评分布→自评全轮次迁移→想起方式→
+      // 走势(最近一轮/模式差距/正确率/反应/首测/慢榜)连成一簇;
+      // 总评与智能复习队列等移到这一簇后面, 再接掌握/节奏/词榜。
+      // 只挪位置, 内容口径不变。
       body.innerHTML = learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         '<div class="learn-section learn-glass learn-span-all"><div class="learn-section-title">按题库组合看</div>' +
           '<div class="learn-group-chips">' + groupChips + '</div>' +
@@ -8476,8 +8497,12 @@
           ' 轮：下面最近轮次和走势都只算这个组合，不和别的组合混平均。点上面换组合。</p></div>' +
         '<div class="learn-section learn-span-all"><div class="learn-section-title">最近轮次（「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮，最新在前）</div>' +
           '<div class="learn-rows-scroll">' + rows + '</div></div>' +
-        learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) + learnSmartGroupHtml() +
-        learnGroupTitle("按词库组合看走势 · 正确率 / 自评 / 想起方式 / 反应连着看") +
+        learnGroupTitle("轮次自评与走势 · 自评分布 / 迁移 / 正确率 / 反应连着看") +
+        learnSafeHtml("每轮自评走势", () => roundTrendHtml("self")) +
+        learnSafeHtml("答对自评", learnSelfRatingHtml) +
+        learnSmartGroupHtml("migration") +
+        learnSafeHtml("每轮想起方式走势", () => roundTrendHtml("recall")) +
+        learnSafeHtml("想起方式", learnRecallHtml) +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
           (latest.mode === "zh" ? "中选英" : "英选中") + " · " + escapeHtml(latest.scopeLabel || "") + '）</span>' +
@@ -8501,16 +8526,12 @@
         // 走势+最近日期大数字）、想起方式两块，再接反应三块（走势
         // +首测中位数+每词慢榜），最后全部轮次明细逐轮对着看。
         // 自评/想起/首测/慢榜是全量口径不是单组合，块内文案已明说。
-        learnSafeHtml("每轮自评走势", () => roundTrendHtml("self")) +
-        learnSafeHtml("答对自评", learnSelfRatingHtml) +
-        learnSafeHtml("每轮想起方式走势", () => roundTrendHtml("recall")) +
-        learnSafeHtml("想起方式", learnRecallHtml) +
         learnSafeHtml("反应速度走势", () => reactionSectionHtml) +
         learnSafeHtml("首测反应中位数", learnFirstTestReactionHtml) +
         learnSafeHtml("每词反应慢榜", () => learnAnswerLogPartHtml("slow")) +
-        // v2.74 泰英：需要连一起看的放一起不要分散——全部轮次明细
-        // 不再垫底，移到按词库组合走势组内紧跟正确率/反应/自评/
-        // 想起方式走势，同一组合的图和每轮明细连着看。
+        // v3.20: 总评与智能队列等放轮次簇后面（迁移已在簇内，不重复）
+        learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) +
+        learnSmartGroupHtml("rest") +
         learnMasteryGroupHtml() +
         learnRhythmGroupHtml(false) + learnRankGroupHtml() + capNote;
     }
@@ -16008,7 +16029,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.19";
+    const WEB_VERSION = "3.20";
     let changelogLoaded = false;
 
     function isInAppShell() {
