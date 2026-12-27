@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.13：中选英答后只要有蓝框选，空格永远读框住选项；仅完全未框选时读正确词。",
+  "releaseNotes": "v3.14：词库点单条一行直接加载并关闭；只有勾多选框才暂存、点开始使用确认。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "ef8530958d2fff4f08ce561c6ae2d929d76cf9ca4001e173ba214d847d9a5437",
-  "webVersion": "3.13"
+  "webSha256": "08769178a5a0077c5bc564faadf0a5990965f1cb602c6c195c5e95688a3ba7ac",
+  "webVersion": "3.14"
 }

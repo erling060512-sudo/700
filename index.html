@@ -12192,9 +12192,10 @@
     // =========================================================================
     let flashBankMulti = []; // 闪卡多选的词库 value 列表（已应用）
     let quizBankMulti = [];  // 测验多选的题库 value 列表（已应用）
-    // v3.06 泰英：选词库先暂存——打开面板时把已应用选择抄进暂存，
-    // 点行/勾方框只改暂存，点底部「开始使用这个词库」才真正应用；
-    // 点空白/再点按钮/Esc 关闭=取消，暂存丢弃、已应用选择原样不动。
+    // v3.06 泰英：多选先暂存——勾方框只改暂存，点底部「开始使用
+    // 这个词库」才真正应用，点空白/再点按钮/Esc 关闭=取消丢弃暂存。
+    // v3.14 泰英补充：点单条一行本体=单选直达，立刻加载该词库并关闭，
+    // 不走暂存确认（此前单条点击只暂存、像取消没加载）。
     let bankStaged = null; // {kind, single, multi:[...]}
     function bankAppliedMulti(kind) { return kind === "flash" ? flashBankMulti : quizBankMulti; }
     function bankStagedFor(kind) {
@@ -12351,17 +12352,18 @@
       updateBackToTop(window.scrollY); // v2.41 C：下拉关掉，返回顶部按滚动位恢复
     }
 
-    // 点行本身 = 暂存单选（v3.06 泰英：不马上生效，点底部
-    // 「开始使用这个词库」才应用；点空白关闭=取消、保持原词库）
+    // 点行本身 = 单选直达（v3.14 泰英：立刻加载该词库并关闭面板，
+    // 清掉多选；只有勾小方框才是多选暂存、点底部胶囊确认）
     function selectBankSingle(kind, value) {
-      if (!bankStagedFor(kind)) beginBankStaging(kind);
-      bankStaged.single = value;
-      bankStaged.multi = [];
-      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
-      const st = panel ? panel.scrollTop : 0;
-      renderBankPanel(kind); // 按暂存重画勾选/高亮
-      if (panel) panel.scrollTop = st; // 重画不跳滚动位置
-      updateBankPill();
+      const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
+      if (sel) sel.value = value;
+      if (kind === "flash") flashBankMulti = []; else quizBankMulti = [];
+      bankStaged = null;
+      bankPanelDirty[kind] = true;
+      closeBankDropdown(kind, true);
+      syncBankButtonLabel(kind);
+      if (kind === "flash") renderFlashCards();
+      else startNewQuiz();
     }
 
     // 点小方框 = 多选（勾上/取消，面板不收，等胶囊确认）
@@ -15474,7 +15476,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.13";
+    const WEB_VERSION = "3.14";
     let changelogLoaded = false;
 
     function isInAppShell() {
