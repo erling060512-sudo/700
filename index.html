@@ -306,18 +306,17 @@
     .kbd-press { animation: kbdPress .18s cubic-bezier(.2,.9,.3,1.4); }
     @keyframes kbdPress { 0%{transform:scale(1)} 40%{transform:scale(.965)} 100%{transform:scale(1)} }
     .kbd-focus-card { box-shadow: 0 0 0 3px #60a5fa, 0 10px 28px rgba(30,58,138,.16) !important; }
-    /* v2.83 测验上下键框选（泰英 2026-12-23）：框住的选项同鼠标悬停的
-       浅绿框效果——浅绿底 + 绿边框，只动底色/边框/光晕不改尺寸，
-       移动框不触发布局。深色同口径压暗底、提亮边框。 */
+    /* v2.83 测验上下键框选；v3.12 改蓝框（泰英 2026-12-27 实测：
+       浅绿框与选对的绿色混在一起分不清）。蓝框只是键盘焦点——只动
+       边框/外圈、不盖底色，选对仍绿底、选错仍红底，框到哪蓝到哪；
+       答前答后、英选中/中选英同口径。深色提亮蓝边看得清。 */
     #quiz-options-list > .kbd-quiz-opt-focus {
-      border-color: #10b981 !important;
-      background: rgba(16, 185, 129, 0.10) !important;
-      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+      border-color: #2563eb !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.45);
     }
     html.dark #quiz-options-list > .kbd-quiz-opt-focus {
-      border-color: #34d399 !important;
-      background: linear-gradient(180deg, #14532d, #052e22) !important;
-      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.40);
+      border-color: #60a5fa !important;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.55);
     }
     .kbd-table { width:100%; border-collapse:collapse; font-size:13px; }
     .kbd-table td { padding:6px 8px; border-bottom:1px solid #eef2f7; vertical-align:top; }
@@ -2803,8 +2802,8 @@
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
         <tr><td><span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 确认框住的选项 → 答完后下一题（一键走完全程）</td></tr>
         <tr><td><span class="kbd-key">Space</span></td><td>听发音（不再下一题）：英选中听题干词；中选英听框住的英文选项，答错后还没框选时听正确词，框选别的选项后听框住那个</td></tr>
-        <tr><td><span class="kbd-key">任意键</span></td><td>选项还模糊时，随便按哪个键都先去掉模糊显示选项（这一下不选答案），第一个选项自动被浅绿框框住</td></tr>
-        <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span></td><td>上下移动浅绿框选选项（一开始框第一个，往下框第二个；到头再按绕回另一头）；中选英答完后也能移框，再按 Space 听框住选项发音</td></tr>
+        <tr><td><span class="kbd-key">任意键</span></td><td>选项还模糊时，随便按哪个键都先去掉模糊显示选项（这一下不选答案），第一个选项自动被蓝框框住</td></tr>
+        <tr><td><span class="kbd-key">↑</span> <span class="kbd-key">↓</span></td><td>上下移动蓝框选选项（一开始框第一个，往下框第二个；到头再按绕回另一头）；中选英答完后也能移框，再按 Space 听框住选项发音</td></tr>
         <tr><td><span class="kbd-key">Enter</span></td><td>选项显示后，确认选择框住的那个选项（答完后则是下一题）</td></tr>
         <tr><td><span class="kbd-key">主键盘 1~4</span></td><td>直接选第 1~4 个选项（ABCD 字母键与右侧小键盘数字都不选选项，防误触；选项还模糊时先按一次只显示、不误选）</td></tr>
         <tr><td><span class="kbd-key">R</span></td><td>英选中读题干词；中选英读已选/正确词（不提前泄露）</td></tr>
@@ -9436,7 +9435,7 @@
       return (typeof VOCAB_DATA !== "undefined" ? VOCAB_DATA : []).find((w) => w.id === id) || null;
     }
     // v2.83 测验上下键框选（泰英 2026-12-23）：任意键先去模糊、第一个
-    // 选项自动浅绿框住，↑/↓ 移框（到头绕回），Enter 确认框住的；
+    // 选项自动蓝框住（v3.12 改蓝，防与选对绿色混淆），↑/↓ 移框，Enter 确认；
     // 主键盘 1~4 直接选不变（ABCD 不选、只方向键上下框选）。鼠标悬停到哪个选项，框就跟到哪个，
     // 不出现鼠标一处、键盘框另一处。答完/新题清框、回到第一个。
     let kbdQuizOptIdx = 0;
@@ -9541,6 +9540,12 @@
       }
       // 测验页
       if (currentTab === "tab-quiz") {
+        // v3.12：空格/回车一律先拦默认（含长按连发 e.repeat）——此前
+        // 只在 !e.repeat 分支里 preventDefault，按住空格稍久连发事件
+        // 没人拦，浏览器默认整页滚动，页面直接弹到最边上（泰英
+        // 2026-12-27 实测）；回车连发同理防聚焦按钮被反复触发。
+        // 动作仍只在 !e.repeat 时执行，连发只拦不做。
+        if (key === " " || key === "Enter") e.preventDefault();
         const q = quizState.questions[quizState.index];
         const preStart = q && quizState.index === 0 && !quizState.started;
         const optList = document.getElementById("quiz-options-list");
@@ -9593,7 +9598,7 @@
           }
           return;
         }
-        // v2.83：↑/↓ 移浅绿框（长按可连移，到头绕回另一头）
+        // v2.83：↑/↓ 移框（v3.12 蓝框；长按可连移，到头绕回另一头）
         // v2.95：取消 W/S 上下框选（泰英待办，只用方向键上下；
         // ABCD 选选项 v2.94 已取消）
         // v3.11：中选英答完后方向键照样移框（空格听框住选项发音）；
@@ -9667,6 +9672,8 @@
           } else kbdMoveGridFocus(dir, vertical);
           return;
         }
+        // v3.12：空格/回车连发同样先拦默认滚动/按钮触发，动作不连发
+        if (key === " " || key === "Enter") e.preventDefault();
         if (e.repeat) return;
         // v3.03：Shift 连读3遍（泰英 2026-12-24 确认：回车读一遍保留，
         // 回车下面的 Shift 读三遍）。左右 Shift 都可以，长按不连发
@@ -9712,6 +9719,20 @@
           setFlashViewMode(flashViewMode === "single" ? "grid" : "single"); return;
         }
       }
+    });
+
+    // v3.12：空格抬起（keyup）默认会触发当前聚焦按钮的 click——
+    // 测验/闪卡/错题本里空格已被快捷键占用（听发音/连读暂停），
+    // 若焦点恰在「下一题」等按钮上，抬起空格就会误点它、页面跟着跳。
+    // 这三页里空格 keyup 一律拦下（输入框/弹窗开着时不拦，照常操作）。
+    document.addEventListener("keyup", (e) => {
+      if (e.key !== " ") return;
+      const t = e.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+          t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (kbdAnyModalOpen()) return;
+      if (currentTab === "tab-quiz" || currentTab === "tab-flash" ||
+          currentTab === "tab-stubborn") e.preventDefault();
     });
 
     // v2.13：弹窗锁背景滚动（泰英 2026-12-15 反馈：弹窗开着滚鼠标滚轮，
@@ -15441,7 +15462,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.11";
+    const WEB_VERSION = "3.12";
     let changelogLoaded = false;
 
     function isInAppShell() {
