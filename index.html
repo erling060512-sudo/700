@@ -1202,7 +1202,7 @@
     #tab-data .learn-chart .learn-bars,
     #tab-data .learn-chart .learn-self-trend,
     #tab-data .learn-chart .learn-due-grid { margin-top:0; }
-    #tab-data .learn-bars { height:126px; padding:8px 2px 0;
+    #tab-data .learn-bars { height:144px; padding:20px 2px 0;
       background-image:linear-gradient(#d7e1ee,#d7e1ee),linear-gradient(#e6ecf3,#e6ecf3),linear-gradient(#e6ecf3,#e6ecf3);
       background-size:100% 1px,100% 1px,100% 1px; background-repeat:no-repeat;
       background-position:0 calc(100% - 22px),0 calc(100% - 58px),0 calc(100% - 94px); }
@@ -1223,7 +1223,7 @@
     html.dark #tab-data .learn-dot.unfinished { background:#c08a2d; }
     #tab-data .learn-bar.unfinished { background:#d99a2b; }
     html.dark #tab-data .learn-bar.unfinished { background:#c08a2d; }
-    #tab-data .learn-self-trend { height:126px; padding:8px 2px 0; align-items:flex-end;
+    #tab-data .learn-self-trend { height:144px; padding:20px 2px 0; align-items:flex-end;
       background-image:linear-gradient(#d7e1ee,#d7e1ee),linear-gradient(#e6ecf3,#e6ecf3),linear-gradient(#e6ecf3,#e6ecf3);
       background-size:100% 1px,100% 1px,100% 1px; background-repeat:no-repeat;
       background-position:0 calc(100% - 22px),0 calc(100% - 58px),0 calc(100% - 94px);
@@ -1870,7 +1870,7 @@
       #tab-data > div:first-child { padding:16px 20px; }
       #tab-data .learn-row { padding:7px 0; }
       #tab-data .learn-note { margin-top:2px; }
-      #tab-data .learn-bars, #tab-data .learn-self-trend { height:104px; }
+      #tab-data .learn-bars, #tab-data .learn-self-trend { height:144px; }
       #tab-data .learn-chip-grid { grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:7px; margin-top:10px; }
       #tab-data .learn-chip { padding:7px 9px; }
       #tab-data .smart-table th, #tab-data .smart-table td { padding:5px 5px; }
@@ -16310,7 +16310,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.25";
+    const WEB_VERSION = "3.26";
     let changelogLoaded = false;
 
     function isInAppShell() {
