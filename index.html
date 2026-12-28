@@ -1342,6 +1342,9 @@
     /* v1.46：反应力测验选项先模糊——新题出来四个选项整块蒙版模糊（一个大矩形），先看单词想好中文意思，
        电脑鼠标悬停、手机点一下才显示；只模糊选项，不动单词和计时 */
     .quiz-options-blurred { filter: blur(8px); pointer-events: none; user-select: none; }
+    /* v3.27：出题自动读音关时英选中题干音标同选项一同模糊，揭示选项时一同显示 */
+    .quiz-stem-phonetic-blurred { filter: blur(8px); user-select: none; }
+    html.dark .quiz-stem-phonetic-blurred { filter: blur(8px) saturate(0.7) brightness(0.85); }
     /* v2.15 同版追加（泰英 2026-12-16：中选英选答案时调出浏览器选择文字工具）：
        测验区（题干/选项/反馈/按钮/题库下拉/手机底部下一题条）整区禁选字，
        英选中/中选英两模式一致——快速点选/拖动不再选中文字、不弹选择工具、
@@ -4622,6 +4625,7 @@
       historyRecorded: false,
       logRoundId: 0,   // v2.42：逐题日志轮次号（开轮时间秒）
       logIsFirst: true, // v2.42：本轮是否当天第一轮（同日同组合同模式）
+      roundAutoSpeak: true, // v3.27：本轮出题自动读音开/关（开轮捕获，记进 quizHistory.autoSpeak）
       lastLogEntry: null // v2.45：本题逐题日志条目引用，自评回填 g 字段（v2.58 选错也可回填推出来/猜的）
     };
 
@@ -5242,7 +5246,8 @@
         accuracy: Math.round((quizState.score / total) * 100),
         avgReactionSec: avg,
         roundId: quizState.logRoundId || null, // v2.73 与逐题日志 q 对齐，旧记录无此字段靠时间/组合/模式匹配
-        durationSec: Math.round(Math.max(0, (now - startedAt) / 1000) * 10) / 10
+        durationSec: Math.round(Math.max(0, (now - startedAt) / 1000) * 10) / 10,
+        autoSpeak: quizState.roundAutoSpeak !== false // v3.27 可选字段：本轮出题自动读音开/关，旧记录无此字段=未记
       });
       appState.quizHistory.sort((a, b) => a.t - b.t);
       if (appState.quizHistory.length > QUIZ_HISTORY_LIMIT) {
@@ -5261,7 +5266,12 @@
     }
     function mergeQuizHistory(a, b) {
       const map = new Map();
-      [...(a || []), ...(b || [])].forEach((h) => { if (h && h.t) map.set(quizHistoryKey(h), h); });
+      [...(a || []), ...(b || [])].forEach((h) => {
+        if (!h || !h.t) return;
+        const k = quizHistoryKey(h), prev = map.get(k);
+        // v3.27：同一轮两份记录一份有 autoSpeak 一份没有时保留有字段那份
+        if (!prev || typeof prev.autoSpeak !== "boolean" || typeof h.autoSpeak === "boolean") map.set(k, h);
+      });
       return Array.from(map.values()).sort((x, y) => x.t - y.t).slice(-QUIZ_HISTORY_LIMIT);
     }
     // 每词最近对错时间：逐词逐项取最新时间戳。
@@ -8011,6 +8021,9 @@
             ? "当天第一轮_看隔天保留"
             : "巩固轮_以练代学加强学习_当天第" + summaryMarks[i].roundOfDay + "轮",
           "模式": h.mode === "zh" ? "中选英" : "英选中",
+          "出题自动读音": typeof h.autoSpeak === "boolean"
+            ? (h.autoSpeak ? "开" : "关") + (h.mode === "zh" ? "（中选英不自动读，仅记设置）" : "")
+            : "未记（v3.27 前的轮次）",
           "题库组合": h.scopeLabel || quizScopeLabelFor(quizHistoryScopes(h)),
           "题库组合标识": quizHistoryScopes(h),
           "题数": h.total, "答对数": h.correct, "正确率百分比": h.accuracy,
@@ -8682,6 +8695,12 @@
             (h.mode === "zh" ? "中选英" : "英选中") + '</span>' +
             '<span class="learn-round-chip' + (mark.isFirst ? "" : " consolidation") + '">' +
             (mark.isFirst ? "当天第一轮" : "巩固轮·当天第" + mark.roundOfDay + "轮") + '</span>' +
+            (h.mode !== "zh"
+              ? '<span class="learn-round-chip consolidation">' +
+                (typeof h.autoSpeak === "boolean"
+                  ? (h.autoSpeak ? "🔊 自动读音开" : "🔇 自动读音关")
+                  : "自动读音未记") + '</span>'
+              : "") +
             escapeHtml(h.scopeLabel || h.scope || "") + '</div>' +
           '<div class="learn-row-sub">' + formatLearnDateTime(h.t) + " · 答对 " + h.correct + "/" + h.total +
             ' 题 · 答对平均反应 <span class="learn-reaction-strong">' +
@@ -9025,7 +9044,9 @@
               Number.isFinite(avgRaw) && avgRaw >= 0 && avgRaw <= 60
               ? Math.round(avgRaw * 10) / 10 : null,
             durationSec: Number.isFinite(durRaw) && durRaw >= 0 && durRaw <= 86400
-              ? Math.round(durRaw * 10) / 10 : 0
+              ? Math.round(durRaw * 10) / 10 : 0,
+            // v3.27 可选字段：出题自动读音开/关，旧备份没有就不带（=未记）
+            ...(typeof h.autoSpeak === "boolean" ? { autoSpeak: h.autoSpeak } : {})
           });
         });
         parsedQuizHistory.sort((a, b) => a.t - b.t);
@@ -14393,6 +14414,8 @@
 
     function toggleQuizAutoSpeak() {
       appState.quizAutoSpeak = !appState.quizAutoSpeak;
+      // v3.27：本轮进行中切换，后续题按新设置出题，本轮记录同步为新值
+      if (quizState.started && !quizState.historyRecorded) quizState.roundAutoSpeak = appState.quizAutoSpeak;
       saveState();
       const btn = document.getElementById("btn-quiz-autospeak");
       btn.textContent = appState.quizAutoSpeak ? "🔊 出题自动读音：开" : "🔇 出题自动读音：关";
@@ -15173,7 +15196,8 @@
         answeredCount: 0,
         historyRecorded: false,
         logRoundId,
-        logIsFirst
+        logIsFirst,
+        roundAutoSpeak: appState.quizAutoSpeak !== false // v3.27 开轮捕获
       };
 
       renderQuizQuestion();
@@ -15240,6 +15264,7 @@
       haptic(16);
       quizState.started = true;
       quizState.roundStartedAt = Date.now(); // v2.34：整轮用时从点开始算，不含开始前停留
+      quizState.roundAutoSpeak = appState.quizAutoSpeak !== false; // v3.27 点开始时定本轮自动读音记录
       renderQuizQuestion();
       // v2.92（泰英 2026-12-23）：从第一题开始就对齐——点「开始测验」
       // 或空格/回车开始，马上把题目卡片最顶端顶到页面最顶端，
@@ -15275,6 +15300,8 @@
         quizRevealAt = Date.now();
       }
       if (list) list.classList.remove("quiz-options-blurred");
+      // v3.27：自动读音关时题干音标与选项同模糊，揭示选项时一同显示
+      document.getElementById("quiz-stem-phonetic")?.classList.remove("quiz-stem-phonetic-blurred");
       const cover = document.getElementById("quiz-options-blur-cover");
       if (cover) cover.classList.add("hidden");
     }
@@ -15348,7 +15375,7 @@
               ${isStubborn ? `<span class="text-xs font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-lg">📕 错题本词 · 已错${wrongCnt}次</span>` : ""}
             </div>
             <div class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight pt-1">${target.word}</div>
-            <div class="text-sm sm:text-base font-mono text-slate-500">${target.phonetic}</div>
+            <div id="quiz-stem-phonetic" class="text-sm sm:text-base font-mono text-slate-500${appState.quizAutoSpeak ? "" : " quiz-stem-phonetic-blurred"}">${target.phonetic}</div>
             <div class="pt-1">
               <button onclick="speakText('${target.word.replace(/'/g, "\\'")}', false, this)" class="px-4 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition shadow-sm">
                 🔊 再听一遍发音
@@ -16310,7 +16337,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.26";
+    const WEB_VERSION = "3.27";
     let changelogLoaded = false;
 
     function isInAppShell() {

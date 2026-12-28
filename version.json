@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.26：修每轮自评走势柱顶百分比被裁，柱图顶部留白。",
+  "releaseNotes": "v3.27：每轮测验记录出题自动读音开/关，自动读音关时题干音标随选项模糊。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "d22f62cd585cc982fde618f7c82c6821c10c5ad10dd671deabd26557c61f4e86",
-  "webVersion": "3.26"
+  "webSha256": "a7d05276988591bee1ea9bf492483c4e69e30674939b97e42076e664369a782c",
+  "webVersion": "3.27"
 }
