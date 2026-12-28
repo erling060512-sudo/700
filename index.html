@@ -1953,9 +1953,9 @@
         </div></aside>
   <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-flash"><div class="page-kbd-hint-inner">
           <div class="page-kbd-hint-title">⌨️ 闪卡快捷键</div>
-          <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中从当前卡看相邻）</div>
+          <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中只查看、不暂停）</div>
           <div><span class="kbd-key">Space</span> 连读暂停/继续 · 盲测显中文/读词</div>
-          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读框选词1遍 · <span class="kbd-key">Shift</span> 读3遍（连读中插播不打断）</div>
+          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读框选词1遍 · <span class="kbd-key">Shift</span> 读3遍（连读中听框选，听完按 Space 恢复连读）</div>
           <div><span class="kbd-key">P</span> 开始/暂停连读</div>
           <div><span class="kbd-key">B</span> 盲测 · <span class="kbd-key">V</span> 单张/双列</div>
           <div><span class="kbd-key">/</span> 搜索 · <span class="kbd-key">?</span> 全部快捷键</div>
@@ -1975,9 +1975,9 @@
         </div></aside>
   <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-stubborn"><div class="page-kbd-hint-inner">
           <div class="page-kbd-hint-title">⌨️ 错题本快捷键</div>
-          <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中从当前卡看相邻）</div>
+          <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中只查看、不暂停）</div>
           <div><span class="kbd-key">Space</span> 连读暂停/继续 · 盲测显中文/读词</div>
-          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读框选词1遍 · <span class="kbd-key">Shift</span> 读3遍（连读中插播不打断）</div>
+          <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读框选词1遍 · <span class="kbd-key">Shift</span> 读3遍（连读中听框选，听完按 Space 恢复连读）</div>
           <div><span class="kbd-key">P</span> 开始/暂停连读</div>
           <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 切页签 · <span class="kbd-key">小键盘 7</span><span class="kbd-key">9</span> 左右切页签</div>
           <div><span class="kbd-key">?</span> 全部快捷键</div>
@@ -2927,10 +2927,10 @@
         <tr><td><span class="kbd-key">/</span> 或 <span class="kbd-key">Ctrl</span>+<span class="kbd-key">K</span></td><td>跳到闪卡搜索框（输入时快捷键自动停用，Esc 退出输入）</td></tr>
         <tr><td><span class="kbd-key">Esc</span></td><td>关弹窗 / 停连读（和原来一样）</td></tr>
         <tr><td colspan="2" style="font-weight:800">闪卡 / 错题本</td></tr>
-        <tr><td><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span></td><td>单张：↑/← 上一张、↓/→ 下一张；双列：←/→ 相邻一张、↑/↓ 上下行移动焦点卡并平滑滚到它；顺序连读中焦点与连读当前卡是同一个，从当前卡出发看相邻</td></tr>
-        <tr><td><span class="kbd-key">Space</span></td><td>顺序连读中暂停/继续（插播后从原位置续读）；没连读时盲测显中文、没开盲测读当前词</td></tr>
-        <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">R</span></td><td>读框选词一遍（顺序连读中临时插播，不打断连读）</td></tr>
-        <tr><td><span class="kbd-key">Shift</span></td><td>框选词连读 3 遍（回车下面那个键；顺序连读中临时插播，不打断连读）</td></tr>
+        <tr><td><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span></td><td>单张：↑/← 上一张、↓/→ 下一张；双列：←/→ 相邻一张、↑/↓ 上下行移动焦点卡并平滑滚到它；顺序连读中方向键框选其他卡只是上下查看、不暂停连读（查看期间下一词不拽回），空格暂停</td></tr>
+        <tr><td><span class="kbd-key">Space</span></td><td>顺序连读中暂停/继续（听框选卡后按 Space 从原位置恢复连读）；没连读时盲测显中文、没开盲测读当前词</td></tr>
+        <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">R</span></td><td>读框选词一遍（顺序连读中听框选卡，听完按 Space 恢复连读）</td></tr>
+        <tr><td><span class="kbd-key">Shift</span></td><td>框选词连读 3 遍（回车下面那个键；顺序连读中听框选卡，听完按 Space 恢复连读）</td></tr>
         <tr><td><span class="kbd-key">P</span></td><td>开始/暂停顺序连读</td></tr>
         <tr><td><span class="kbd-key">B</span> / <span class="kbd-key">V</span></td><td>闪卡：遮中文盲测开/关 · 单张/双列切换</td></tr>
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
@@ -4558,7 +4558,8 @@
       abort: false,
       source: null
     };
-    let batchPinTop = false; // v1.39/v2.19：顺序连读时是否把当前卡片顶端钉在屏幕顶端；当前词期间用户手动滚轮/滑动就松开不抢，推进到下一个词时自动重新钉住顶齐（泰英 2026-12-17），点切换快慢也重新钉住
+    let batchPinTop = false;
+    // v1.39/v2.19：顺序连读时是否把当前卡片顶端钉在屏幕顶端；当前词期间用户手动滚轮/滑动就松开不抢，推进到下一个词时自动重新钉住顶齐（泰英 2026-12-17），点切换快慢也重新钉住
     let currentAudioObj = null;
     let currentAudioCacheKey = null; // 当前播放的 audio 是否来自预加载缓存（是则停时只暂停、不清 src）
 
@@ -10282,8 +10283,10 @@
         : Math.max(0, Math.min(cards.length - 1, raw));
       const target = cards[next];
       kbdSetFocusCard(target);
-      // v3.05：连读中用方向键看相邻 = 手动滑开当前词，松开本词钉卡
-      // 不跟滚动抢（同滚轮/触摸口径），推进到下一词时焦点跟回连读卡。
+      // v3.31：连读中方向键框选只是上下查看，不暂停连读（推翻 v3.10
+      // 框选先暂停）；本词期间松开钉卡不抢滚动，连读切到下一词时
+      // 框选与页面滚动一起跳到下一词、跟随连读当前词（泰英举例：
+      // 读到第4词框到第2词查看，第4词读完切第5词就跳到第5词）。
       if (typeof batchController !== "undefined" && batchController.active) batchPinTop = false;
       if (next !== idx) target.scrollIntoView({ behavior: "smooth", block: "center" });
       return true;
@@ -10551,10 +10554,9 @@
         if (key === "ArrowLeft" || key === "ArrowRight" ||
             key === "ArrowUp" || key === "ArrowDown" || lower === "j" || lower === "k") {
           e.preventDefault();
-          // v3.10：连读中方向键框选相邻卡先暂停保住连读位置（不打断、
-          // 不重置队列），框选听完按空格从原位置继续；连读底仍标原卡
-          if (typeof batchController !== "undefined" && batchController.active &&
-              !batchController.paused) toggleBatchPause();
+          // v3.31：连读中方向键框选相邻卡只是上下查看，不暂停、连读
+          // 继续读（泰英 2026-12-28 明确口径）；空格才暂停，回车听
+          // 框选卡，再按空格恢复顺序连读。
           const vertical = key === "ArrowUp" || key === "ArrowDown";
           const dir = (key === "ArrowRight" || key === "ArrowDown" || lower === "j") ? 1 : -1;
           if (single) {
@@ -11068,9 +11070,9 @@
         // 正在读（未暂停）时新点按才整轮打断（v2.23 语义保留）。
         if (owner !== "batch") recordStudyEvent("speak", {
           s: owner || "single", x: cleanText, r: isSlow ? "slow" : "normal" });
-        // v3.10：键盘插播（方向键框选后回车读1遍/Shift读3遍）只是临时
-        // 听一下框选卡，不打断顺序连读——连读正在读就先暂停保住位置
-        // （队列/当前词/遍数都不动），插播完按空格从原位置继续；
+        // v3.31：方向键框选不暂停；回车/R/Shift 听框选卡时才暂停
+        // 连读保住位置（队列/当前词/遍数都不动），听完按空格恢复
+        // 顺序连读（泰英口径）；
         // 已暂停时插播同样不清除暂停。鼠标点读等其它入口口径不变。
         if ((owner === "interlude" || owner === "triple-interlude") &&
             batchController.active && !batchController.paused) toggleBatchPause();
@@ -12573,7 +12575,7 @@
         // v2.19：推进到新词就重新钉卡——上一词期间手动滑开只松开当前词，
         // 不再一路松到底；新词卡片重新顶到页面最上方。暂停中不推进到这里，
         // 停止后循环退出，都不会误钉；读3遍的同一词重复不走这里、不重钉。
-        batchPinTop = true;
+        batchPinTop = true; // v3.31：切下一词框选与滚动跟随当前词
         barMode.textContent = `连读进行中 · 读${appState.batchReadRepeat === 3 ? 3 : 1}遍`;
         barProg.textContent = `(${i + 1}/${list.length})`;
         barWord.textContent = `${item.word}  ${item.meaning}`;
@@ -12672,6 +12674,7 @@
         // 发音/切页签回来条还在，点继续接着读
         if (barMode) barMode.textContent = `连读已暂停 · 读${appState.batchReadRepeat === 3 ? 3 : 1}遍`;
       } else {
+        if (batchActiveCardEl && typeof kbdSetFocusCard === "function") kbdSetFocusCard(batchActiveCardEl);
         pauseBtn.textContent = "⏸ 暂停";
         if (barMode) barMode.textContent = `连读进行中 · 读${appState.batchReadRepeat === 3 ? 3 : 1}遍`;
       }
@@ -16554,7 +16557,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.30";
+    const WEB_VERSION = "3.31";
     let changelogLoaded = false;
 
     function isInAppShell() {
