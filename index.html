@@ -1956,7 +1956,7 @@
           <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中只查看、不暂停）</div>
           <div><span class="kbd-key">Space</span> 连读暂停/继续 · 盲测显中文/读词</div>
           <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读框选词1遍 · <span class="kbd-key">Shift</span> 读3遍（连读中听框选，听完按 Space 恢复连读）</div>
-          <div><span class="kbd-key">P</span> 开始/暂停连读</div>
+          <div><span class="kbd-key">P</span> 从框选词重新开始连读（取消旧连读）</div>
           <div><span class="kbd-key">B</span> 盲测 · <span class="kbd-key">V</span> 单张/双列</div>
           <div><span class="kbd-key">/</span> 搜索 · <span class="kbd-key">?</span> 全部快捷键</div>
           <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">小键盘 7</span><span class="kbd-key">9</span> 左右切页签 · <span class="kbd-key">Alt+1~6</span> 切页签</div>
@@ -1978,7 +1978,7 @@
           <div><span class="kbd-key">←</span><span class="kbd-key">→</span><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 或 <span class="kbd-key">J</span><span class="kbd-key">K</span> 翻卡/移焦点（连读中只查看、不暂停）</div>
           <div><span class="kbd-key">Space</span> 连读暂停/继续 · 盲测显中文/读词</div>
           <div><span class="kbd-key">↵</span> 或 <span class="kbd-key">R</span> 读框选词1遍 · <span class="kbd-key">Shift</span> 读3遍（连读中听框选，听完按 Space 恢复连读）</div>
-          <div><span class="kbd-key">P</span> 开始/暂停连读</div>
+          <div><span class="kbd-key">P</span> 从框选词重新开始连读（取消旧连读）</div>
           <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 切页签 · <span class="kbd-key">小键盘 7</span><span class="kbd-key">9</span> 左右切页签</div>
           <div><span class="kbd-key">?</span> 全部快捷键</div>
           <div><span class="kbd-key">Esc</span> 关弹窗/停连读</div>
@@ -2931,7 +2931,7 @@
         <tr><td><span class="kbd-key">Space</span></td><td>顺序连读中暂停/继续（听框选卡后按 Space 从原位置恢复连读）；没连读时盲测显中文、没开盲测读当前词</td></tr>
         <tr><td><span class="kbd-key">Enter</span> / <span class="kbd-key">R</span></td><td>读框选词一遍（顺序连读中听框选卡，听完按 Space 恢复连读）</td></tr>
         <tr><td><span class="kbd-key">Shift</span></td><td>框选词连读 3 遍（回车下面那个键；顺序连读中听框选卡，听完按 Space 恢复连读）</td></tr>
-        <tr><td><span class="kbd-key">P</span></td><td>开始/暂停顺序连读</td></tr>
+        <tr><td><span class="kbd-key">P</span></td><td>从框选词重新开始顺序连读（连读中取消旧连读、从框选那张往后读；空格才是暂停/继续）</td></tr>
         <tr><td><span class="kbd-key">B</span> / <span class="kbd-key">V</span></td><td>闪卡：遮中文盲测开/关 · 单张/双列切换</td></tr>
         <tr><td colspan="2" style="font-weight:800">反应力测验</td></tr>
         <tr><td><span class="kbd-key">Enter</span></td><td>开始测验 → 显示选项 → 确认框住的选项 → 答完后下一题（一键走完全程）</td></tr>
@@ -10609,7 +10609,14 @@
         }
         if (lower === "p") {
           e.preventDefault();
-          if (typeof batchController !== "undefined" && batchController.active) toggleBatchPause();
+          // v3.32：P=从框选词重新开始顺序连读（泰英 2026-12-28 实测：
+          // 连读到第12词、方向键框回第11词，按 P 应取消旧连读、从
+          // 第11词重开，此前 P 是暂停所以没达成）。走卡片「从这里连读」
+          // 同一入口 startBatchFromWord：runBatchSequence 先停旧轮次
+          // （代次令牌作废旧循环）再从框选词往后读，进度按全组位置；
+          // 没连读时按 P 同样从框选词开始。空格仍专管暂停/继续。
+          const w = kbdCurrentWord();
+          if (w) { kbdPressFx(kbdCurrentCardEl()); startBatchFromWord(w.id, isFlash ? "flash" : "stubborn"); }
           else if (isFlash) toggleFlashBatchPlay(); else toggleStubbornBatchPlay();
           return;
         }
@@ -16557,7 +16564,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.31";
+    const WEB_VERSION = "3.32";
     let changelogLoaded = false;
 
     function isInAppShell() {

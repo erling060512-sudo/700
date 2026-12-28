@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.31：顺序连读中方向键框选只查看不暂停，空格暂停，回车听框选卡，再按空格恢复连读；切下一词框选与滚动跟随当前词。",
+  "releaseNotes": "v3.32：顺序连读中方向键框选到某词后按 P，取消旧连读、从框选词重新开始顺序连读；闪卡与错题本同口径，空格仍暂停/继续。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "4f5bd45e8785b14eb6d3807cb6608c4ab21e3fe94e05c827de671c8ee1b3026f",
-  "webVersion": "3.31"
+  "webSha256": "3287e480aff0ef76e7f7acf553cd0be6a80e12add6e75866bb07918dd5cb45a0",
+  "webVersion": "3.32"
 }
