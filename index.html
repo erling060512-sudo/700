@@ -1966,7 +1966,7 @@
           <div><span class="kbd-key">任意键</span> 显示选项</div>
           <div><span class="kbd-key">↑</span><span class="kbd-key">↓</span> 框选 · <span class="kbd-key">↵</span> 确认</div>
           <div><span class="kbd-key">主键盘 1~4</span> 选选项</div>
-          <div><span class="kbd-key">R</span> 读词</div>
+          <div><span class="kbd-key">R</span> 读词 · <span class="kbd-key">V</span> 出题自动读音开/关</div>
           <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
           <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
           <div><span class="kbd-key">Space</span> 听发音 · <span class="kbd-key">↵</span> 下一题</div>
@@ -2515,7 +2515,7 @@
               <button onclick="setQuizMode('en')" id="quiz-mode-en" aria-pressed="true" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-[#1e3a8a] shadow-sm transition">英选中</button>
               <button onclick="setQuizMode('zh')" id="quiz-mode-zh" aria-pressed="false" class="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">中选英</button>
             </div>
-            <button onclick="toggleQuizAutoSpeak()" id="btn-quiz-autospeak" class="whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
+            <button onclick="toggleQuizAutoSpeak()" id="btn-quiz-autospeak" title="出题自动读音开/关（快捷键 V）" class="whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
               🔊 出题自动读音：开
             </button>
             <button onclick="jumpToTab('tab-data')" class="whitespace-nowrap shrink-0 px-3.5 py-2.5 rounded-2xl bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">
@@ -2940,6 +2940,7 @@
         <tr><td><span class="kbd-key">Enter</span></td><td>选项显示后，确认选择框住的那个选项（答完后则是下一题）</td></tr>
         <tr><td><span class="kbd-key">主键盘 1~4</span></td><td>直接选第 1~4 个选项（ABCD 字母键与右侧小键盘数字都不选选项，防误触；选项还模糊时先按一次只显示、不误选）</td></tr>
         <tr><td><span class="kbd-key">R</span></td><td>英选中读题干词；中选英读已选/正确词（不提前泄露）</td></tr>
+        <tr><td><span class="kbd-key">V</span></td><td>测验页切换出题自动读音开/关（与按钮同步，本轮记录同步为新值；选项还模糊时按 V 只切换、不揭示选项）</td></tr>
         <tr><td><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span></td><td>答完自评第一排：真会 / 推出来 / 猜的（小键盘数字也可以）</td></tr>
         <tr><td><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span></td><td>答完自评第二排：先想起 / 看选项想起 / 看选项也没想起（小键盘数字也可以）</td></tr>
         <tr><td><span class="kbd-key">Enter</span></td><td>答完后下一题（按钮上 ↵ 就是回车；Space 改听发音，→ 不下一题）</td></tr>
@@ -10409,6 +10410,18 @@
         const optList = document.getElementById("quiz-options-list");
         const optBlurred = !!(q && !preStart && !quizState.answered && optList &&
           optList.classList.contains("quiz-options-blurred"));
+        // v3.29：V 切换出题自动读音开/关（泰英 2026-12-28 问有没有
+        // 切换键后加上）。只测验页（闪卡 V 是单张/双列，不冲突）；
+        // 输入框/弹窗/带 Ctrl·Alt 组合在上面已先拦，不触发。选项还
+        // 模糊时按 V 只切换、不揭示选项，免得想关读音先把答案露了；
+        // 切换走 toggleQuizAutoSpeak，按钮文案与本轮 autoSpeak 记录
+        // 同步口径与点按钮一致。长按连发不反复切换。
+        if (lower === "v" && !e.repeat) {
+          e.preventDefault();
+          toggleQuizAutoSpeak();
+          kbdPressFx(document.getElementById("btn-quiz-autospeak"));
+          return;
+        }
         // v2.83：选项还模糊时随便按哪个键都先去模糊（泰英要求），
         // 这一下只显示、不选答案，第一个选项自动浅绿框住。
         // 例外：Esc/?/Ctrl+K/Alt 切页签等全局键在上面已先处理，
@@ -16341,7 +16354,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.28";
+    const WEB_VERSION = "3.29";
     let changelogLoaded = false;
 
     function isInAppShell() {
