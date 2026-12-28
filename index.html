@@ -5665,7 +5665,11 @@
         '<div class="learn-layer-bar" role="img" aria-label="熟练度分层条（只算学过的词）">' + segs + '</div>' +
         learnScaleTicksHtml("0%（学过的）", "50%", "100%") +
         '<div class="learn-layer-grid">' + cards + '</div>' +
-        '<p class="learn-note">还没学 ' + d.unlearned + ' 个（含直接移除暂不学的词），不进上面的条和百分比，按天往下推进就行。</p>' +
+        '<p class="learn-note">还没学 ' + d.unlearned + ' 个（含直接移除暂不学的词），不进上面的条和百分比，按天往下推进就行。稳定掌握率：已标掌握里剔除不稳层后 ' +
+        (() => { const un = (d.layers.find((l) => l.key === "unstable") || {}).count || 0;
+          const mk = (d.layers.find((l) => l.key === "mastered") || {}).count || 0;
+          const so = (d.layers.find((l) => l.key === "solid") || {}).count || 0;
+          const tot = un + mk + so; return tot ? Math.round((mk + so) / tot * 100) + '%（' + (mk + so) + '/' + tot + '）' : '暂无已标掌握'; })() + '。</p>' +
         '<p class="learn-note">' + d.sentence +
         '</p>' + learnEvalHtml(evalLayers(d)) + '<p class="learn-note">分层口径（学过的四层+还没学）：眼熟还没记住=在错题本里、最近还是答错（或练过还没攻克），下一步最该攻；已掌握但不稳=标了掌握但累计错3次以上，或自评多是推出来/猜的、靠选项才想起，隔段时间容易再错，优先回看；已掌握=错1–2次后攻克或手动标记，相对稳；牢固=一次就答对且已掌握，最稳；还没学=没练过的，单独一行不拼百分比。以练代学每一轮都算：第一轮看隔天保留、后续轮次看巩固进步，再结合错次+反应+自评。</p></div>';
     }
@@ -7732,7 +7736,10 @@
       const gapShown = d.modeGap.slice(0, 12);
       const modeGapHtml = '<div class="learn-section"><div class="learn-head"><div>' +
         '<div class="learn-section-title">英选中会了、中选英还没转化 <span class="learn-big">' + d.modeGap.length + '</span> 词</div>' +
-        '<p class="learn-note">认得出但想不起，这批用中选英补。</p></div>' +
+        '<p class="learn-note">认得出但想不起，这批用中选英补。样本：英选中 ' +
+        d.log.filter((e) => e.m !== "zh").length + ' 题 · 中选英 ' +
+        d.log.filter((e) => e.m === "zh").length + ' 题' +
+        (d.log.filter((e) => e.m === "zh").length < 50 ? '（中选英样本少，差距仅供参考、不施压）' : '') + '。</p></div>' +
         (d.modeGap.length ? '<button class="learn-primary-btn" onclick="startSmartQuiz(\'modegap\',\'zh\')">中选英专练 ' +
           Math.min(40, d.modeGap.length) + ' 词</button>' : "") + '</div>' +
         (gapShown.length ? '<div class="learn-chip-grid">' + gapShown.map((x) =>
@@ -7813,6 +7820,23 @@
         (fam.lagging.length ? '<button class="learn-primary-btn" onclick="startSmartQuiz(\'family\',\'en\')">专练落后的派生词 ' +
           Math.min(30, fam.lagging.length) + ' 个</button>' : "") +
         '<p class="learn-note">救回=答错后隔天再答对；两个效率数一起看。</p></div>';
+      // v3.33 审计补缺：答对反应分布（第一轮/全部轮次分开，样本不足明说）
+      const reactDistHtml = (() => {
+        const bins = [[0,2,"<2秒"],[2,4,"2–4秒"],[4,7,"4–7秒"],[7,1e9,"7秒+"]];
+        const mk = (label, xs) => {
+          const ok = xs.filter((e) => e.c === 1 && Number(e.r) > 0);
+          if (ok.length < 20) return '<p class="learn-note">' + label + '答对样本不足（' + ok.length + ' 题），先不看分布。</p>';
+          return '<div class="smart-bars">' + bins.map(([a,b,name],i) => {
+            const n = ok.filter((e) => e.r >= a && e.r < b).length;
+            return smartBarRowHtml(label + name, n / ok.length,
+              Math.round(n / ok.length * 100) + "% · " + n + "题",
+              ["#2563eb","#2563eb","#f59e0b","#ec4899"][i]);
+          }).join("") + '</div>';
+        };
+        return '<div class="learn-section"><div class="learn-section-title">答对反应分布</div>' +
+          mk("第一轮 ", d.log.filter((e) => e.f)) + mk("全部轮次 ", d.log) +
+          '<p class="learn-note">第一轮看隔天保留时反应多快，全部轮次含巩固轮只作参考；慢段占比高说明眼熟未熟练。</p></div>';
+      })();
       if (part === "migration") return learnSafeHtml("自评全轮次迁移", () => migrationHtml);
       return learnGroupTitle("智能复习与预测 · 数据指挥今天学什么") +
         learnSafeHtml("今日智能复习队列", () => queueHtml) +
@@ -7822,6 +7846,7 @@
         learnSafeHtml("模式差距转化", () => modeGapHtml) +
         learnSafeHtml("遗忘曲线与就绪度", () => curveHtml) +
         learnSafeHtml("练习时间与间隔效果", learnTimeHtml) +
+        learnSafeHtml("答对反应分布", () => reactDistHtml) +
         learnSafeHtml("复习收益与疲劳", () => extraHtml);
     }
     function learnOverviewHtml() {
@@ -16564,7 +16589,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.32";
+    const WEB_VERSION = "3.33";
     let changelogLoaded = false;
 
     function isInAppShell() {
