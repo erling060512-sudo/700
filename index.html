@@ -15478,6 +15478,10 @@
       {
         const q0 = quizState.questions[quizState.index];
         if (quizState.mode === "zh" && q0 && selectedId === q0.target.id) speakText(q0.target.word, false);
+        // v3.28 泰英：英选中出题自动读音关时，选完确认（回车/点击/数字键）后
+        // 仍放题干读音，选对选错都放；自动读音开时出题已读、不重复放。
+        // 中选英不在此范畴，保持选对出声、选错不出声原逻辑。
+        if (quizState.mode !== "zh" && q0 && !appState.quizAutoSpeak) speakText(q0.target.word, false);
       }
       revealQuizOptions(); // v1.46：答题时把选项模糊去掉，反馈里选项看得见
 
@@ -16337,7 +16341,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.27";
+    const WEB_VERSION = "3.28";
     let changelogLoaded = false;
 
     function isInAppShell() {
