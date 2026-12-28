@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.24：修学习数据走势图今天柱子悬浮不贴基线，全部同类柱图日期标签预留固定高度、柱底对齐。",
+  "releaseNotes": "v3.25：学习数据描述审计，昨天的轮次不再写成今天第X轮，统一当天第X轮并带日期。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "cd9f5b15fa5c2d93e1597048fca074dc4018859ddc8c663517310b3693fda93b",
-  "webVersion": "3.24"
+  "webSha256": "602857c42681f28d0f2c346cded8e3c503bf6827e456dbd3d1772ad7981bb19f",
+  "webVersion": "3.25"
 }
