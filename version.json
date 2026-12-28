@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.33：学习数据审计补缺，模式差距样本量提示、答对反应分布（第一轮/全部轮次）、稳定掌握率明示。",
+  "releaseNotes": "v3.34：学习数据审计第二批，图表悬停详情、到期具体日期、易忘词榜、每日新增掌握与练习量趋势、CSV导出。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "602adb3bd241176287d1988e23e7a01005e2d370d205e68214711a055a848a45",
-  "webVersion": "3.33"
+  "webSha256": "17ce8642140d845780f85ac03563ba6ea278c46cb7b2f60efa866dba03b9d6c3",
+  "webVersion": "3.34"
 }

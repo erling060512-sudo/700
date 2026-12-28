@@ -5494,7 +5494,7 @@
             '<span>' + max + '词</span><span>' + Math.round(max / 2) + '词</span><span>0词</span></div>' +
           '<svg class="learn-snapshot-svg" viewBox="0 0 320 110" preserveAspectRatio="none" aria-hidden="true">' +
             '<polyline class="learn-line" points="' + pts + '"></polyline>' +
-            '<circle class="learn-line-dot" cx="' + lastPt[0] + '" cy="' + lastPt[1] + '" r="4"></circle>' +
+            snaps.map((sn,i)=>{const xy=pts.split(" ")[i].split(",");return '<circle class="learn-line-dot" cx="'+xy[0]+'" cy="'+xy[1]+'" r="3"><title>'+formatLearnDate(sn.date)+"：已掌握 "+(sn.mastered||0)+" 词，错题本 "+(sn.stubborn||0)+" 词</title></circle>";}).join("") +
           '</svg></div>' +
           '<div class="learn-legend"><span>' + formatLearnDate(first.date) + '</span>' +
           '<span style="margin-left:auto">' + formatLearnDate(latest.date) + '</span></div>' +
@@ -5708,7 +5708,7 @@
         '<button type="button" class="learn-heat-cell heat-' + x.heat +
         (x.day === d.weakestDay && x.pct < 100 ? " weakest" : "") +
         '" onclick="openDayInQuiz(' + x.day + ')" title="Day ' + x.day + "：已掌握 " + x.mastered + "/" +
-        x.total + "，错题本 " + x.stubborn + ' 词，点一下测这天" aria-label="测 Day ' + x.day + ' 单词">' +
+        x.total + "（" + x.pct + "%），错题本 " + x.stubborn + ' 词，点一下测这天" aria-label="测 Day ' + x.day + ' 单词">' +
         (x.redDot ? '<span class="learn-heat-dot"></span>' : "") +
         '<span class="learn-heat-day">Day ' + x.day + '</span>' +
         '<span class="learn-heat-pct">' + x.pct + '%</span>' +
@@ -5774,12 +5774,12 @@
       const d = computeFutureDue();
       const max = Math.max(1, ...d.buckets.map((b) => b.count));
       const cols = d.buckets.map((b) =>
-        '<div class="learn-due-col"><div class="learn-due-num">' + b.count + '</div>' +
+        '<div class="learn-due-col" title="' + learnDateLabel(b.dateKey) + " " + b.weekday + "：到期 " + b.count + ' 词"><div class="learn-due-num">' + b.count + '</div>' +
         '<div class="learn-due-track"><div class="learn-due-bar' +
         (b.offset === 0 && b.count > 0 ? " today" : b.offset === d.peakOffset && b.count > 0 ? " peak" : "") +
         '" style="height:' + Math.max(4, Math.round((b.count / max) * 84)) + 'px"></div></div>' +
         '<div class="learn-due-label">' + learnDateShortLabel(b.dateKey) +
-        (b.offset > 1 ? '<small>' + b.weekday + '</small>' : '') + '</div></div>').join("");
+        '<small>' + b.weekday + '</small>' + '</div></div>').join("");
       return '<div class="learn-section learn-glass"><div class="learn-section-title">未来 7 天到期回看（' +
         learnDateLabel(d.buckets[0].dateKey) + '–' + learnDateLabel(d.buckets[6].dateKey) + '）</div>' +
         learnChartHtml(max + "词", Math.ceil(max / 2) + "词", "0词",
@@ -6335,6 +6335,7 @@
         { key: "d7", name: "隔 5 天以上", total: 0, correct: 0 }
       ];
       let everWrong = 0, conquered = 0, relapsed = 0;
+      const relapseByWord = new Map();
       const reactionByWord = new Map();
       byWord.forEach((entries, wordId) => {
         const firstByDay = new Map();
@@ -6354,9 +6355,12 @@
         }
         // 攻克 = 错过之后后来答对过；回流 = 攻克之后又答错
         let seenWrong = false, seenConquer = false, seenRelapse = false;
+        let conquerCount = 0, relapseCount = 0, inConquered = false, lastRelapseAt = 0;
         entries.forEach((e) => {
-          if (e.c === 0) { if (seenConquer) seenRelapse = true; seenWrong = true; }
-          else if (seenWrong) seenConquer = true;
+          if (e.c === 0) {
+            if (inConquered) { seenRelapse = true; relapseCount++; lastRelapseAt = e.t; inConquered = false; }
+            seenWrong = true;
+          } else if (seenWrong && !inConquered) { seenConquer = true; conquerCount++; inConquered = true; }
           if (e.c === 1 && typeof e.r === "number") {
             const cur = reactionByWord.get(wordId) || { sum: 0, count: 0, lastAt: 0 };
             cur.sum += e.r; cur.count++; cur.lastAt = Math.max(cur.lastAt, e.t);
@@ -6366,6 +6370,7 @@
         if (seenWrong) everWrong++;
         if (seenConquer) conquered++;
         if (seenRelapse) relapsed++;
+        if (relapseCount) relapseByWord.set(wordId, { conquerCount, relapseCount, lastRelapseAt });
       });
       buckets.forEach((b) => {
         b.pct = b.total ? Math.round((b.correct / b.total) * 100) : null;
@@ -6389,7 +6394,12 @@
           .sort((a, b) => (b.avg - a.avg) || (b.count - a.count))
           .slice(0, 10);
       }
-      return { logCount: log.length, buckets, everWrong, conquered, relapsed,
+      const relapseTop = Array.from(relapseByWord.entries())
+        .map(([id, v]) => ({ word: wordById.get(id), ...v }))
+        .filter((x) => x.word)
+        .sort((a, b) => (b.relapseCount - a.relapseCount) || (b.conquerCount - a.conquerCount) || (b.lastRelapseAt - a.lastRelapseAt))
+        .slice(0, 10);
+      return { logCount: log.length, buckets, everWrong, conquered, relapsed, relapseTop,
         conquerRate: everWrong ? Math.round((conquered / everWrong) * 100) : null,
         relapseRate: conquered ? Math.round((relapsed / conquered) * 100) : null,
         slow, slowMinCount };
@@ -6441,7 +6451,14 @@
           '<div class="learn-stat-card"><div class="learn-stat-num rose">' + d.everWrong + '</div><div class="learn-mode-name">日志里错过的词</div></div>' +
           '<div class="learn-stat-card"><div class="learn-stat-num">' + (d.conquerRate === null ? "—" : d.conquerRate + "%") + '</div><div class="learn-mode-name">后来攻克率</div></div>' +
           '<div class="learn-stat-card"><div class="learn-stat-num amber">' + (d.relapseRate === null ? "—" : d.relapseRate + "%") + '</div><div class="learn-mode-name">攻克后回流率</div></div>' +
-        '</div><p class="learn-note">' + conquerSentence + '</p>' +
+        '</div>' + (d.relapseTop && d.relapseTop.length ?
+          '<div class="learn-mode-name" style="margin-top:10px">易忘词榜 · 攻克后又遗忘最多</div>' +
+          d.relapseTop.map((x, i) => '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
+            '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
+            ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
+            '<div class="learn-row-sub">攻克 ' + x.conquerCount + ' 次 · 最近又忘 ' + formatLearnDateTime(x.lastRelapseAt * 1000) + '</div></div>' +
+            '<span class="learn-wrong-badge">又忘 ' + x.relapseCount + ' 次</span></div>').join("") : "") +
+        '<p class="learn-note">' + conquerSentence + '</p>' +
         learnEvalHtml(evalAnswerLog(d).conquer) + '</div>';
       return '<div class="learn-section learn-glass"><div class="learn-section-title">每词反应慢榜</div>' +
         (d.slow.length ? slowRows +
@@ -7159,6 +7176,45 @@
     function learnGroupTitle(t) {
       return '<div class="learn-group-title">' + t + '</div>';
     }
+
+    // v3.34 每日新增掌握/练习题数趋势 + CSV 导出（审计补缺）
+    function computeDailyTrend() {
+      ensureLearningData();
+      const byDay = new Map();
+      const dayOf = (dk) => { if (!byDay.has(dk)) byDay.set(dk, { dateKey: dk, questions: 0, correct: 0, mastered: null, stubborn: null, gain: null }); return byDay.get(dk); };
+      (appState.answerLog || []).forEach((e) => { if (!e || !e.t) return; const d = dayOf(localDateKey(e.t < 1e11 ? e.t * 1000 : e.t)); d.questions++; if (e.c === 1) d.correct++; });
+      const snaps = [...(appState.dailySnapshots || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      snaps.forEach((sn, i) => { const d = dayOf(sn.date); d.mastered = sn.mastered || 0; d.stubborn = sn.stubborn || 0; if (i > 0) d.gain = (sn.mastered || 0) - (snaps[i - 1].mastered || 0); });
+      return Array.from(byDay.values()).sort((a, b) => a.dateKey.localeCompare(b.dateKey)).slice(-14);
+    }
+    function exportLearningCsv() {
+      const rows = computeDailyTrend();
+      const head = "日期,已掌握,错题本,新增掌握,练习题数,答对,正确率%";
+      const lines = rows.map((d) => [d.dateKey, d.mastered ?? "", d.stubborn ?? "", d.gain ?? "", d.questions, d.correct,
+        d.questions ? Math.round(d.correct / d.questions * 100) : ""].join(","));
+      const blob = new Blob(["\ufeff" + head + "\n" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = "专升本700词_学习数据_每日趋势.csv"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    function learnDailyTrendHtml() {
+      const rows = computeDailyTrend();
+      if (!rows.length) return '<div class="learn-section learn-glass"><div class="learn-section-title">每日新增掌握与练习量</div><p class="learn-note">还没有逐题记录，测几轮后这里按天显示练习题数和新增掌握。</p></div>';
+      const maxQ = Math.max(1, ...rows.map((d) => d.questions));
+      const maxG = Math.max(1, ...rows.map((d) => Math.abs(d.gain || 0)));
+      const cols = rows.map((d) => {
+        const acc = d.questions ? Math.round(d.correct / d.questions * 100) : null;
+        const tip = learnDateLabel(d.dateKey) + "：练习 " + d.questions + " 题" + (acc === null ? "" : "，答对 " + d.correct + "（" + acc + "%）") +
+          (d.mastered === null ? "" : "，已掌握 " + d.mastered + " 词") + (d.gain === null ? "" : "，新增掌握 " + (d.gain > 0 ? "+" : "") + d.gain);
+        return '<div class="learn-due-col" title="' + tip + '"><div class="learn-due-num">' + d.questions + '</div>' +
+          '<div class="learn-due-track"><div class="learn-due-bar" style="height:' + Math.max(4, Math.round(d.questions / maxQ * 84)) + 'px"></div></div>' +
+          '<div class="learn-due-label">' + learnDateShortLabel(d.dateKey) + '<small>' + (d.gain === null ? "—" : (d.gain > 0 ? "+" : "") + d.gain + "词") + '</small></div></div>';
+      }).join("");
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">每日新增掌握与练习量（最近 ' + rows.length + ' 天）</div>' +
+        learnChartHtml(maxQ + "题", Math.ceil(maxQ / 2) + "题", "0题", '<div class="learn-due-grid" style="grid-template-columns:repeat(' + rows.length + ',minmax(0,1fr))">' + cols + '</div>', true) +
+        '<div class="learn-legend"><span>柱高=当天练习题数，柱顶=题数，日期下=新增掌握（快照差）</span><span style="margin-left:auto">悬停看详情</span></div>' +
+        '<p class="learn-note">练习量含全部轮次；新增掌握按每日快照差，快照缺失的天显示 —。 <button type="button" class="learn-word-link" onclick="exportLearningCsv()">导出 CSV</button></p></div>';
+    }
     function learnMasteryGroupHtml() {
       // v3.02 重排：漏斗→真保留率（都看隔多久还记得）→分层→掌握
       // 情况→26 天→已掌握量随天数（原在节奏组，与掌握量同看）。
@@ -7168,7 +7224,8 @@
         learnSafeHtml("熟练度分层", learnLayersHtml) +
         learnSafeHtml("单词掌握情况", learnMasteryHtml) +
         learnSafeHtml("26 天掌握情况", learnDayHeatHtml) +
-        learnSafeHtml("已掌握量随天数", learnSnapshotHtml);
+        learnSafeHtml("已掌握量随天数", learnSnapshotHtml) +
+        learnSafeHtml("每日新增掌握与练习量", learnDailyTrendHtml);
     }
     function learnSelfGroupHtml() {
       return learnGroupTitle("自评与想起方式") +
@@ -16589,7 +16646,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.33";
+    const WEB_VERSION = "3.34";
     let changelogLoaded = false;
 
     function isInAppShell() {
