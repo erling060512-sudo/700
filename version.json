@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.29：测验页按 V 切换出题自动读音开/关。",
+  "releaseNotes": "v3.30：总结页去背诵当前词库；测验中←回上一题改自评。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "f735c7c3f4ac0c3e87ef96e01523e57b9c218c3a03fd58c07dbd31c027a2c388",
-  "webVersion": "3.29"
+  "webSha256": "0df2328d4cee6216d7a36233b602c37ffeb7c2201acef03d97e90c49074bde87",
+  "webVersion": "3.30"
 }

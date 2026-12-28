@@ -1970,6 +1970,7 @@
           <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
           <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
           <div><span class="kbd-key">Space</span> 听发音 · <span class="kbd-key">↵</span> 下一题</div>
+          <div><span class="kbd-key">←</span> 回上一题改自评（1~6 改，←/Esc 关）</div>
           <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">小键盘 7</span><span class="kbd-key">9</span> 左右切页签 · <span class="kbd-key">?</span> 全部</div>
         </div></aside>
   <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-stubborn"><div class="page-kbd-hint-inner">
@@ -2944,6 +2945,7 @@
         <tr><td><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span></td><td>答完自评第一排：真会 / 推出来 / 猜的（小键盘数字也可以）</td></tr>
         <tr><td><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span></td><td>答完自评第二排：先想起 / 看选项想起 / 看选项也没想起（小键盘数字也可以）</td></tr>
         <tr><td><span class="kbd-key">Enter</span></td><td>答完后下一题（按钮上 ↵ 就是回车；Space 改听发音，→ 不下一题）</td></tr>
+        <tr><td><span class="kbd-key">←</span></td><td>回上一题改自评六项（真会/推出来/猜的+想起方式，只改自评不改对错；面板开着时 1~6 改上一题，←/Esc 关闭，当前题计时暂停）</td></tr>
       </table>
       <p class="text-xs text-slate-500">在搜索框、存档框等输入框里打字时，快捷键不会触发；带 Ctrl/⌘ 的浏览器组合键也不抢。</p>
       <button onclick="closeKbdHelp()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
@@ -4627,7 +4629,9 @@
       logRoundId: 0,   // v2.42：逐题日志轮次号（开轮时间秒）
       logIsFirst: true, // v2.42：本轮是否当天第一轮（同日同组合同模式）
       roundAutoSpeak: true, // v3.27：本轮出题自动读音开/关（开轮捕获，记进 quizHistory.autoSpeak）
-      lastLogEntry: null // v2.45：本题逐题日志条目引用，自评回填 g 字段（v2.58 选错也可回填推出来/猜的）
+      lastLogEntry: null, // v2.45：本题逐题日志条目引用，自评回填 g 字段（v2.58 选错也可回填推出来/猜的）
+      answeredLogEntries: [], // v3.30：本轮每题逐题日志引用（按题号），供回上一题改自评
+      prevRatingOpen: false, prevRatingPausedAt: 0 // v3.30：上一题改自评面板与计时暂停
     };
 
     // =========================================================================
@@ -10169,6 +10173,7 @@
         const el = document.getElementById(id);
         return el && !el.classList.contains("hidden");
       };
+      try { if (typeof quizState !== "undefined" && quizState.prevRatingOpen) { closePrevQuizRating(); return true; } } catch (e) {}
       if (visible("voice-pack-delete-confirm")) { cancelVoicePackDelete(); return true; }
       if (visible("word-popup-modal")) { closeWordPopup(); return true; }
       if (visible("learn-word-modal")) { closeLearnWordCard(); return true; } // v2.55 学习数据详细卡片
@@ -10420,6 +10425,26 @@
           e.preventDefault();
           toggleQuizAutoSpeak();
           kbdPressFx(document.getElementById("btn-quiz-autospeak"));
+          return;
+        }
+        // v3.30：← 回上一题改自评（测验页左键此前没占用，↑/↓ 框选
+        // 不冲突；闪卡/错题本 ← 翻卡是别的页签）。面板开着时 1~6 改
+        // 上一题、← 关面板，其余键不答当前题；选项模糊时按 ← 只开
+        // 面板不揭示当前选项。
+        if (key === "ArrowLeft" && !e.repeat) {
+          e.preventDefault();
+          if (quizState.prevRatingOpen) closePrevQuizRating();
+          else openPrevQuizRating();
+          return;
+        }
+        if (quizState.prevRatingOpen) {
+          e.preventDefault();
+          if (!e.repeat && /^[1-6]$/.test(key)) {
+            const rows = document.querySelectorAll("#quiz-prev-rating-area .self-rate-row");
+            const pick = (row, i) => { const b = rows[row] && rows[row].querySelectorAll(".self-rate-btn")[i];
+              if (b && !b.disabled) { kbdPressFx(b); b.click(); } };
+            if (key <= "3") pick(0, Number(key) - 1); else pick(1, Number(key) - 4);
+          }
           return;
         }
         // v2.83：选项还模糊时随便按哪个键都先去模糊（泰英要求），
@@ -13058,6 +13083,8 @@
     // 单选状态仍走原来隐藏的 select 的 value，现有逻辑不动；多选存在单独的数组里。
     // =========================================================================
     let flashBankMulti = []; // 闪卡多选的词库 value 列表（已应用）
+    let flashCustomIds = null; // v3.30：测验总结「去背诵当前词库」特殊组（今日建议/再测错题等闪卡无对应词库时按本轮词单）
+    let flashCustomLabel = ""; let flashCustomScopes = null;
     let quizBankMulti = [];  // 测验多选的题库 value 列表（已应用）
     // v3.06 泰英：多选先暂存——勾方框只改暂存，点底部「开始使用
     // 这个词库」才真正应用，点空白/再点按钮/Esc 关闭=取消丢弃暂存。
@@ -13224,7 +13251,7 @@
     function selectBankSingle(kind, value) {
       const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
       if (sel) sel.value = value;
-      if (kind === "flash") flashBankMulti = []; else quizBankMulti = [];
+      if (kind === "flash") { flashBankMulti = []; flashCustomIds = null; flashCustomScopes = null; } else quizBankMulti = [];
       bankStaged = null;
       bankPanelDirty[kind] = true;
       closeBankDropdown(kind, true);
@@ -13277,6 +13304,7 @@
     function syncBankButtonLabel(kind) {
       const labelEl = document.getElementById(kind === "flash" ? "flash-bank-btn-label" : "quiz-bank-btn-label");
       if (!labelEl) return;
+      if (kind === "flash" && flashCustomIds) { labelEl.textContent = flashCustomLabel; return; }
       const multi = kind === "flash" ? flashBankMulti : quizBankMulti;
       if (multi.length > 0) {
         labelEl.textContent = kind === "flash" ? `☑️ 已选 ${multi.length} 个词库（多选）` : `☑️ 已选 ${multi.length} 个题库（多选）`;
@@ -13307,7 +13335,7 @@
       if (staged) {
         const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
         if (sel && staged.single) sel.value = staged.single;
-        if (kind === "flash") flashBankMulti = [...staged.multi];
+        if (kind === "flash") { flashBankMulti = [...staged.multi]; flashCustomIds = null; flashCustomScopes = null; }
         else quizBankMulti = [...staged.multi];
       }
       bankPanelDirty[kind] = true;
@@ -13558,7 +13586,9 @@
       if (!btn) return;
       btn.classList.remove("hidden");
       let label;
-      if (flashBankMulti.length > 0) {
+      if (flashCustomIds) {
+        label = `⚡ 用这组词进行反应测验（${flashCustomIds.length}词）`;
+      } else if (flashBankMulti.length > 0) {
         const seen = new Set();
         VOCAB_DATA.forEach(w => { if (flashBankMulti.some(v => flashValueMatches(w, v))) seen.add(w.id); });
         label = `⚡ 用已选 ${flashBankMulti.length} 个词库这组词进行反应测验（${seen.size}词）`;
@@ -13582,6 +13612,14 @@
     // 同 quizDayWrongWords）；多选把整组勾选带过去合并去重。空组只提示、
     // 不跳页不开空测验。搜索关键词只是闪卡筛选、不算词库，测验按所选词库出题。
     function quizCurrentFlashSelection() {
+      if (flashCustomIds) { // v3.30：特殊组原样带回测验
+        const idSet = new Set(flashCustomIds);
+        const words = VOCAB_DATA.filter(w => idSet.has(w.id));
+        if (!words.length) { showToast("这组词目前为空，先换一组词再测吧！", "📕", 2600); return; }
+        jumpToTab("tab-quiz");
+        startQuizFromWords(shuffleArray(words), { scopes: flashCustomScopes || ["REVIEW_TODAY"] });
+        return;
+      }
       const values = flashBankMulti.length > 0
         ? [...flashBankMulti]
         : [document.getElementById("flash-day-select").value];
@@ -13651,6 +13689,12 @@
     }
 
     function getFilteredFlashWords() {
+      if (flashCustomIds) {
+        const idSet = new Set(flashCustomIds);
+        const kw0 = document.getElementById("flash-search-input").value.trim().toLowerCase();
+        return VOCAB_DATA.filter(item => idSet.has(item.id) &&
+          (!kw0 || `${item.id} ${item.num} ${item.word} ${item.meaning} ${item.phrase} ${item.derivatives}`.toLowerCase().includes(kw0)));
+      }
       const filterVal = document.getElementById("flash-day-select").value;
       const kw = document.getElementById("flash-search-input").value.trim().toLowerCase();
       const values = flashBankMulti.length > 0 ? flashBankMulti : [filterVal];
@@ -14275,7 +14319,7 @@
 
       // 筛选条件变化（按天/仅看生词/搜索/多选组合）时回到第一张；列表缩短时把序号夹在有效范围内
       // v1.46：多选也是筛选条件的一部分，换多选组合时回到第一张（跟换天/换搜索一样）
-      const sig = (flashBankMulti.length > 0 ? "MULTI:" + [...flashBankMulti].sort().join(",") : document.getElementById("flash-day-select").value) + "|" + document.getElementById("flash-search-input").value.trim().toLowerCase();
+      const sig = (flashCustomIds ? "CUSTOM:" + flashCustomIds.join(",") : flashBankMulti.length > 0 ? "MULTI:" + [...flashBankMulti].sort().join(",") : document.getElementById("flash-day-select").value) + "|" + document.getElementById("flash-search-input").value.trim().toLowerCase();
       if (sig !== flashFilterSig) {
         flashFilterSig = sig;
         flashSingleIndex = 0;
@@ -15210,7 +15254,8 @@
         historyRecorded: false,
         logRoundId,
         logIsFirst,
-        roundAutoSpeak: appState.quizAutoSpeak !== false // v3.27 开轮捕获
+        roundAutoSpeak: appState.quizAutoSpeak !== false, // v3.27 开轮捕获
+        answeredLogEntries: [], prevRatingOpen: false, prevRatingPausedAt: 0 // v3.30
       };
 
       renderQuizQuestion();
@@ -15223,7 +15268,7 @@
       startQuizFromWords(shuffleArray(wrongWords), { scopes: ["RETAKE_WRONG"] });
     }
 
-    function startQuestionTimer() {
+    function startQuestionTimer(resumeRemaining) {
       if (quizState.timerId) {
         clearInterval(quizState.timerId);
         quizState.timerId = null;
@@ -15238,7 +15283,7 @@
         return;
       }
 
-      let remaining = limit;
+      let remaining = (typeof resumeRemaining === "number" && resumeRemaining > 0) ? Math.min(limit, resumeRemaining) : limit; // v3.30 上一题面板暂停后按剩余续计时
       quizState.timeLeft = remaining;
       if (textEl) textEl.textContent = `⏱️ 剩余 ${remaining.toFixed(1)} 秒`;
       if (barEl) barEl.style.transform = "scaleX(1)";
@@ -15317,6 +15362,152 @@
       document.getElementById("quiz-stem-phonetic")?.classList.remove("quiz-stem-phonetic-blurred");
       const cover = document.getElementById("quiz-options-blur-cover");
       if (cover) cover.classList.add("hidden");
+    }
+
+
+    // v3.30（泰英提议）：回上一题改自评六项——没选自评就按回车去了
+    // 下一题，下一题做完（或还没答）也能回上一题补/改。只改逐题日志
+    // g/h，只同步学习数据（缓存失效+落盘），不改答对答错/反应/错题本/
+    // 已掌握。面板开着时当前题计时暂停（反应时间不含面板停留）。
+    function prevQuizRatingLastIdx() {
+      // 已答到的最后一题：当前题答完就是当前题，没答就是上一题，总结页是末题
+      return (quizState.index >= quizState.questions.length || quizState.answered)
+        ? Math.min(quizState.index, quizState.questions.length - 1)
+        : quizState.index - 1;
+    }
+    function prevQuizRatingTarget() {
+      const last = prevQuizRatingLastIdx();
+      if (last < 0) return null;
+      let idx = (typeof quizState.prevRatingIdx === "number") ? quizState.prevRatingIdx : last - (quizState.answered || quizState.index >= quizState.questions.length ? 1 : 0);
+      // 默认打开上一题；只有一题已答时就打开那一题
+      if (!quizState.prevRatingOpen) idx = Math.max(0, Math.min(quizState.index, quizState.questions.length) - 1);
+      idx = Math.max(0, Math.min(idx, last));
+      const e = (quizState.answeredLogEntries || [])[idx];
+      const q = quizState.questions[idx];
+      if (!e || !q) return null;
+      return { idx, e, q, last };
+    }
+    function movePrevQuizRating(dir) {
+      const t = prevQuizRatingTarget(); if (!t) return;
+      quizState.prevRatingIdx = Math.max(0, Math.min(t.idx + dir, t.last));
+      openPrevQuizRating();
+    }
+    function prevQuizRatingBtnHtml() {
+      return (quizState.index > 0 && prevQuizRatingTarget())
+        ? `<button type="button" onclick="openPrevQuizRating()" title="快捷键 ←" class="px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">⬅️ 上一题改自评</button>`
+        : "";
+    }
+    function openPrevQuizRating() {
+      const t = prevQuizRatingTarget();
+      const area = document.getElementById("quiz-prev-rating-area");
+      if (!t || !area) return;
+      if (!quizState.prevRatingOpen && quizState.started && !quizState.answered &&
+          quizState.index < quizState.questions.length) {
+        quizState.prevRatingPausedAt = Date.now();
+        if (quizState.timerId) { clearInterval(quizState.timerId); quizState.timerId = null; }
+      }
+      quizState.prevRatingOpen = true;
+      quizState.prevRatingIdx = t.idx;
+      const w = t.q.target, e = t.e;
+      const gCls = (v) => e.g === v ? (v === 2 ? " picked-know" : v === 1 ? " picked-derived" : " picked-guess") : "";
+      const hCls = (v) => e.h === v ? (v === 1 ? " picked-know" : v === 0 ? " picked-derived" : " picked-guess") : "";
+      area.innerHTML = `
+        <div class="p-4 rounded-2xl bg-blue-50 border-2 border-blue-200 space-y-2 text-left">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-extrabold text-slate-900 text-sm sm:text-base">⬅️ 第 ${t.idx + 1} 题改自评：${w.word} <span class="font-mono font-bold text-slate-500">${w.phonetic}</span> ${w.pos} ${w.meaning}
+              <span class="text-xs ${e.c === 1 ? "text-emerald-700" : "text-rose-700"}">${e.c === 1 ? "✅ 当时答对" : "❌ 当时答错"}</span></div>
+            <span class="flex gap-1.5">
+              <button type="button" ${t.idx <= 0 ? "disabled" : ""} onclick="movePrevQuizRating(-1)" class="px-2.5 py-1.5 rounded-xl bg-white border border-blue-200 text-[#1e3a8a] text-xs font-extrabold disabled:opacity-40">⬅ 更早一题</button>
+              <button type="button" ${t.idx >= t.last ? "disabled" : ""} onclick="movePrevQuizRating(1)" class="px-2.5 py-1.5 rounded-xl bg-white border border-blue-200 text-[#1e3a8a] text-xs font-extrabold disabled:opacity-40">后一题 ➡</button>
+              <button type="button" onclick="closePrevQuizRating()" class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-[#1e3a8a] text-xs font-extrabold">关掉（←/Esc）</button>
+            </span>
+          </div>
+          <div class="self-rate-groups">
+            <div class="self-rate-row" aria-label="上一题自评">
+              <span class="self-rate-label">这题是？</span>
+              <button type="button" class="self-rate-btn${gCls(2)}" ${e.c !== 1 ? 'disabled aria-disabled="true" title="选错了，真会不成立"' : ""} onclick="setPrevSelfRating(2, this)">真会</button>
+              <button type="button" class="self-rate-btn${gCls(1)}" onclick="setPrevSelfRating(1, this)">推出来</button>
+              <button type="button" class="self-rate-btn${gCls(0)}" onclick="setPrevSelfRating(0, this)">猜的</button>
+            </div>
+            <div class="self-rate-row recall-rate-row" aria-label="上一题想起方式自评">
+              <span class="self-rate-label">想起方式？</span>
+              <button type="button" class="self-rate-btn${hCls(1)}" onclick="setPrevRecallRating(1, this)">先想起</button>
+              <button type="button" class="self-rate-btn${hCls(0)}" onclick="setPrevRecallRating(0, this)">看选项想起</button>
+              <button type="button" class="self-rate-btn${hCls(2)}" onclick="setPrevRecallRating(2, this)">看选项也没想起</button>
+            </div>
+          </div>
+          <div class="text-xs text-slate-500">只改自评，不改当时答对答错、反应和错题本；改完学习数据跟着变。键盘 1~6 也能改。</div>
+        </div>`;
+      area.classList.remove("hidden");
+      area.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    function closePrevQuizRating() {
+      const area = document.getElementById("quiz-prev-rating-area");
+      if (area) { area.classList.add("hidden"); area.innerHTML = ""; }
+      if (quizState.prevRatingOpen && quizState.prevRatingPausedAt) {
+        quizState.questionStartTs += Date.now() - quizState.prevRatingPausedAt;
+        if (!quizState.answered && quizState.index < quizState.questions.length)
+          startQuestionTimer(quizState.timeLeft);
+      }
+      quizState.prevRatingOpen = false;
+      quizState.prevRatingPausedAt = 0;
+    }
+    function setPrevSelfRating(level, btnEl) {
+      const t = prevQuizRatingTarget(); if (!t) return;
+      if (level !== 0 && level !== 1 && level !== 2) return;
+      if (t.e.c !== 1 && level === 2) return;
+      t.e.g = level; selfRatingCache = null;
+      const row = btnEl && btnEl.closest ? btnEl.closest(".self-rate-row") : null;
+      if (row) row.querySelectorAll(".self-rate-btn").forEach(b =>
+        b.classList.remove("picked-know", "picked-derived", "picked-guess"));
+      if (btnEl) btnEl.classList.add(level === 2 ? "picked-know" : level === 1 ? "picked-derived" : "picked-guess");
+      scheduleLearningSave();
+    }
+    function setPrevRecallRating(mark, btnEl) {
+      const t = prevQuizRatingTarget(); if (!t) return;
+      if (mark !== 0 && mark !== 1 && mark !== 2) return;
+      t.e.h = mark; recallCache = null;
+      const row = btnEl && btnEl.closest ? btnEl.closest(".recall-rate-row") : null;
+      if (row) row.querySelectorAll(".self-rate-btn").forEach(b =>
+        b.classList.remove("picked-know", "picked-derived", "picked-guess"));
+      if (btnEl) btnEl.classList.add(mark === 1 ? "picked-know" : mark === 0 ? "picked-derived" : "picked-guess");
+      scheduleLearningSave();
+    }
+    // v3.30（泰英提议）：测验总结页「去背诵当前词库」——跳第 3 页签
+    // 闪卡并加载本轮词库。闪卡有对应词库的（单天/多天组合/错题本等）
+    // 按词库加载；特殊组（今日建议复习/再测本轮错题/高频专练等闪卡
+    // 没有对应项的）按本轮词单加载，词数与本轮一致。
+    function goFlashCurrentQuizBank() {
+      const scopes = normalizeQuizScopes(quizState.scopes && quizState.scopes.length ? quizState.scopes : [quizState.scope]);
+      const flashOk = (v) => ["ALL", "STUBBORN", "UNMASTERED", "MASTERED", "MASTERED_WRONG"].includes(v) ||
+        /^DAY_\d+$/.test(v) || /^DAYWRONG_\d+$/.test(v);
+      document.getElementById("flash-search-input").value = "";
+      if (scopes.length && scopes.every(flashOk)) {
+        flashCustomIds = null; flashCustomScopes = null;
+        populateDailyWrongFlashOptions(); populateConqueredBankOptions();
+        const sel = document.getElementById("flash-day-select");
+        if (scopes.length > 1) {
+          flashBankMulti = [...scopes];
+          if (Array.from(sel.options).some(o => o.value === scopes[0])) sel.value = scopes[0];
+        } else {
+          flashBankMulti = [];
+          sel.value = scopes[0];
+          if (sel.value !== scopes[0]) { // 动态选项没了（如该天错题清零）退回本轮词单
+            flashCustomIds = quizState.questions.map(q => q.target.id);
+            flashCustomLabel = "📚 " + (quizState.scopeLabel || "当前词库") + `（${flashCustomIds.length}词）`;
+            flashCustomScopes = scopes;
+          }
+        }
+      } else {
+        flashBankMulti = [];
+        flashCustomIds = quizState.questions.map(q => q.target.id);
+        flashCustomLabel = "📚 " + (quizState.scopeLabel || "当前词库") + `（${flashCustomIds.length}词）`;
+        flashCustomScopes = scopes;
+      }
+      syncBankButtonLabel("flash");
+      jumpToTab("tab-flash");
+      renderFlashCards();
+      syncBankButtonLabel("flash");
     }
 
     function renderQuizQuestion() {
@@ -15398,7 +15589,7 @@
         <div class="quiz-flow space-y-6">
           <div class="quiz-timer-block space-y-2">
             <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold">
-              <span class="text-slate-500">第 <strong class="text-[#1e3a8a] text-base">${quizState.index + 1}</strong> / ${quizState.questions.length} 题</span>
+              <span class="text-slate-500">第 <strong class="text-[#1e3a8a] text-base">${quizState.index + 1}</strong> / ${quizState.questions.length} 题 ${prevQuizRatingBtnHtml()}</span>
               <span id="quiz-timer-text" class="text-amber-700">${isPreStart ? "⏱️ 等待开始" : "⏱️ 准备中..."}</span>
             </div>
             <div class="quiz-timer-track w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
@@ -15406,6 +15597,7 @@
             </div>
           </div>
 
+          <div id="quiz-prev-rating-area" class="hidden"></div>
           ${isPreStart ? `<div class="relative"><div style="filter: blur(12px); pointer-events: none; user-select: none;" aria-hidden="true">` : ""}
           <div class="quiz-stem-card relative text-center py-4 space-y-2 bg-slate-50/80 rounded-3xl border border-slate-200/80 px-4">
             ${stemHtml}
@@ -15515,6 +15707,8 @@
       quizState.answeredCount++;
       recordWordAnswer(target.id, isCorrect);
       quizState.lastLogEntry = recordAnswerLog(target.id, isCorrect, elapsedSec, q.distractorTags, selectedId); // v2.42 逐题日志；v2.45 留引用供答对自评回填
+      if (!Array.isArray(quizState.answeredLogEntries)) quizState.answeredLogEntries = [];
+      quizState.answeredLogEntries[quizState.index] = quizState.lastLogEntry; // v3.30 回上一题改自评
 
       q.options.forEach(opt => {
         const btn = document.getElementById(`qopt-${opt.id}`);
@@ -15622,6 +15816,7 @@
       fb.innerHTML = `
         <div class="quiz-feedback-inner space-y-3 pt-2 border-t border-slate-100">
           ${statusBanner}
+          ${prevQuizRatingBtnHtml() ? `<div>${prevQuizRatingBtnHtml()}</div>` : ""}
           <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm space-y-1.5">
             ${quizState.mode === "zh" ? `<div class="font-extrabold text-amber-950 leading-snug"><span class="text-base sm:text-lg font-black">${target.word}</span> <span class="font-mono font-bold">${target.phonetic}</span> ${target.pos} ${target.meaning}</div>` : ""}
             <div class="flex items-start justify-between gap-2">
@@ -15783,7 +15978,12 @@
             <button onclick="openQuizHistory()" class="px-6 py-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 text-sm sm:text-base font-extrabold transition">
               📊 看学习数据
             </button>
+            <button onclick="goFlashCurrentQuizBank()" class="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-extrabold shadow-md transition">
+              📖 去背诵当前词库
+            </button>
+            ${prevQuizRatingBtnHtml()}
           </div>
+          <div id="quiz-prev-rating-area" class="hidden max-w-2xl mx-auto"></div>
         </div>
       `;
     }
@@ -16354,7 +16554,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.29";
+    const WEB_VERSION = "3.30";
     let changelogLoaded = false;
 
     function isInAppShell() {
