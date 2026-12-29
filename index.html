@@ -8519,6 +8519,66 @@
           "%（判断错）、猜的 " + st.wrongGuessPct + "%（蒙错）" : "";
       return self + "；" + recall + wrong;
     }
+
+    // v3.37 泰英: 多天组合训练后按天拆分——组合总正确率看不出哪天拖后腿,
+    // 从逐题日志(只算当前组合 s)按词所属 Day 拆每一天的正确率/第一轮/
+    // 答对反应/自评, 再并当前每 Day 已掌握数。只现算不另存。
+    function learnComboDaySplitHtml() {
+      const key = quizHistoryGroupKey;
+      if (!key) return "";
+      const wordDay = new Map(VOCAB_DATA.map((w) => [w.id, w.day]));
+      const heat = computeDayHeat().days;
+      const heatByDay = new Map(heat.map((d) => [d.day, d]));
+      const byDay = new Map();
+      (appState.answerLog || []).forEach((e) => {
+        if (!e || !e.w) return;
+        const ek = String(e.s || "").split("+").filter(Boolean).sort().join("|");
+        if (ek !== key) return;
+        const day = wordDay.get(e.w);
+        if (!day) return;
+        const d = byDay.get(day) || { day, total: 0, correct: 0, firstTotal: 0, firstCorrect: 0,
+          reactSum: 0, reactN: 0, know: 0, derived: 0, guess: 0, rated: 0 };
+        d.total++; if (e.c === 1) d.correct++;
+        if (e.f === 1) { d.firstTotal++; if (e.c === 1) d.firstCorrect++; }
+        if (e.c === 1 && Number.isFinite(Number(e.r))) { d.reactSum += Number(e.r); d.reactN++; }
+        if (e.c === 1 && (e.g === 2 || e.g === 1 || e.g === 0)) {
+          d.rated++; if (e.g === 2) d.know++; else if (e.g === 1) d.derived++; else d.guess++;
+        }
+        byDay.set(day, d);
+      });
+      const days = [...byDay.values()].sort((a, b) => a.day - b.day);
+      if (days.length < 2) return "";
+      const pct = (a, b) => b ? Math.round((a / b) * 100) : null;
+      const rows = days.map((d) => {
+        const acc = pct(d.correct, d.total), firstAcc = pct(d.firstCorrect, d.firstTotal);
+        const react = d.reactN ? Math.round((d.reactSum / d.reactN) * 10) / 10 : null;
+        const h = heatByDay.get(d.day) || { mastered: 0, total: 0, pct: 0, stubborn: 0 };
+        const self = d.rated >= 5
+          ? "真会 " + pct(d.know, d.rated) + "% · 推出来 " + pct(d.derived, d.rated) + "% · 猜的 " + pct(d.guess, d.rated) + "%（已评 " + d.rated + " 题）"
+          : "自评已评 " + d.rated + " 题，样本少不下判断";
+        return '<div class="learn-row"><div class="learn-row-main">' +
+          '<div class="learn-row-title">Day ' + d.day + ' · 已掌握 ' + h.mastered + "/" + h.total +
+          "（" + h.pct + "%）" + (h.stubborn ? " · 错题本 " + h.stubborn + " 词" : "") + '</div>' +
+          '<div class="learn-progress"><div class="learn-progress-fill" style="width:' + (acc || 0) + '%"></div></div>' +
+          '<div class="learn-row-sub">这个组合里共答 ' + d.total + " 题 · 全部轮次正确率 " + acc + "%" +
+          (firstAcc === null ? "" : " · 当天第一轮 " + firstAcc + "%（" + d.firstCorrect + "/" + d.firstTotal + "，看隔天保留）") +
+          ' · 答对平均反应 <span class="learn-reaction-strong">' + (react === null ? "—" : react + " 秒") + "</span></div>" +
+          '<div class="learn-row-sub">' + self + '</div></div>' +
+          '<div class="learn-row-pct">' + acc + '%</div></div>';
+      }).join("");
+      const ranked = days.filter((d) => d.firstTotal >= 5)
+        .sort((a, b) => (a.firstCorrect / a.firstTotal) - (b.firstCorrect / b.firstTotal));
+      const verdict = ranked.length >= 2
+        ? "按当天第一轮看，Day " + ranked[0].day + " 最拖后腿（" + pct(ranked[0].firstCorrect, ranked[0].firstTotal) +
+          "%），Day " + ranked[ranked.length - 1].day + " 最扎实（" +
+          pct(ranked[ranked.length - 1].firstCorrect, ranked[ranked.length - 1].firstTotal) +
+          "%）；组合总正确率把这几天的差距平均掉了，补弱先盯 Day " + ranked[0].day + "。"
+        : "每一天第一轮样本还少，先看全部轮次正确率和已掌握数，样本够了再下哪天最弱的判断。";
+      return '<div class="learn-section learn-span-all"><div class="learn-section-title">组合内按天拆分（' +
+        days.length + ' 天各自掌握情况）</div><div class="learn-rows-scroll">' + rows + '</div>' +
+        '<p class="learn-note">只算当前组合的逐题记录、按词所属 Day 拆：全部轮次正确率看练过多少，当天第一轮看隔天保留，反应与自评只算答对。' +
+        verdict + '</p></div>';
+    }
     function renderQuizHistory() {
       ensureLearningData();
       const body = document.getElementById("quiz-history-body");
@@ -8809,6 +8869,7 @@
           '<div class="learn-group-chips">' + groupChips + '</div>' +
           '<p class="learn-note">当前看「' + escapeHtml(groupLabel) + '」全部 ' + recent.length +
           ' 轮：下面正确率、反应、自评与最近轮次都只算这个组合，不和别的组合混平均。点上面换组合。</p></div>' +
+        learnSafeHtml("组合内按天拆分", learnComboDaySplitHtml) +
         learnGroupTitle("正确率与反应 · 最近一轮 / 走势 / 模式差距 / 反应速度") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
@@ -16670,7 +16731,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.36";
+    const WEB_VERSION = "3.37";
     let changelogLoaded = false;
 
     function isInAppShell() {
