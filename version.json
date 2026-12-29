@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.52：出题自动读音关时题干音标不随选项揭示，鼠标悬停/方向键框选只显选项，选完确认后才显露音标并发音（选对选错都发）。",
+  "releaseNotes": "v3.53：学习数据轮次组合详情新增出题自动读音开/关对比（英选中同组合、第一轮与巩固轮分开、未记旧轮次单列，样本少不下结论）。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "e0884ee2a0e9fb243434c8bbd5afd968813a162c8187f4e16e8791fa3dde4340",
-  "webVersion": "3.52"
+  "webSha256": "56ef3276b988f0f4f57ba2556f1a638c80b7baf808a7f2716d874c6979e13d62",
+  "webVersion": "3.53"
 }

@@ -9376,6 +9376,7 @@
         row("哪些数字会重叠", "最需复习（猜/想不起/经常错三类互斥）与错题本、已掌握但不稳、已掌握但危险、今日队列彼此可重叠，是不同角度看同一批词，不要相加。") +
         row("实际 vs 预测", "正确率/保留率/校准是实际记录；遗忘曲线、就绪度、队列危险分是 FSRS 式近似估算，不是分数，样本少更粗。") +
         row("样本门槛", "每轮自评/想起已评不足 5 题、保留/间隔 n 不足 10、自评结论 n 不足 20、时段对比每段不足 50 题时只显示数字不下判断；热力格最近一轮不足 10 题标样本少。") +
+        row("出题自动读音开 vs 关", "只比英选中、同组合内，第一轮与巩固轮分开；开/关任一组不足 3 轮或 50 题只显示数字不下结论，未记的旧轮次单列、不进对比；以后样本多了才有价值。") +
         row("平均怎么算", "走势前后半段与巩固轮平均按题数加权，小轮次不与大轮次等权；模式大数字只取最近一次第一轮，不合并多天平均。") +
         '</div>';
     }
@@ -9733,6 +9734,56 @@
             : "想起方式评价：先想起段变长说明回忆在变踏实，看选项想起段长是认读依赖，第一轮与巩固轮都算、全部轮次一起看。") +
           '</div>';
       };
+      // v3.53 泰英: 出题自动读音开/关对比(样本目前少, 先记先显示,
+      // 以后样本多了才有价值)。只比英选中、同组合内; 第一轮/巩固轮
+      // 分开; 未记旧轮次单列不进对比; 任一组<3轮或<50题不下结论。
+      const autoSpeakStat = (val, first) => {
+        const idx = groupHist.map((h, i) => i).filter((i) =>
+          groupHist[i].mode !== "zh" &&
+          (val === null ? typeof groupHist[i].autoSpeak !== "boolean" : groupHist[i].autoSpeak === val) &&
+          (first === null || groupMarks[i].isFirst === first));
+        const q = idx.reduce((a, i) => a + (groupHist[i].total || 0), 0);
+        const c = idx.reduce((a, i) => a + (groupHist[i].correct || 0), 0);
+        const rIdx = idx.filter((i) => groupHist[i].avgReactionSec !== null && groupHist[i].avgReactionSec !== undefined && groupHist[i].correct > 0);
+        const rW = rIdx.reduce((a, i) => a + groupHist[i].correct, 0);
+        const rating = idx.reduce((a, i) => { const st = groupRatingStats[i];
+          if (st) { a.know += st.know; a.derived += st.derived; a.guess += st.guess; a.rated += st.ratedCorrect; } return a; },
+          { know: 0, derived: 0, guess: 0, rated: 0 });
+        return { rounds: idx.length, q, c, pct: q ? Math.round(c / q * 100) : null,
+          reaction: rW ? Math.round(rIdx.reduce((a, i) => a + groupHist[i].avgReactionSec * groupHist[i].correct, 0) / rW * 10) / 10 : null,
+          rating };
+      };
+      const autoSpeakRow = (label, st) => {
+        const rp = (n) => st.rating.rated ? Math.round(n / st.rating.rated * 100) + "%" : "—";
+        return '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + label +
+          (st.rounds && (st.rounds < 3 || st.q < 50) ? ' <span class="learn-round-chip consolidation">样本少</span>' : "") + '</div>' +
+          '<div class="learn-row-sub">' + (st.rounds
+            ? st.rounds + " 轮 · 答对 " + st.c + "/" + st.q + " 题 · 答对平均反应 " +
+              (st.reaction === null ? "—" : st.reaction + " 秒") +
+              "<br>自评（已评答对 " + st.rating.rated + " 题）：真会 " + rp(st.rating.know) +
+              " · 推出来 " + rp(st.rating.derived) + " · 猜的 " + rp(st.rating.guess) +
+              (st.rating.rated && st.rating.rated < 20 ? "（已评不足 20 题，仅供参考）" : "")
+            : "还没有这一组的记录") + '</div></div>' +
+          '<div class="learn-row-pct">' + (st.pct === null ? "—" : st.pct + "%") + '</div></div>';
+      };
+      const asOnFirst = autoSpeakStat(true, true), asOffFirst = autoSpeakStat(false, true);
+      const asEnough = asOnFirst.rounds >= 3 && asOffFirst.rounds >= 3 && asOnFirst.q >= 50 && asOffFirst.q >= 50;
+      const autoSpeakSentence = asEnough
+        ? "第一轮对比：自动读音开 " + asOnFirst.pct + "%、关 " + asOffFirst.pct + "%，差 " +
+          Math.abs(asOnFirst.pct - asOffFirst.pct) + " 个百分点" +
+          (asOnFirst.reaction !== null && asOffFirst.reaction !== null
+            ? "；答对平均反应开 " + asOnFirst.reaction + " 秒、关 " + asOffFirst.reaction + " 秒" : "") +
+          "。注意两组测的日期和词的熟练程度不同，这是描述性对照、不能直接断定是读音开关造成的。"
+        : "目前样本还少（开第一轮 " + asOnFirst.rounds + " 轮/" + asOnFirst.q + " 题，关第一轮 " +
+          asOffFirst.rounds + " 轮/" + asOffFirst.q + " 题），先把数字记下来、不下结论；以后两组各满 3 轮且 50 题再看差距才有价值。";
+      const autoSpeakHtml = '<div class="learn-section"><div class="learn-section-title">出题自动读音开 vs 关（英选中 · 同一组合内）</div>' +
+        autoSpeakRow("🔊 自动读音开 · 当天第一轮", asOnFirst) +
+        autoSpeakRow("🔇 自动读音关 · 当天第一轮", asOffFirst) +
+        autoSpeakRow("🔊 自动读音开 · 巩固轮", autoSpeakStat(true, false)) +
+        autoSpeakRow("🔇 自动读音关 · 巩固轮", autoSpeakStat(false, false)) +
+        autoSpeakRow("自动读音未记（旧轮次，不进对比）", autoSpeakStat(null, null)) +
+        '<p class="learn-note">' + autoSpeakSentence +
+        '口径：正确率按题数加权；反应是答对平均反应（按各轮答对数加权）；自评只算已评答对、合计约100%，未评不拼入；中选英不自动读、不进这块。换组合看的是该组合的开/关。</p></div>';
       const rows = [...recent].reverse().map((h, ri) => {
         const mark = recentMarks[recent.length - 1 - ri];
         const ratingSt = groupRatingStats[recent.length - 1 - ri];
@@ -9778,6 +9829,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
           '<div class="learn-mode-grid">' + modeCard("英选中（看词选义）", en, "") +
             modeCard("中选英（看义选词）", zh, "zh") + '</div>' +
           '<p class="learn-note">' + gapSentence + '</p></div>' +
+        autoSpeakHtml +
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮正确率走势</div>' +
           learnChartHtml("100%", "50%", "0%",
             '<div class="learn-bars learn-bars-90">' + bars + '</div>', true) +
@@ -9809,7 +9861,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         learnSafeHtml("26天掌握情况", learnDayHeatHtml) +
         // v3.51 泰英: 轮次组合点开频率最高排折叠最前, 其余按使用频率高到低
         // (八类/重点词榜常看常测 > 智能预测 > 掌握结构 > 节奏到期), 口径与记录保留最后。
-        learnFoldHtml("轮次组合详情", "组合选择/按天拆分/正确率·反应·自评·想起走势/全部轮次", buildComboDetailHtml) +
+        learnFoldHtml("轮次组合详情", "组合选择/按天拆分/自动读音开·关/正确率·反应·自评·想起走势/全部轮次", buildComboDetailHtml) +
         learnFoldHtml("按词八类分类", "牢固到经常错 · 881词全覆盖 · 点词看最近12次", () => learnSafeHtml("按词自评细分", learnWordClassesHtml)) +
         learnFoldHtml("重点词榜", "顽固词/已掌握但不稳/答对但慢/错题攻克与回流·易忘词", () => learnRankGroupHtml()) +
         learnFoldHtml("智能复习与预测详情", "危险词/自评校准与对照/混淆/错因/模式差距/遗忘曲线/就绪度/间隔效果", () => learnSmartGroupHtml("rest")) +
@@ -17588,7 +17640,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.52";
+    const WEB_VERSION = "3.53";
     let changelogLoaded = false;
 
     function isInAppShell() {
