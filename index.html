@@ -8972,65 +8972,9 @@
       return self + "；" + recall + wrong;
     }
 
-    // v3.37 泰英: 多天组合训练后按天拆分——组合总正确率看不出哪天拖后腿,
-    // 从逐题日志(只算当前组合 s)按词所属 Day 拆每一天的正确率/第一轮/
-    // 答对反应/自评, 再并当前每 Day 已掌握数。只现算不另存。
-    function learnComboDaySplitHtml() {
-      const key = quizHistoryGroupKey;
-      if (!key) return "";
-      const wordDay = new Map(VOCAB_DATA.map((w) => [w.id, w.day]));
-      const heat = computeDayHeat().days;
-      const heatByDay = new Map(heat.map((d) => [d.day, d]));
-      const byDay = new Map();
-      (appState.answerLog || []).forEach((e) => {
-        if (!e || !e.w) return;
-        const ek = String(e.s || "").split("+").filter(Boolean).sort().join("|");
-        if (ek !== key) return;
-        const day = wordDay.get(e.w);
-        if (!day) return;
-        const d = byDay.get(day) || { day, total: 0, correct: 0, firstTotal: 0, firstCorrect: 0,
-          reactSum: 0, reactN: 0, know: 0, derived: 0, guess: 0, rated: 0 };
-        d.total++; if (e.c === 1) d.correct++;
-        if (e.f === 1) { d.firstTotal++; if (e.c === 1) d.firstCorrect++; }
-        if (e.c === 1 && Number.isFinite(Number(e.r))) { d.reactSum += Number(e.r); d.reactN++; }
-        if (e.c === 1 && (e.g === 2 || e.g === 1 || e.g === 0)) {
-          d.rated++; if (e.g === 2) d.know++; else if (e.g === 1) d.derived++; else d.guess++;
-        }
-        byDay.set(day, d);
-      });
-      const days = [...byDay.values()].sort((a, b) => a.day - b.day);
-      if (days.length < 2) return "";
-      const pct = (a, b) => b ? Math.round((a / b) * 100) : null;
-      const rows = days.map((d) => {
-        const acc = pct(d.correct, d.total), firstAcc = pct(d.firstCorrect, d.firstTotal);
-        const react = d.reactN ? Math.round((d.reactSum / d.reactN) * 10) / 10 : null;
-        const h = heatByDay.get(d.day) || { mastered: 0, total: 0, pct: 0, stubborn: 0 };
-        const self = d.rated >= 5
-          ? "真会 " + pct(d.know, d.rated) + "% · 推出来 " + pct(d.derived, d.rated) + "% · 猜的 " + pct(d.guess, d.rated) + "%（已评 " + d.rated + " 题）"
-          : "自评已评 " + d.rated + " 题，样本少不下判断";
-        return '<div class="learn-row"><div class="learn-row-main">' +
-          '<div class="learn-row-title">Day ' + d.day + ' · 已掌握 ' + h.mastered + "/" + h.total +
-          "（" + h.pct + "%）" + (h.stubborn ? " · 错题本 " + h.stubborn + " 词" : "") + '</div>' +
-          '<div class="learn-progress"><div class="learn-progress-fill" style="width:' + (acc || 0) + '%"></div></div>' +
-          '<div class="learn-row-sub">这个组合里共答 ' + d.total + " 题 · 全部轮次正确率 " + acc + "%" +
-          (firstAcc === null ? "" : " · 当天第一轮 " + firstAcc + "%（" + d.firstCorrect + "/" + d.firstTotal + "，看隔天保留）") +
-          ' · 答对平均反应 <span class="learn-reaction-strong">' + (react === null ? "—" : react + " 秒") + "</span></div>" +
-          '<div class="learn-row-sub">' + self + '</div></div>' +
-          '<div class="learn-row-pct">' + acc + '%</div></div>';
-      }).join("");
-      const ranked = days.filter((d) => d.firstTotal >= 5)
-        .sort((a, b) => (a.firstCorrect / a.firstTotal) - (b.firstCorrect / b.firstTotal));
-      const verdict = ranked.length >= 2
-        ? "按当天第一轮看，Day " + ranked[0].day + " 最拖后腿（" + pct(ranked[0].firstCorrect, ranked[0].firstTotal) +
-          "%），Day " + ranked[ranked.length - 1].day + " 最扎实（" +
-          pct(ranked[ranked.length - 1].firstCorrect, ranked[ranked.length - 1].firstTotal) +
-          "%）；组合总正确率把这几天的差距平均掉了，补弱先盯 Day " + ranked[0].day + "。"
-        : "每一天第一轮样本还少，先看全部轮次正确率和已掌握数，样本够了再下哪天最弱的判断。";
-      return '<div class="learn-section learn-span-all"><div class="learn-section-title">组合内按天拆分（' +
-        days.length + ' 天各自掌握情况）</div><div class="learn-rows-scroll">' + rows + '</div>' +
-        '<p class="learn-note">只算当前组合的逐题记录、按词所属 Day 拆：全部轮次正确率看练过多少，当天第一轮看隔天保留，反应与自评只算答对。' +
-        verdict + '</p></div>';
-    }
+    // v3.54 泰英: 组合内按天拆分区块去掉——每天情况只在下方
+    // 26天热力格/点格弹窗看(computeDayOverview 三趋势), 轮次详情
+    // 不再重复摊每天。原 learnComboDaySplitHtml 一并删除。
 
     // v3.39 泰英: 26天每天总览+单日详情。组合练(如13+14打乱)也按词
     // 所属Day从逐题日志拆回每一天; 每格粗略看最近一轮正确率/自评/
@@ -9326,8 +9270,12 @@
       catch (e) { window.__learnOpenFolds = []; }
       if (!Array.isArray(window.__learnOpenFolds)) window.__learnOpenFolds = [];
     }
-    function learnFoldHtml(title, sub, inner) {
-      const open = (window.__learnOpenFolds || []).includes(title);
+    function learnFoldHtml(title, sub, inner, defaultOpen) {
+      // v3.54 泰英: 轮次组合详情置顶默认展开, 打开学习数据即见;
+      // 本次手动收起后保持收起(重渲染不强行弹开), 下次打开仍默认展开。
+      const open = defaultOpen
+        ? !(window.__learnClosedFolds || []).includes(title)
+        : (window.__learnOpenFolds || []).includes(title);
       if (typeof inner === "function") {
         const id = "lf" + (++learnFoldSeq);
         learnFoldBuilders.set(id, inner);
@@ -9355,11 +9303,14 @@
       if (!d || !d.classList || !d.classList.contains("learn-fold")) return;
       const title = d.dataset.foldTitle;
       window.__learnOpenFolds = window.__learnOpenFolds || [];
+      window.__learnClosedFolds = window.__learnClosedFolds || [];
       if (d.open) {
         if (!window.__learnOpenFolds.includes(title)) window.__learnOpenFolds.push(title);
+        window.__learnClosedFolds = window.__learnClosedFolds.filter((t) => t !== title);
         renderLazyFoldBody(d.querySelector("[data-lazy-fold]"));
       } else {
         window.__learnOpenFolds = window.__learnOpenFolds.filter((t) => t !== title);
+        if (!window.__learnClosedFolds.includes(title)) window.__learnClosedFolds.push(title);
       }
       try { localStorage.setItem("zsb700_learn_folds", JSON.stringify(window.__learnOpenFolds)); } catch (e) {}
     }, true);
@@ -9430,7 +9381,7 @@
           latest ? (latest.mode==="zh"?"中选英":"英选中") + " · " + (latestMark && latestMark.isFirst ? "当天第一轮(隔天保留)" : "巩固轮") + " · " + formatLearnDateTime(latest.t) : "还没测过", "#2563eb") +
         card(num(weak), "最需复习(猜/想不起/经常错)", "牢固+稳定 " + solid + " 词 · 八类详情在下方展开", "#f59e0b") +
         '</div>' + riskStrip + spark +
-        '<p class="learn-note">今天先做什么看下面总评的一句话结论（只留一处行动建议，不重复下指令）。默认只看重点，全部统计在下面点开、一个维度没少；第一轮看保留、巩固轮看进步，英选中/中选英分开算。</p></div>';
+        '<p class="learn-note">今天先做什么看下面总评的一句话结论（只留一处行动建议，不重复下指令）。轮次组合详情在最上面默认展开，其余统计在下面点开、除按天拆分已并入 26 天热力格外一个维度没少；第一轮看保留、巩固轮看进步，英选中/中选英分开算。</p></div>';
     }
     // v3.47 NumberFlow式数字滚动: 只动文本, reduced-motion直接定格
     function animateLearnNumbers() {
@@ -9819,7 +9770,6 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
           '<div class="learn-group-chips">' + groupChips + '</div>' +
           '<p class="learn-note">当前看「' + escapeHtml(groupLabel) + '」全部 ' + recent.length +
           ' 轮：下面正确率、反应、自评与最近轮次都只算这个组合，不和别的组合混平均。点上面换组合。</p></div>' +
-        learnSafeHtml("组合内按天拆分", learnComboDaySplitHtml) +
         learnGroupTitle("正确率与反应 · 最近一轮 / 走势 / 模式差距 / 反应速度") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
@@ -9855,13 +9805,14 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         ""
       );
       body.innerHTML =
+        // v3.54 泰英补充: 打开学习数据最顶端先是轮次组合详情并默认展开,
+        // 总览/总评/今日队列/26天在其后; 其余折叠按使用频率高到低
+        // (八类/重点词榜 > 智能预测 > 掌握结构 > 节奏到期), 口径与记录保留最后。
+        learnFoldHtml("轮次组合详情", "组合选择/自动读音开·关/正确率·反应·自评·想起走势/全部轮次", buildComboDetailHtml, true) +
         learnSafeHtml("整体情况", () => learnDashboardHtml(latest, latestMark)) +
         learnSafeHtml("学习情况总评", learnVerdictHtml) +
         learnSmartGroupHtml("queue") +
         learnSafeHtml("26天掌握情况", learnDayHeatHtml) +
-        // v3.51 泰英: 轮次组合点开频率最高排折叠最前, 其余按使用频率高到低
-        // (八类/重点词榜常看常测 > 智能预测 > 掌握结构 > 节奏到期), 口径与记录保留最后。
-        learnFoldHtml("轮次组合详情", "组合选择/按天拆分/自动读音开·关/正确率·反应·自评·想起走势/全部轮次", buildComboDetailHtml) +
         learnFoldHtml("按词八类分类", "牢固到经常错 · 881词全覆盖 · 点词看最近12次", () => learnSafeHtml("按词自评细分", learnWordClassesHtml)) +
         learnFoldHtml("重点词榜", "顽固词/已掌握但不稳/答对但慢/错题攻克与回流·易忘词", () => learnRankGroupHtml()) +
         learnFoldHtml("智能复习与预测详情", "危险词/自评校准与对照/混淆/错因/模式差距/遗忘曲线/就绪度/间隔效果", () => learnSmartGroupHtml("rest")) +
@@ -17640,7 +17591,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.53";
+    const WEB_VERSION = "3.54";
     let changelogLoaded = false;
 
     function isInAppShell() {
