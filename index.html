@@ -592,6 +592,19 @@
       #tab-data > div:first-child > h2, #tab-data > div:first-child > div:last-child { grid-column:1 / -1; }
       #quiz-history-body .learn-bars { overflow-x:auto; }
     }
+    /* v3.43 学习数据两层: 默认总览简洁, 详情折叠展开, 维度不减 */
+    .learn-dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+    @media(max-width:640px){.learn-dash-grid{grid-template-columns:repeat(2,1fr)}}
+    .learn-dash-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:12px;min-width:0}
+    html.dark .learn-dash-card{background:#0f172a;border-color:#334155}
+    .learn-dash-num{font-size:28px;font-weight:900;line-height:1.15}
+    details.learn-fold{border:1px solid var(--ld-line,#e2e8f0);border-radius:20px;background:transparent}
+    details.learn-fold>summary{cursor:pointer;list-style:none;padding:16px 20px;font-weight:800;font-size:15px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+    details.learn-fold>summary::-webkit-details-marker{display:none}
+    details.learn-fold>summary::after{content:"展开 ▾";font-size:12px;color:#2563eb;flex-shrink:0}
+    details.learn-fold[open]>summary::after{content:"收起 ▴"}
+    details.learn-fold>.learn-fold-body{padding:0 6px 6px;display:grid;gap:14px}
+    details.learn-fold .learn-fold-sub{font-size:12px;font-weight:500;color:#64748b}
     .learn-stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
     .learn-stat-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; padding:12px; min-width:0; }
     .learn-stat-num { font-size:30px; font-weight:900; line-height:1.1; color:#047857; }
@@ -7317,7 +7330,7 @@
         '<div class="learn-legend"><span>柱高=当天练习题数，柱顶=题数，日期下=新增掌握（快照差）</span><span style="margin-left:auto">悬停看详情</span></div>' +
         '<p class="learn-note">练习量含全部轮次；新增掌握按每日快照差，快照缺失的天显示 —。 <button type="button" class="learn-word-link" onclick="exportLearningCsv()">导出 CSV</button></p></div>';
     }
-    function learnMasteryGroupHtml() {
+    function learnMasteryGroupHtml(includeHeat) {
       // v3.02 重排：漏斗→真保留率（都看隔多久还记得）→分层→掌握
       // 情况→26 天→已掌握量随天数（原在节奏组，与掌握量同看）。
       return learnGroupTitle("掌握结构 · 记得牢不牢") +
@@ -7325,7 +7338,7 @@
         learnSafeHtml("真保留率", () => learnAnswerLogPartHtml("retention")) +
         learnSafeHtml("熟练度分层", learnLayersHtml) +
         learnSafeHtml("单词掌握情况", learnMasteryHtml) +
-        learnSafeHtml("26 天掌握情况", learnDayHeatHtml) +
+        (includeHeat === false ? "" : learnSafeHtml("26 天掌握情况", learnDayHeatHtml)) +
         learnSafeHtml("已掌握量随天数", learnSnapshotHtml) +
         learnSafeHtml("每日新增掌握与练习量", learnDailyTrendHtml);
     }
@@ -7997,8 +8010,9 @@
           '<p class="learn-note">第一轮看隔天保留时反应多快，全部轮次含巩固轮只作参考；慢段占比高说明眼熟未熟练。</p></div>';
       })();
       if (part === "migration") return learnSafeHtml("自评全轮次迁移", () => migrationHtml);
+      if (part === "queue") return learnSafeHtml("今日智能复习队列", () => queueHtml);
       return learnGroupTitle("智能复习与预测 · 数据指挥今天学什么") +
-        learnSafeHtml("今日智能复习队列", () => queueHtml) +
+        (part === "rest" ? "" : learnSafeHtml("今日智能复习队列", () => queueHtml)) +
         learnSafeHtml("已掌握但危险与自评校准", () => dangerHtml) +
         (part === "rest" ? "" : learnSafeHtml("自评全轮次迁移", () => migrationHtml)) +
         learnSafeHtml("混淆词对", () => confusionHtml) +
@@ -8951,6 +8965,31 @@
         "判定优先级：未测/样本少 → 经常错 → 想不起 → 猜的 → 推出来占半数/看选项想起占六成 → 牢固 → 稳定 → 其余按推出来与看选项想起哪种多归型。点词看详细卡和逐题轨迹。</p>" +
         '<div class="learn-wclass-grid">' + cards + "</div></div>";
     }
+    // v3.43 两层结构: 默认总览 + 折叠详情(原生 details, 离线无依赖,
+    // 手机电脑同内容; 展开状态只在本次渲染, 不写存档)
+    function learnFoldHtml(title, sub, innerHtml) {
+      return '<details class="learn-fold"><summary><span>' + title +
+        (sub ? ' <span class="learn-fold-sub">' + sub + '</span>' : '') +
+        '</span></summary><div class="learn-fold-body">' + innerHtml + '</div></details>';
+    }
+    function learnDashboardHtml(latest, latestMark) {
+      const total = VOCAB_DATA.length;
+      const mastered = masteredSet().size, stubborn = stubbornSet().size;
+      const classes = computeWordClasses();
+      const weak = classes.filter((c) => ["guess","miss","wrong"].includes(c.key))
+        .reduce((a,c)=>a+c.list.length,0);
+      const solid = classes.filter((c) => ["solid","stable"].includes(c.key))
+        .reduce((a,c)=>a+c.list.length,0);
+      const card = (num,label,sub,color) => '<div class="learn-dash-card"><div class="learn-dash-num" style="color:'+color+'">'+num+'</div><div class="learn-mode-name">'+label+'</div><p class="learn-note">'+sub+'</p></div>';
+      return '<div class="learn-section"><div class="learn-section-title">整体情况 · 一眼看清</div>' +
+        '<div class="learn-dash-grid">' +
+        card(mastered + '<small> / ' + total + '</small>', "已掌握", "掌握率 " + Math.round(mastered/total*100) + "% · 未掌握 " + (total-mastered) + " 词", "#2563eb") +
+        card(stubborn, "错题本", "答错自动进、答对自动出", "#ec4899") +
+        card(latest ? latest.accuracy + "%" : "—", "最近一轮正确率",
+          latest ? (latest.mode==="zh"?"中选英":"英选中") + " · " + (latestMark && latestMark.isFirst ? "当天第一轮(隔天保留)" : "巩固轮") + " · " + formatLearnDateTime(latest.t) : "还没测过", "#2563eb") +
+        card(weak, "最需复习(猜/想不起/经常错)", "牢固+稳定 " + solid + " 词 · 八类详情在下方展开", "#f59e0b") +
+        '</div><p class="learn-note">默认只看重点; 正确率走势、自评、智能复习、26天、八类词等全部统计都在下面点开看, 一个维度没少。第一轮看隔天保留、巩固轮看进步, 英选中/中选英分开算。</p></div>';
+    }
     function renderQuizHistory() {
 
       ensureLearningData();
@@ -8975,8 +9014,16 @@
           '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率与反应速度走势，' +
           '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
           
-          learnSafeHtml("按词自评细分", learnWordClassesHtml) +
-          learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) + learnSmartGroupHtml() + learnSelfGroupHtml() + learnMasteryGroupHtml() + learnRhythmGroupHtml(true) + learnRankGroupHtml() + capNote;
+          learnSafeHtml("整体情况", () => learnDashboardHtml(null, null)) +
+          learnSafeHtml("学习情况总评", learnVerdictHtml) +
+          learnSmartGroupHtml("queue") +
+          learnFoldHtml("按词八类分类", "881词全覆盖 · 点词看轨迹", learnSafeHtml("按词自评细分", learnWordClassesHtml)) +
+          learnFoldHtml("智能复习与预测详情", "危险词/校准/遗忘曲线/就绪度", learnSmartGroupHtml("rest")) +
+          learnFoldHtml("自评与想起方式", "真会推出来猜的 / 先想起看选项", learnSelfGroupHtml()) +
+          learnFoldHtml("掌握结构与26天", "分层/热力格点天弹窗/趋势", learnMasteryGroupHtml()) +
+          learnFoldHtml("节奏与到期", "巩固成本/周对比/未来7天", learnRhythmGroupHtml(true)) +
+          learnFoldHtml("重点词榜", "顽固/不稳/攻克回流", learnRankGroupHtml()) +
+          learnFoldHtml("记录保留", "日志上限与存储", capNote);
         return;
       }
       const latest = hist[hist.length - 1];
@@ -9247,14 +9294,12 @@
       // 迁移)→想起方式(每轮走势/分布)→最近轮次明细顺延; 总评与
       // 智能复习队列等仍在轮次簇后面, 再接掌握/节奏/词榜。
       // 只挪位置, 内容口径不变。
-      body.innerHTML = learnGroupTitle("轮次组合 · 点组合看对应轮次") +
+      const comboDetailHtml = learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         '<div class="learn-section learn-glass learn-span-all"><div class="learn-section-title">按题库组合看</div>' +
           '<div class="learn-group-chips">' + groupChips + '</div>' +
           '<p class="learn-note">当前看「' + escapeHtml(groupLabel) + '」全部 ' + recent.length +
           ' 轮：下面正确率、反应、自评与最近轮次都只算这个组合，不和别的组合混平均。点上面换组合。</p></div>' +
         learnSafeHtml("组合内按天拆分", learnComboDaySplitHtml) +
-        
-        learnSafeHtml("按词自评细分", learnWordClassesHtml) +
         learnGroupTitle("正确率与反应 · 最近一轮 / 走势 / 模式差距 / 反应速度") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
@@ -9285,10 +9330,19 @@
         learnSafeHtml("想起方式", learnRecallHtml) +
         '<div class="learn-section learn-span-all"><div class="learn-section-title">最近轮次（「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮，最新在前）</div>' +
           '<div class="learn-rows-scroll">' + rows + '</div></div>' +
-        learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) +
-        learnSmartGroupHtml("rest") +
-        learnMasteryGroupHtml() +
-        learnRhythmGroupHtml(false) + learnRankGroupHtml() + capNote;
+        "";
+      body.innerHTML =
+        learnSafeHtml("整体情况", () => learnDashboardHtml(latest, latestMark)) +
+        learnSafeHtml("学习情况总评", learnVerdictHtml) +
+        learnSmartGroupHtml("queue") +
+        learnSafeHtml("26天掌握情况", learnDayHeatHtml) +
+        learnFoldHtml("轮次组合详情", "组合选择/按天拆分/正确率·反应·自评·想起走势/全部轮次", comboDetailHtml) +
+        learnFoldHtml("按词八类分类", "牢固到经常错 · 881词全覆盖 · 点词看最近12次", learnSafeHtml("按词自评细分", learnWordClassesHtml)) +
+        learnFoldHtml("智能复习与预测详情", "危险词/自评校准/混淆/模式差距/遗忘曲线/就绪度/间隔效果", learnSmartGroupHtml("rest")) +
+        learnFoldHtml("掌握结构详情", "间隔漏斗/真保留率/熟练度分层/已掌握趋势/每日趋势CSV", learnMasteryGroupHtml(false)) +
+        learnFoldHtml("节奏与到期", "巩固成本/本周对比/未来7天到期/学习投入", learnRhythmGroupHtml(false)) +
+        learnFoldHtml("重点词榜", "顽固词/已掌握但不稳/错题攻克与回流·易忘词", learnRankGroupHtml()) +
+        learnFoldHtml("记录保留", "日志上限与存储", capNote);
     }
 
     // =========================================================================
@@ -17046,7 +17100,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.42";
+    const WEB_VERSION = "3.43";
     let changelogLoaded = false;
 
     function isInAppShell() {

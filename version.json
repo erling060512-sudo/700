@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.42：26天每天总览合并到26天掌握情况热力格位置，格子粗略显示最近一轮正确率与掌握率，点格弹窗看该天正确率/自评/想起变化趋势；组合选择器底下不再摊开每天总览，其他区块顺序内容不变。",
+  "releaseNotes": "v3.43：学习数据系统性改版两层结构——默认层整体情况总览卡+总评+今日智能队列+26天热力格，详情层七组折叠展开（轮次组合/八类/智能预测/掌握结构/节奏到期/重点词榜/记录保留），统计维度不减、口径不变。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "67289033f929848facddbeaf62f5f87b6e7a7802f4c25a8a8207dd6b7cc328ec",
-  "webVersion": "3.42"
+  "webSha256": "108943de04c2c7ed6ab2cfea81c1bac77b12052fd90886cdc842470ca456532e",
+  "webVersion": "3.43"
 }
