@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.44：性能与清理——学习数据折叠详情懒渲染（展开才算）、智能模型/日志统计缓存、启动预热延后不抢首屏、日志合并无变化不重写、删无引用死代码；按钮弹簧回弹与折叠淡入（原生CSS借Motion/Bézier原理）。",
+  "releaseNotes": "v3.45：顶栏检查更新/更新日志/关于三按钮解析到顶栏立刻显示，不再等1MB主脚本全解析完（探针可见457→226ms）；启动备份存档无变化不重写、规范化合并落盘；更新日志只处理最近10条；音频预加载缓存600→400降内存。存档/日志/语音包不动。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "0c10343b897c1a29d522f059e1a6382749bc41ec13a9be7d01bb12845a6915b5",
-  "webVersion": "3.44"
+  "webSha256": "56a0750769a1fd38818e9723be173b724ae0dd7285cad12af329966d81123776",
+  "webVersion": "3.45"
 }

@@ -2148,6 +2148,15 @@
             <button onclick="openKbdHelp()" id="btn-kbd-help" title="键盘快捷键（?）" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition"><span>⌨️ 快捷键</span></button>
             <button onclick="openVoicePackModal()" id="btn-voice-pack" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-extrabold border border-white/25 flex items-center gap-1.5 transition"><span>⬇️ 下载资源包</span></button>
           </div>
+          <script>
+            // v3.45：三按钮不等主脚本——此前初始 display:none、要等 body 末尾
+            // 1MB 主脚本全部解析执行完 initAppButtons 才显示，检查更新刷新后
+            // 顶栏三按钮明显晚出来。桥在页面脚本执行前就注入，这里解析到顶栏
+            // 立刻判定：浏览器马上显示，壳里保持隐藏（壳注入自己的，不重复）。
+            if (!window.ZSB700App) ["btn-check-update", "btn-changelog", "btn-about"].forEach(function (id) {
+              var b = document.getElementById(id); if (b) b.style.display = "";
+            });
+          </script>
           </div>
         </div>
 
@@ -9947,7 +9956,9 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
           }
           if (!hasData(parsed)) { console.warn("本地进度解析为空，保留原存档不覆盖"); return; }
         } else {
-          try { localStorage.setItem(BACKUP_STORAGE_KEY, raw); } catch (e) {}
+          // v3.45：备份与主存档一字不差就不重写——此前每次打开都同步写一份
+          // 全量存档进 localStorage，堵在启动帧里；内容没变写了也是同一份。
+          try { if (localStorage.getItem(BACKUP_STORAGE_KEY) !== raw) localStorage.setItem(BACKUP_STORAGE_KEY, raw); } catch (e) {}
         }
         appState = {
           masteredIds: parsed.masteredIds, stubbornIds: parsed.stubbornIds,
@@ -9959,7 +9970,10 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
           stubbornDismissedAt: parsed.stubbornDismissedAt || {}, answerLog: parsed.answerLog || [],
           studyEventLog: parsed.studyEventLog || []
         };
-        saveState(true);
+        // v3.45：规范化结果走 250ms 合并落盘，不在启动帧同步全量写盘；
+        // 原始存档还在 localStorage 里没动，合并窗口内关页面 pagehide 也会
+        // flush，就算被杀下次打开照样从原存档重新规范化，不丢数据。
+        saveState();
       } catch (e) { console.warn("初始化读取本地进度异常，保留原存档不覆盖", e); }
     }
 
@@ -12220,7 +12234,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // =========================================================================
     const audioPreloadCache = new Map(); // key -> { status: "pending"|"ready"|"failed", audio, type, source }
     const audioPinnedKeys = new Set(); // v1.90：当天前 30 词 + 错题前 20 词的所选口音键，缓存满时最后才逐
-    const AUDIO_CACHE_MAX = 600; // v1.92：400→600——当天整表 + 错题本全量 + 测验池都提前预热，400 条会被挤掉、轮到又要重取；内存音频只存 Audio 对象，不进存档
+    const AUDIO_CACHE_MAX = 400; // v3.45 内存：600→400——每个缓存条目都挂一个 Audio 对象占内存，400 仍盖住当天整表+错题本前列+测验池，超出的低档短语先逐、轮到重取；钉住的当天词不受影响
     const AUDIO_FAILED_RETRY_MS = 30000; // v1.58：取失败只记 30 秒，过期可重试，避免一次网络抖动整场降级
 
     function youdaoUrl(text, type) {
@@ -12249,7 +12263,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         // v1.90：全是钉住的词时 victim 为空就不再逐——缓存临时超上限一点（钉住的最多约 50 条），总比把当天要用的词逐掉、轮到又重取强
         if (!victim) break;
         const ev = audioPreloadCache.get(victim);
-        try { if (ev && ev.audio) ev.audio.removeAttribute("src"); } catch (e) {}
+        try { if (ev && ev.audio) { ev.audio.pause(); ev.audio.removeAttribute("src"); ev.audio.load(); } } catch (e) {} // v3.45：load() 让浏览器真正释放已解码音频占的内存
         audioPreloadCache.delete(victim);
       }
     }
@@ -17151,7 +17165,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.44";
+    const WEB_VERSION = "3.45";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -17259,7 +17273,12 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       const inline = (t) => escapeAboutHtml(t)
         .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
         .replace(/`([^`]+)`/g, '<code class="bg-slate-200/70 rounded px-1 text-[0.85em] break-all">$1</code>');
-      const entries = String(md || "").split(/\n(?=## )/).filter((e) => e.trim().startsWith("## "));
+      // v3.45：日志文件已 470KB+，只渲染最近 10 条——先截到第 11 条标题前
+      // 再切分，不把全部历史条目切成数组占内存（显示内容一字不变）。
+      let src = String(md || "");
+      const headRe = /^## /gm; let hm = null, seenHeads = 0;
+      while ((hm = headRe.exec(src)) !== null) { seenHeads++; if (seenHeads === 11) { src = src.slice(0, hm.index); break; } }
+      const entries = src.split(/\n(?=## )/).filter((e) => e.trim().startsWith("## "));
       if (!entries.length) return '<div class="text-slate-500 font-bold">暂无更新日志。</div>';
       const html = entries.slice(0, 10).map((entry) => {
         const lines = entry.trim().split("\n");
