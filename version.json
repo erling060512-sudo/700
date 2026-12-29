@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.47：学习数据优化一批，总评一句话折叠、折叠状态记忆、队列危险分档先测最危险20、走势90%参考线、八类周变化、数字滚动/进度环/火花线/风险点汇总。只动呈现，数据不丢。",
+  "releaseNotes": "v3.48：学习数据四项改进，答对超7秒慢词榜一键测、自评与实际对照（真会后错/猜后对）、错因分类（想不起/记混/认不出，推断口径明说）、每日负荷与正确率曲线。只加呈现，数据不丢。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "f04170b5c3fdf284edbaa9882e8188fb828ac35c840210d237895647c493aa1d",
-  "webVersion": "3.47"
+  "webSha256": "90aae8e1c44a930502f4cede8b0a25d6bcc085923a9b22b66fa1f8b1d5436eda",
+  "webVersion": "3.48"
 }
