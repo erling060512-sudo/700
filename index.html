@@ -15488,6 +15488,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       if (quizModePending === mode) { updateQuizModeUI(); return; }
       quizModePending = mode;
       updateQuizModeUI();
+      updateQuizAutoSpeakUI(); // v3.55 切模式重开轮按钮仍显示当前状态
       showToast(mode === "zh" ? "已切换为中选英" : "已切换为英选中", "⚡", 1500);
       if (quizState.questions.length > 0) {
         // v2.34：今日建议复习/本轮错题是带组开的轮，切模式仍测同一组词
@@ -15539,13 +15540,18 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       });
     }
 
+    // v3.55：按钮文案只认当前状态一处同步——此前 HTML 写死「开」、只有点切换才更新，
+    // 存档里是关时重开页面实际关了但按钮仍显示开（泰英实测）。启动/导入/切模式/开新轮都走这里。
+    function updateQuizAutoSpeakUI() {
+      const btn = document.getElementById("btn-quiz-autospeak");
+      if (btn) btn.textContent = appState.quizAutoSpeak ? "🔊 出题自动读音：开" : "🔇 出题自动读音：关";
+    }
     function toggleQuizAutoSpeak() {
       appState.quizAutoSpeak = !appState.quizAutoSpeak;
       // v3.27：本轮进行中切换，后续题按新设置出题，本轮记录同步为新值
       if (quizState.started && !quizState.historyRecorded) quizState.roundAutoSpeak = appState.quizAutoSpeak;
       saveState();
-      const btn = document.getElementById("btn-quiz-autospeak");
-      btn.textContent = appState.quizAutoSpeak ? "🔊 出题自动读音：开" : "🔇 出题自动读音：关";
+      updateQuizAutoSpeakUI();
       // v3.52：本题未答时切到关，题干音标立刻模糊（切到开不提前显露，
       // 本题仍等选完确认后显露+发音，下一题起按开出题）
       if (!appState.quizAutoSpeak && !quizState.answered) {
@@ -16125,6 +16131,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     }
 
     function startNewQuiz() {
+      updateQuizAutoSpeakUI(); // v3.55 开新轮按钮跟当前状态一致
       if (quizState.timerId) {
         clearInterval(quizState.timerId);
         quizState.timerId = null;
@@ -17532,6 +17539,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       saveState(true); // v2.41 L6：导入立刻落盘，不进 250ms 合并窗口
       updateAccentUI();
       updateQuizSecondsUI();
+      updateQuizAutoSpeakUI(); // v3.55 按钮跟存档当前状态一致
       updateBatchReadRepeatUI();
       updateBatchReadSpeedUI();
       renderPlanGrid();
@@ -17591,7 +17599,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.54";
+    const WEB_VERSION = "3.55";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -17771,6 +17779,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       else setTimeout(_deferPopulate, 300);
       updateAccentUI();
       updateQuizSecondsUI();
+      updateQuizAutoSpeakUI(); // v3.55 按钮跟存档当前状态一致
       updateBatchReadRepeatUI();
       updateBatchReadSpeedUI();
       updateTopDashboard();
