@@ -5858,7 +5858,7 @@
         (x.redDot ? '<span class="learn-heat-dot"></span>' : "") +
         '<span class="learn-heat-day">Day ' + x.day + '</span>' +
         '<span class="learn-heat-pct">' + (r ? r.acc + "%" : "—") + '</span>' +
-        '<span class="learn-heat-acc-label">' + (r ? "最近一轮正确率" : "还没测过") + '</span>' +
+        '<span class="learn-heat-acc-label">' + (r ? "最近一轮正确率 · " + r.total + "题" + (r.total < 10 ? "（样本少）" : "") : "还没测过") + '</span>' +
         '<span class="learn-heat-sub">掌握 ' + x.pct + "% · " + x.mastered + "/" + x.total +
         (x.stubborn ? " · 错" + x.stubborn : "") + '</span></button>';
       }).join("");
@@ -9331,9 +9331,23 @@
     function restoreOpenLazyFolds() {
       document.querySelectorAll("details.learn-fold[open] [data-lazy-fold]").forEach(renderLazyFoldBody);
     }
+    // v3.49 整体审查: 口径集中说明, 防各区块数字对不上时误读
+    function learnGuideHtml() {
+      const row = (t, d) => '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + t +
+        '</div><div class="learn-row-sub">' + d + '</div></div></div>';
+      return '<div class="learn-section"><div class="learn-section-title">怎么看这些数</div>' +
+        row("第一轮 vs 巩固轮", "同一天同一组合同一模式第一轮看隔天保留，后续巩固轮看反复练的进步；两类都记录、走势分深浅，不混平均。") +
+        row("英选中 vs 中选英", "两种模式永远分开算；中选英不足 50 题时差距只供参考、不施压（各处同一门槛）。") +
+        row("哪些数字会重叠", "最需复习（猜/想不起/经常错三类互斥）与错题本、已掌握但不稳、已掌握但危险、今日队列彼此可重叠，是不同角度看同一批词，不要相加。") +
+        row("实际 vs 预测", "正确率/保留率/校准是实际记录；遗忘曲线、就绪度、队列危险分是 FSRS 式近似估算，不是分数，样本少更粗。") +
+        row("样本门槛", "每轮自评/想起已评不足 5 题、保留/间隔 n 不足 10、自评结论 n 不足 20、时段对比每段不足 50 题时只显示数字不下判断；热力格最近一轮不足 10 题标样本少。") +
+        row("平均怎么算", "走势前后半段与巩固轮平均按题数加权，小轮次不与大轮次等权；模式大数字只取最近一次第一轮，不合并多天平均。") +
+        '</div>';
+    }
     function learnDashboardHtml(latest, latestMark) {
       const total = VOCAB_DATA.length;
-      const mastered = masteredSet().size, stubborn = stubbornSet().size;
+      const mastered = masteredSet().size;
+      const stubborn = VOCAB_DATA.filter((w) => stubbornSet().has(w.id) && !isStubbornDismissed(w.id)).length; // 与总评同口径: 直接移除的不算错题本
       const classes = computeWordClasses();
       const weakParts = classes.filter((c) => ["guess","miss","wrong"].includes(c.key));
       const weak = weakParts.reduce((a,c)=>a+c.list.length,0);
@@ -9367,11 +9381,8 @@
       const riskStrip = '<div class="learn-risk-strip">' +
         weakParts.map((c) => '<span><span class="learn-risk-dot" style="background:' + c.color + '"></span>' +
           c.name + ' ' + c.list.length + ' 词</span>').join("") +
-        '<span><span class="learn-risk-dot" style="background:#ec4899"></span>错题本 ' + stubborn + ' 词</span></div>';
-      const actionLine = weak > 0
-        ? "今天建议：先清最需复习的 " + weak + " 词（下方队列已按危险排好），再推进新天。"
-        : stubborn > 0 ? "今天建议：先把错题本 " + stubborn + " 词清掉，再推进新天。"
-        : "今天建议：风险词已清，按计划推进新天，测完顺手自评。";
+        '<span><span class="learn-risk-dot" style="background:#ec4899"></span>错题本 ' + stubborn + ' 词</span>' +
+        '<span class="learn-note">（前三类互斥、与错题本可重叠，不相加）</span></div>';
       return '<div class="learn-section"><div class="learn-section-title">整体情况 · 一眼看清</div>' +
         '<div class="learn-dash-grid">' +
         '<div class="learn-dash-card"><div class="learn-dash-ring-row">' + ring +
@@ -9383,7 +9394,7 @@
           latest ? (latest.mode==="zh"?"中选英":"英选中") + " · " + (latestMark && latestMark.isFirst ? "当天第一轮(隔天保留)" : "巩固轮") + " · " + formatLearnDateTime(latest.t) : "还没测过", "#2563eb") +
         card(num(weak), "最需复习(猜/想不起/经常错)", "牢固+稳定 " + solid + " 词 · 八类详情在下方展开", "#f59e0b") +
         '</div>' + riskStrip + spark +
-        '<p class="learn-note"><strong>' + actionLine + '</strong> 默认只看重点，全部统计在下面点开、一个维度没少；第一轮看保留、巩固轮看进步，英选中/中选英分开算。</p></div>';
+        '<p class="learn-note">今天先做什么看下面总评的一句话结论（只留一处行动建议，不重复下指令）。默认只看重点，全部统计在下面点开、一个维度没少；第一轮看保留、巩固轮看进步，英选中/中选英分开算。</p></div>';
     }
     // v3.47 NumberFlow式数字滚动: 只动文本, reduced-motion直接定格
     function animateLearnNumbers() {
@@ -9525,7 +9536,7 @@
       let gapSentence;
       // v2.38：泰英现在以英选中为主、中选英暂时还不行——中选英样本少
       // （第一轮不足 3 轮或不足 30 题）时差距只供参考，不施压、不催测。
-      const zhSmallSample = zh.rounds < 3 || zh.total < 30;
+      const zhSmallSample = zh.rounds < 3 || zh.total < 50; // 与智能详情模式差距同门槛(中选英<50题样本少)
       if (en.pct !== null && zh.pct !== null) {
         const diff = en.pct - zh.pct;
         gapSentence = diff >= 10
@@ -9582,9 +9593,10 @@
       if (firstRounds.length >= 4) {
         const half = Math.floor(firstRounds.length / 2);
         const beforeHalf = firstRounds.slice(0, half), lastHalf = firstRounds.slice(half);
-        const avg = (arr) => Math.round(arr.reduce((a, h) => a + h.accuracy, 0) / arr.length);
+        const avg = (arr) => { const q = arr.reduce((a, h) => a + (h.total || 0), 0);
+          return q ? Math.round(arr.reduce((a, h) => a + (h.correct || 0), 0) / q * 100) : 0; }; // 按题数加权, 小轮次不与大轮次等权
         const d = avg(lastHalf) - avg(beforeHalf);
-        trendSentence += "隔天保留看全部 " + firstRounds.length + " 个第一轮：后半段平均 " + avg(lastHalf) + "%，" +
+        trendSentence += "隔天保留看全部 " + firstRounds.length + " 个第一轮（按题数加权）：后半段平均 " + avg(lastHalf) + "%，" +
           (d > 0 ? "比前半段高 " + d + " 个百分点，保留在变好。"
            : d < 0 ? "比前半段低 " + (-d) + " 个百分点，先分清组合变难还是遗忘。"
            : "和前半段持平，很稳。");
@@ -9594,8 +9606,9 @@
       }
       const consolRounds = groupHist.filter((_, i) => !groupMarks[i].isFirst);
       if (consolRounds.length) {
-        const cAvg = Math.round(consolRounds.reduce((a, h) => a + h.accuracy, 0) / consolRounds.length);
-        trendSentence += "巩固轮共 " + consolRounds.length + " 轮、平均正确率 " + cAvg +
+        const cQ = consolRounds.reduce((a, h) => a + (h.total || 0), 0);
+        const cAvg = cQ ? Math.round(consolRounds.reduce((a, h) => a + (h.correct || 0), 0) / cQ * 100) : 0;
+        trendSentence += "巩固轮共 " + consolRounds.length + " 轮、按题数加权平均正确率 " + cAvg +
           "%，这是反复练加强学习的结果，同样纳入评价。";
       } else if (groupHist.length) {
         // v3.38 泰英截图答疑: 全第一轮时明说为何没有淡色柱, 橙柱是模式色
@@ -9765,6 +9778,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         learnFoldHtml("掌握结构详情", "间隔漏斗/真保留率/熟练度分层/已掌握趋势/每日负荷与正确率/CSV", () => learnMasteryGroupHtml(false)) +
         learnFoldHtml("节奏与到期", "巩固成本/本周对比/未来7天到期/学习投入", () => learnRhythmGroupHtml(false)) +
         learnFoldHtml("重点词榜", "顽固词/已掌握但不稳/答对但慢/错题攻克与回流·易忘词", () => learnRankGroupHtml()) +
+        learnFoldHtml("怎么看这些数（口径与样本门槛）", "重叠/预测/样本少一次说清", () => learnGuideHtml()) +
         learnFoldHtml("记录保留", "日志上限与存储", capNote);
       restoreOpenLazyFolds();
       animateLearnNumbers();
@@ -17527,7 +17541,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.48";
+    const WEB_VERSION = "3.49";
     let changelogLoaded = false;
 
     function isInAppShell() {
