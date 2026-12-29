@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.51：学习数据按使用频率重排，轮次组合详情排折叠最前，口径说明与记录保留最后。只动顺序，维度不减、数据不丢。",
+  "releaseNotes": "v3.52：出题自动读音关时题干音标不随选项揭示，鼠标悬停/方向键框选只显选项，选完确认后才显露音标并发音（选对选错都发）。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "ead4cf099929646e8ec9da43fd9e7cd8e603231f789cc5d50e64fe82bb7c5de3",
-  "webVersion": "3.51"
+  "webSha256": "e0884ee2a0e9fb243434c8bbd5afd968813a162c8187f4e16e8791fa3dde4340",
+  "webVersion": "3.52"
 }
