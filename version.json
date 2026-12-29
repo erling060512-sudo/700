@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.39：学习数据26天每天总览，点某天看正确率/自评/想起方式历史轮次三趋势，组合练按Day拆。",
+  "releaseNotes": "v3.40：学习数据按词自评细分八类（牢固/稳定/推出来型/看选项想起型/猜的/想不起/经常错/未测样本少），每档口径与下一步练法写清，点词看轨迹，可一键测该类。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "b3155d025dc28f2430972ff6fa9e820a76964b4aa9887af7a80c2ab56fe16d2a",
-  "webVersion": "3.39"
+  "webSha256": "28e9ec54c7757307202fc49257d72201df5e09eec10c58ed92095540e03579c6",
+  "webVersion": "3.40"
 }

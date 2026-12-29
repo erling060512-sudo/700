@@ -943,6 +943,20 @@
     #tab-data .learn-day-detail h4 { font-size:15px; font-weight:800; color:var(--ld-ink); margin:14px 0 4px; }
     html.dark #tab-data .learn-day-card { background:#1e2a3f; }
     html.dark #tab-data .learn-day-card.active { background:#22365a; outline-color:#5b93dd; }
+    /* v3.40 按词自评细分八类 */
+    #tab-data .learn-wclass-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; margin-top:14px; }
+    @media (max-width:640px) { #tab-data .learn-wclass-grid { grid-template-columns:1fr; } }
+    #tab-data .learn-wclass-card { border:1px solid var(--ld-line); border-radius:14px; padding:12px 14px; background:#f7fafd; }
+    html.dark #tab-data .learn-wclass-card { background:#1e2a3f; }
+    #tab-data .learn-wclass-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+    #tab-data .learn-wclass-name { font-size:15px; font-weight:800; color:var(--ld-ink); }
+    #tab-data .learn-wclass-num { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; }
+    #tab-data .learn-wclass-num small { font-size:11.5px; color:var(--ld-faint); font-weight:700; }
+    #tab-data .learn-wclass-bar { height:8px; border-radius:99px; background:#e6edf5; margin:8px 0; overflow:hidden; }
+    html.dark #tab-data .learn-wclass-bar { background:#26334a; }
+    #tab-data .learn-wclass-fill { height:100%; border-radius:99px; }
+    #tab-data .learn-wclass-words { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:8px; font-size:13.5px; }
+    #tab-data .learn-wclass-trail { font-size:11px; color:var(--ld-faint); font-weight:700; }
     /* 未来 7 天：柱子退成浅蓝，今天一根深蓝，峰值一根琥珀 */
     #tab-data .learn-due-grid { background:transparent; border:0; border-radius:0;
       padding:4px 0 0; margin-top:16px; }
@@ -4498,6 +4512,12 @@
       if (!body) return;
       body.replaceChildren(buildWordCardElement(item,
         { disableBlind: true, detailPopup: true }));
+      // v3.40 点词看轨迹: 详细卡下附该词逐题自评/想起/对错轨迹
+      const trailEl = document.createElement("div");
+      trailEl.className = "learn-note";
+      trailEl.style.padding = "10px 14px";
+      trailEl.textContent = wordTrailText(item.id);
+      body.appendChild(trailEl);
       document.getElementById("learn-word-modal").classList.remove("hidden");
       if (!voicePackFullCoverage()) preloadAudioChain(item.word.trim(), "lo");
     }
@@ -4672,6 +4692,7 @@
     let todayReviewExpanded = false;
     let quizHistoryGroupKey = null; // 历史弹窗当前看的题库组合（null=最近一轮的组合）
     let learnDayDetailDay = null; // v3.39 每天总览当前点开详情的 Day
+    let learnWordClassExpanded = {}; // v3.40 按词分类各档展开全部
     let learningSaveTimer = null;
 
     function ensureLearningData() {
@@ -5049,7 +5070,11 @@
         UNMASTERED: "尚未掌握", MASTERED: "已掌握",
         REVIEW_TODAY: "今日建议复习", RETAKE_WRONG: "再测本轮错题",
         NEW_V256: "补学新增词",
-        STUBBORN_TOP10: "顽固词榜专练", MASTERED_UNSTABLE: "已掌握但不稳专练"
+        STUBBORN_TOP10: "顽固词榜专练", MASTERED_UNSTABLE: "已掌握但不稳专练",
+        WORD_CLASS_SOLID: "牢固词专练", WORD_CLASS_STABLE: "稳定词专练",
+        WORD_CLASS_DERIVED: "推出来型专练", WORD_CLASS_AFTER: "看选项想起型专练",
+        WORD_CLASS_GUESS: "猜的词专练", WORD_CLASS_MISS: "想不起词专练",
+        WORD_CLASS_WRONG: "经常错词专练", WORD_CLASS_UNTESTED: "未测/样本少词专练"
       };
       return list.map((x) => {
         if (names[x]) return names[x];
@@ -8764,7 +8789,149 @@
         '<p class="learn-note">每格粗略看这一天最近一轮三样：正确率、自评真会/推/猜、想起方式先想起/看选项；' +
         "多天组合打乱练也按词所属 Day 拆回每一天，不只看组合总数。点格子展开该天历史轮次三条趋势，再点一次收起。</p></div>";
     }
+
+    // v3.40 泰英: 按词自评细分。分类理由: 真会率看掌握踏实度, 想起
+    // 方式分推出来/看选项两种不同的弱, 错次抓经常错, 最近表现防旧
+    // 记录掩盖新遗忘(最近答错/猜/想不起降档), 样本量不足不硬判。
+    // 优先级: 未测/样本少 > 经常错 > 想不起 > 猜的 > 牢固 > 稳定 >
+    // 推出来型/看选项想起型(哪种占比高归哪型), 每词只进一档。
+    const WORD_CLASS_DEFS = [
+      { key: "solid", name: "牢固", color: "#2563eb", scope: "WORD_CLASS_SOLID",
+        rule: "已评≥3次、真会率≥70%、先想起率≥60%，且最近一次不是答错/猜/想不起",
+        next: "下一步：拉长间隔回看即可，专练只作抽查，别天天刷占时间。" },
+      { key: "stable", name: "稳定", color: "#5b93dd", scope: "WORD_CLASS_STABLE",
+        rule: "已评≥2次、真会率≥50%、错率≤25%，还没到牢固的先想起水平",
+        next: "下一步：隔几天混在组合里测，把先想起率推上去就进牢固。" },
+      { key: "derived", name: "推出来型", color: "#f59e0b", scope: "WORD_CLASS_DERIVED",
+        rule: "推出来占比≥50%，或真会率<50%且推出来不少于看选项想起",
+        next: "下一步：闪卡连读多读几遍建立直接反应，测时逼自己先想起再看选项。" },
+      { key: "after", name: "看选项想起型", color: "#d97706", scope: "WORD_CLASS_AFTER",
+        rule: "看选项想起占比≥60%（真会也算认读依赖），或真会率<50%且看选项想起多于推出来",
+        next: "下一步：这是认读依赖，遮住中文先回忆意思，中选英专练最对症。" },
+      { key: "guess", name: "猜的", color: "#ec4899", scope: "WORD_CLASS_GUESS",
+        rule: "猜的占比≥40%（答对多是蒙的）",
+        next: "下一步：当生词重新学：看释义短语读几遍，当天再测确认不是蒙对。" },
+      { key: "miss", name: "想不起", color: "#be123c", scope: "WORD_CLASS_MISS",
+        rule: "看选项也没想起占比≥40%，或想不起≥2次且多于先想起",
+        next: "下一步：回闪卡重学这一批，记派生/短语找抓手，隔天第一轮验证。" },
+      { key: "wrong", name: "经常错", color: "#9f1239", scope: "WORD_CLASS_WRONG",
+        rule: "答错≥3次，或答错≥2次且错率≥40%",
+        next: "下一步：优先专练，点词看轨迹找混淆对象，和混淆词对着记。" },
+      { key: "untested", name: "未测/样本少", color: "#94a3b8", scope: "WORD_CLASS_UNTESTED",
+        rule: "没有逐题记录，或已评不足2次且没经常错——样本太少不硬判",
+        next: "下一步：先测一轮拿到自评样本，再进上面各档。" }
+    ];
+    function wordTrailText(wordId) {
+      const entries = (appState.answerLog || []).filter((e) => e && e.w === wordId)
+        .sort((a, b) => (a.t || 0) - (b.t || 0));
+      if (!entries.length) return "轨迹：还没有逐题记录。";
+      const mark = (e) => e.c !== 1 ? "错" : e.g === 2 ? "真会" : e.g === 1 ? "推出来" :
+        e.g === 0 ? "猜的" : "对·未评";
+      const recall = (e) => e.c !== 1 ? "" : e.h === 1 ? "(先想起)" : e.h === 0 ? "(看选项)" :
+        e.h === 2 ? "(没想起)" : "";
+      const shown = entries.slice(-12).map((e) => mark(e) + recall(e)).join(" → ");
+      return "轨迹（最近 " + Math.min(12, entries.length) + "/" + entries.length + " 次）：" + shown;
+    }
+    function computeWordClasses() {
+      ensureLearningData();
+      const byWord = new Map();
+      [...appState.answerLog].filter((e) => e && e.w)
+        .sort((a, b) => (a.t || 0) - (b.t || 0)).forEach((e) => {
+          const x = byWord.get(e.w) || { total: 0, correct: 0, wrong: 0, know: 0, derived: 0,
+            guess: 0, rated: 0, before: 0, after: 0, miss: 0, ratedRecall: 0, last: null };
+          x.total++;
+          if (e.c === 1) {
+            x.correct++;
+            if (e.g === 2 || e.g === 1 || e.g === 0) { x.rated++;
+              if (e.g === 2) x.know++; else if (e.g === 1) x.derived++; else x.guess++; }
+            if (e.h === 1 || e.h === 0 || e.h === 2) { x.ratedRecall++;
+              if (e.h === 1) x.before++; else if (e.h === 0) x.after++; else x.miss++; }
+          } else x.wrong++;
+          x.last = e;
+          byWord.set(e.w, x);
+        });
+      const classes = WORD_CLASS_DEFS.map((d) => ({ ...d, list: [] }));
+      const byKey = Object.fromEntries(classes.map((c) => [c.key, c]));
+      VOCAB_DATA.forEach((w) => {
+        const x = byWord.get(w.id);
+        let key;
+        if (!x || (x.rated < 2 && !(x.wrong >= 3 || (x.wrong >= 2 && x.wrong / x.total >= 0.4)))) {
+          key = "untested";
+        } else {
+          const knowRate = x.rated ? x.know / x.rated : 0;
+          const derivedRate = x.rated ? x.derived / x.rated : 0;
+          const guessRate = x.rated ? x.guess / x.rated : 0;
+          const beforeRate = x.ratedRecall ? x.before / x.ratedRecall : 0;
+          const afterRate = x.ratedRecall ? x.after / x.ratedRecall : 0;
+          const missRate = x.ratedRecall ? x.miss / x.ratedRecall : 0;
+          const wrongRate = x.total ? x.wrong / x.total : 0;
+          const lastBad = x.last && (x.last.c !== 1 || x.last.g === 0 || x.last.h === 2);
+          if (x.wrong >= 3 || (x.wrong >= 2 && wrongRate >= 0.4)) key = "wrong";
+          else if (missRate >= 0.4 || (x.miss >= 2 && x.miss > x.before)) key = "miss";
+          else if (guessRate >= 0.4) key = "guess";
+          else if (derivedRate >= 0.5) key = "derived";
+          else if (afterRate >= 0.6) key = "after";
+          else if (x.rated >= 3 && knowRate >= 0.7 && beforeRate >= 0.6 && !lastBad) key = "solid";
+          else if (x.rated >= 2 && knowRate >= 0.5 && wrongRate <= 0.25 && !lastBad) key = "stable";
+          else if (derivedRate >= 0.4 && derivedRate >= afterRate) key = "derived";
+          else if (afterRate >= 0.4) key = "after";
+          else key = derivedRate >= afterRate ? "derived" : "after";
+        }
+        byKey[key].list.push({ word: w, stat: x || null });
+      });
+      classes.forEach((c) => c.list.sort((a, b) =>
+        a.word.day - b.word.day || a.word.word.localeCompare(b.word.word)));
+      return classes;
+    }
+    function toggleWordClassExpand(key) {
+      learnWordClassExpanded[key] = !learnWordClassExpanded[key];
+      renderQuizHistory();
+    }
+    function startWordClassQuiz(key) {
+      const c = computeWordClasses().find((x) => x.key === key);
+      if (!c || !c.list.length) { showToast("这一类现在没有词", "🌿", 2400); return; }
+      jumpToTab("tab-quiz");
+      startQuizFromWords(shuffleArray(c.list.slice(0, 40).map((x) => x.word)),
+        { scopes: [c.scope] });
+      scrollQuizStageToTop();
+    }
+    function learnWordClassesHtml() {
+      const classes = computeWordClasses();
+      const total = VOCAB_DATA.length;
+      const cards = classes.map((c) => {
+        const n = c.list.length;
+        const pct = total ? Math.round(n / total * 100) : 0;
+        const expanded = !!learnWordClassExpanded[c.key];
+        const shown = expanded ? c.list : c.list.slice(0, 30);
+        const words = shown.map((x) => {
+          const st = x.stat;
+          const trail = !st ? "" : "答" + st.total + "·错" + st.wrong +
+            (st.rated ? "·真会" + st.know + "/推" + st.derived + "/猜" + st.guess : "");
+          return '<span>' + learnWordLinkHtml(x.word) +
+            ' <span class="learn-wclass-trail">Day' + x.word.day + (trail ? " " + trail : "") +
+            "</span></span>";
+        }).join("");
+        return '<div class="learn-wclass-card"><div class="learn-wclass-head">' +
+          '<span class="learn-wclass-name" style="color:' + c.color + '">' + c.name + "</span>" +
+          '<span class="learn-wclass-num">' + n + ' <small>词 · ' + pct + "%</small></span></div>" +
+          '<div class="learn-wclass-bar"><div class="learn-wclass-fill" style="width:' + pct +
+          "%;background:" + c.color + '"></div></div>' +
+          '<p class="learn-note">口径：' + c.rule + "<br>" + c.next + "</p>" +
+          (n ? '<button class="learn-primary-btn" onclick="startWordClassQuiz(\'' + c.key +
+            '\')">测这一类' + (n > 40 ? "（先测 40 词）" : "（" + n + " 词）") + "</button>" : "") +
+          '<div class="learn-wclass-words">' + (words || '<span class="learn-note">这一档现在没有词。</span>') + "</div>" +
+          (n > 30 ? '<button type="button" class="learn-word-link" onclick="toggleWordClassExpand(\'' +
+            c.key + '\')">' + (expanded ? "收起" : "展开全部 " + n + " 词") + "</button>" : "") +
+          "</div>";
+      }).join("");
+      return '<div class="learn-section learn-span-all"><div class="learn-section-title">按词自评细分（每个词只进一档）</div>' +
+        '<p class="learn-note">为什么这样分：真会率看掌握踏实度；想起方式把「推出来」和「看选项想起」两种不同的弱分开，练法不一样；' +
+        "错次单独抓经常错；最近一次答错/猜/想不起会降档，防旧记录掩盖新遗忘；已评不足2次不硬判、进未测/样本少。" +
+        "判定优先级：未测/样本少 → 经常错 → 想不起 → 猜的 → 推出来占半数/看选项想起占六成 → 牢固 → 稳定 → 其余按推出来与看选项想起哪种多归型。点词看详细卡和逐题轨迹。</p>" +
+        '<div class="learn-wclass-grid">' + cards + "</div></div>";
+    }
     function renderQuizHistory() {
+
       ensureLearningData();
       const body = document.getElementById("quiz-history-body");
       if (!body) return;
@@ -8787,6 +8954,7 @@
           '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率与反应速度走势，' +
           '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
           learnSafeHtml("26 天每天总览", learnDayOverviewHtml) +
+          learnSafeHtml("按词自评细分", learnWordClassesHtml) +
           learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) + learnSmartGroupHtml() + learnSelfGroupHtml() + learnMasteryGroupHtml() + learnRhythmGroupHtml(true) + learnRankGroupHtml() + capNote;
         return;
       }
@@ -9065,6 +9233,7 @@
           ' 轮：下面正确率、反应、自评与最近轮次都只算这个组合，不和别的组合混平均。点上面换组合。</p></div>' +
         learnSafeHtml("组合内按天拆分", learnComboDaySplitHtml) +
         learnSafeHtml("26 天每天总览", learnDayOverviewHtml) +
+        learnSafeHtml("按词自评细分", learnWordClassesHtml) +
         learnGroupTitle("正确率与反应 · 最近一轮 / 走势 / 模式差距 / 反应速度") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
@@ -16926,7 +17095,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.39";
+    const WEB_VERSION = "3.40";
     let changelogLoaded = false;
 
     function isInAppShell() {
