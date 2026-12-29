@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.36：学习数据排序调整（组合选择器→正确率/反应→真会推出来猜的→想起方式→最近轮次）。",
+  "releaseNotes": "v3.36：学习数据排序调整（组合选择器→正确率/反应→真会推出来猜的→想起方式→最近轮次）；闪卡回车=点读单词按钮效果、整卡不下弹。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "3bd1c1438e2adc35881e8047d0263cd15cfa48ddc4d53f70a341be2f69ab2fd0",
+  "webSha256": "9784d8634850cb8842b71a9988e3ddbafd0a28603a907db42b1bb8f0dd04f458",
   "webVersion": "3.36"
 }

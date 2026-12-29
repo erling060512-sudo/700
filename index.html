@@ -10681,7 +10681,16 @@
             revealBlindCard(el.id.replace("word-card-", ""), el); kbdPressFx(el); return;
           }
           const w = kbdCurrentWord();
-          if (w) { kbdPressFx(el); speakText(w.word, false, null, batchActive ? "interlude" : null); }
+          if (w) {
+            // v3.36 泰英实测: 回车不要整卡下弹——此前 kbdPressFx(el)
+            // 对整张卡做按压动画, 整卡往下弹一截。改成与点卡上
+            // 「读单词」(读1遍)按钮完全一致: 只对该按钮做按压反馈、
+            // 按钮进发音状态, 与 Shift 对「连读3遍」按钮的动态同口径。
+            const btn = el ? Array.from(el.querySelectorAll("button"))
+              .find((b) => b.textContent.includes("读单词")) : null;
+            kbdPressFx(btn);
+            speakText(w.word, false, btn || null, batchActive ? "interlude" : null);
+          }
           return;
         }
         if (lower === "p") {
