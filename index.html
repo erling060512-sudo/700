@@ -608,6 +608,18 @@
     details.learn-fold[open]>summary::after{content:"收起 ▴"}
     details.learn-fold>.learn-fold-body{padding:0 6px 6px;display:grid;gap:14px}
     details.learn-fold .learn-fold-sub{font-size:12px;font-weight:500;color:#64748b}
+    /* v3.47 学习数据直观化: 数字滚动/进度环/火花线/风险点/90%参考线 */
+    .learn-dash-num{font-variant-numeric:tabular-nums}
+    .learn-dash-ring-row{display:flex;align-items:center;gap:10px}
+    .learn-risk-strip{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;font-weight:800;color:#475569}
+    html.dark .learn-risk-strip{color:#cbd5e1}
+    .learn-risk-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+    .learn-spark-row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;font-weight:800;color:#475569;flex-wrap:wrap}
+    html.dark .learn-spark-row{color:#cbd5e1}
+    .learn-verdict-one{font-size:16px;font-weight:850;line-height:1.6;margin-top:8px}
+    .learn-wclass-week{font-size:12px;font-weight:800;color:#64748b}
+    #tab-data .learn-bars.learn-bars-90{background-image:repeating-linear-gradient(90deg,#ec4899 0 7px,transparent 7px 13px),linear-gradient(#d7e1ee,#d7e1ee),linear-gradient(#e6ecf3,#e6ecf3),linear-gradient(#e6ecf3,#e6ecf3);background-size:100% 2px,100% 1px,100% 1px,100% 1px;background-repeat:no-repeat;background-position:0 calc(100% - 87px),0 calc(100% - 22px),0 calc(100% - 58px),0 calc(100% - 94px)}
+    html.dark #tab-data .learn-bars.learn-bars-90{background-image:repeating-linear-gradient(90deg,#f472b6 0 7px,transparent 7px 13px),linear-gradient(#33465f,#33465f),linear-gradient(#26334a,#26334a),linear-gradient(#26334a,#26334a)}
     .learn-stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px; }
     .learn-stat-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:18px; padding:12px; min-width:0; }
     .learn-stat-num { font-size:30px; font-weight:900; line-height:1.1; color:#047857; }
@@ -7304,11 +7316,18 @@
         metric("真保留率", keep ? keep.pct + '<small>%</small>' : "—",
           keep ? escapeHtml(keep.name) + " · " + keep.correct + "/" + keep.total + " 次" : "样本不足，不硬评") +
         selfMetric + '</div>';
+      // v3.47 总评一句话折叠: 默认只看结论+今天行动, 图文指标点开
+      const oneLine = stageName + "，最大短板是" + ev.weakness + "；今天最该做：" + ev.today + "。";
+      const verdictOpen = (window.__learnOpenFolds || []).includes("学习情况总评详情");
       return '<div class="learn-section learn-glass learn-span-all"><div class="learn-section-title">学习情况总评</div>' +
-        '<div class="learn-verdict-grid">' + stageCard + weakCard + todayCard + '</div>' +
+        '<p class="learn-verdict-one">' + escapeHtml(oneLine) + '</p>' +
+        '<div class="learn-verdict-action">' + actionBtn + '</div>' +
+        '<details class="learn-fold" data-fold-title="学习情况总评详情" style="margin-top:12px"' +
+        (verdictOpen ? " open" : "") + '><summary><span>总评详情 <span class="learn-fold-sub">阶段/短板/指标/完整结论</span></span></summary>' +
+        '<div class="learn-fold-body"><div class="learn-verdict-grid">' + stageCard + weakCard + todayCard + '</div>' +
         metrics +
         '<p class="learn-verdict">' + escapeHtml(ev.text) + '</p>' +
-        '<p class="learn-note">评价口径：全部轮次全量纳入——第一轮反映隔天保留、后续轮次反映巩固进步，两者都评价，再结合错次、反应和自评；样本不足的指标不硬评。</p></div>';
+        '<p class="learn-note">评价口径：全部轮次全量纳入——第一轮反映隔天保留、后续轮次反映巩固进步，两者都评价，再结合错次、反应和自评；样本不足的指标不硬评。</p></div></details></div>';
     }
     // 数据页总览顺序（图表为主，一句话总览只作辅助）：总览→掌握→分层→
     // 自评图表→周对比→未来到期→热力格→顽固榜→已掌握但不稳→逐题深挖
@@ -7687,7 +7706,7 @@
         ratingRounds, migration, migUp, migDown, migSame,
         confusionPairs, confusionRecords, modeGap, readiness, efficiency, fatigue, fam };
     }
-    function startSmartQuiz(kind, mode) {
+    function startSmartQuiz(kind, mode, limit) {
       const d = computeSmartModel();
       let list = [], scope = "SMART_QUEUE";
       if (kind === "danger") { list = d.danger.slice(0, 30); scope = "SMART_DANGER"; }
@@ -7700,7 +7719,7 @@
         scope = "SMART_CONFUSION";
       } else if (kind === "family") {
         list = d.fam.lagging.slice(0, 30).map((x) => x.deriv); scope = "SMART_FAMILY";
-      } else list = d.queue;
+      } else list = limit ? d.queue.slice(0, limit) : d.queue;
       if (!list.length) { showToast("这一组现在没有要测的词", "🌿", 2400); return; }
       quizModePending = mode === "zh" ? "zh" : "en";
       jumpToTab("tab-quiz");
@@ -7856,7 +7875,8 @@
           ? "按遗忘风险排，越靠前越该先测。" + (recommendZh ? "这批推荐中选英。" : "推荐先英选中。")
           : "今天没有高风险到期词：要么都刚练过，要么预测保留都还高。按计划推进新天就行。") + '</p></div>' +
         (q.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button class="learn-primary-btn" onclick="startSmartQuiz(\'queue\',\'' + (recommendZh ? "zh" : "en") + '\')">一键开测（' + (recommendZh ? "中选英" : "英选中") + '）</button>' +
+          (q.length > 20 ? '<button class="learn-primary-btn" onclick="startSmartQuiz(\'queue\',\'' + (recommendZh ? "zh" : "en") + '\',20)">先测最危险 20 词</button>' : "") +
+          '<button class="' + (q.length > 20 ? "learn-secondary-btn" : "learn-primary-btn") + '" onclick="startSmartQuiz(\'queue\',\'' + (recommendZh ? "zh" : "en") + '\')">' + (q.length > 20 ? "整组 " + q.length + " 词" : "一键开测") + '（' + (recommendZh ? "中选英" : "英选中") + '）</button>' +
           '<button class="learn-secondary-btn" onclick="startSmartQuiz(\'queue\',\'' + (recommendZh ? "en" : "zh") + '\')">' + (recommendZh ? "改英选中" : "改中选英") + '</button></div>' : "") +
         '</div>' +
         (q.length ? '<div class="smart-bars">' +
@@ -7865,6 +7885,7 @@
            ["70–85%", q.filter((x) => x.pNow >= 0.7 && x.pNow < 0.85).length, "#f59e0b"],
            ["85–92%", q.filter((x) => x.pNow >= 0.85).length, "#2563eb"]]
           .map(([lb, n, col]) => smartBarRowHtml(lb, q.length ? n / q.length : 0, n + " 词", col)).join("") + '</div>' +
+          '<p class="learn-note">危险分档：高风险（保留&lt;70%）' + q.filter((x) => x.pNow < 0.7).length + ' 词 · 中风险（70–85%）' + q.filter((x) => x.pNow >= 0.7 && x.pNow < 0.85).length + ' 词 · 临界（85–92%）' + q.filter((x) => x.pNow >= 0.85).length + ' 词' + (q.length > 20 ? '；时间紧先测最危险 20 词' : '') + '。</p>' +
           '<div class="learn-chip-grid">' + q.slice(0, 12).map((x) =>
           '<div class="learn-chip"><div class="learn-chip-word">' + learnWordLinkHtml(x.word) +
           ' <span class="learn-note">保留 ' + smartPct(x.pNow) + '</span></div>' +
@@ -8903,10 +8924,11 @@
       const shown = entries.slice(-12).map((e) => mark(e) + recall(e)).join(" → ");
       return "轨迹（最近 " + Math.min(12, entries.length) + "/" + entries.length + " 次）：" + shown;
     }
-    function computeWordClasses() {
+    function computeWordClasses(cutoffMs) {
       ensureLearningData();
       const byWord = new Map();
-      [...appState.answerLog].filter((e) => e && e.w)
+      [...appState.answerLog].filter((e) => e && e.w &&
+          (!cutoffMs || (e.t < 1e11 ? e.t * 1000 : e.t) <= cutoffMs))
         .sort((a, b) => (a.t || 0) - (b.t || 0)).forEach((e) => {
           const x = byWord.get(e.w) || { total: 0, correct: 0, wrong: 0, know: 0, derived: 0,
             guess: 0, rated: 0, before: 0, after: 0, miss: 0, ratedRecall: 0, last: null };
@@ -8968,6 +8990,13 @@
     }
     function learnWordClassesHtml() {
       const classes = computeWordClasses();
+      // v3.47 八类周变化: 用7天前逐题记录按同一口径重算分类对比
+      const weekAgoMs = Date.now() - 7 * 86400000;
+      const hasWeekAgo = (appState.answerLog || []).some((e) => e && e.t &&
+        (e.t < 1e11 ? e.t * 1000 : e.t) <= weekAgoMs);
+      const prevCounts = hasWeekAgo
+        ? Object.fromEntries(computeWordClasses(weekAgoMs).map((c) => [c.key, c.list.length]))
+        : null;
       const total = VOCAB_DATA.length;
       const cards = classes.map((c) => {
         const n = c.list.length;
@@ -8984,7 +9013,10 @@
         }).join("");
         return '<div class="learn-wclass-card"><div class="learn-wclass-head">' +
           '<span class="learn-wclass-name" style="color:' + c.color + '">' + c.name + "</span>" +
-          '<span class="learn-wclass-num">' + n + ' <small>词 · ' + pct + "%</small></span></div>" +
+          '<span class="learn-wclass-num">' + n + ' <small>词 · ' + pct + "%</small>" +
+          (prevCounts ? '<br><span class="learn-wclass-week">较7天前 ' +
+            (n > prevCounts[c.key] ? "+" + (n - prevCounts[c.key]) : n < prevCounts[c.key] ? (n - prevCounts[c.key]) : "持平") +
+            "</span>" : "") + "</span></div>" +
           '<div class="learn-wclass-bar"><div class="learn-wclass-fill" style="width:' + pct +
           "%;background:" + c.color + '"></div></div>' +
           '<p class="learn-note">口径：' + c.rule + "<br>" + c.next + "</p>" +
@@ -8998,7 +9030,8 @@
       return '<div class="learn-section learn-span-all"><div class="learn-section-title">按词自评细分（每个词只进一档）</div>' +
         '<p class="learn-note">为什么这样分：真会率看掌握踏实度；想起方式把「推出来」和「看选项想起」两种不同的弱分开，练法不一样；' +
         "错次单独抓经常错；最近一次答错/猜/想不起会降档，防旧记录掩盖新遗忘；已评不足2次不硬判、进未测/样本少。" +
-        "判定优先级：未测/样本少 → 经常错 → 想不起 → 猜的 → 推出来占半数/看选项想起占六成 → 牢固 → 稳定 → 其余按推出来与看选项想起哪种多归型。点词看详细卡和逐题轨迹。</p>" +
+        "判定优先级：未测/样本少 → 经常错 → 想不起 → 猜的 → 推出来占半数/看选项想起占六成 → 牢固 → 稳定 → 其余按推出来与看选项想起哪种多归型。点词看详细卡和逐题轨迹。" +
+        (prevCounts ? "每类右上角「较7天前」是用7天前逐题记录按同一口径重算的词数变化。" : "逐题记录还不满7天，暂不显示周变化。") + "</p>" +
         '<div class="learn-wclass-grid">' + cards + "</div></div>";
     }
     // v3.43 两层结构: 默认总览 + 折叠详情(原生 details, 离线无依赖,
@@ -9008,6 +9041,12 @@
     // 占位, 首次展开才算; 传字符串照旧。展开状态跨重渲染保留。
     const learnFoldBuilders = new Map();
     let learnFoldSeq = 0;
+    // v3.47 折叠状态记忆: 只存本机偏好(不进存档), 下次打开保持
+    if (!window.__learnOpenFolds) {
+      try { window.__learnOpenFolds = JSON.parse(localStorage.getItem("zsb700_learn_folds") || "[]"); }
+      catch (e) { window.__learnOpenFolds = []; }
+      if (!Array.isArray(window.__learnOpenFolds)) window.__learnOpenFolds = [];
+    }
     function learnFoldHtml(title, sub, inner) {
       const open = (window.__learnOpenFolds || []).includes(title);
       if (typeof inner === "function") {
@@ -9043,6 +9082,7 @@
       } else {
         window.__learnOpenFolds = window.__learnOpenFolds.filter((t) => t !== title);
       }
+      try { localStorage.setItem("zsb700_learn_folds", JSON.stringify(window.__learnOpenFolds)); } catch (e) {}
     }, true);
     function restoreOpenLazyFolds() {
       document.querySelectorAll("details.learn-fold[open] [data-lazy-fold]").forEach(renderLazyFoldBody);
@@ -9051,19 +9091,75 @@
       const total = VOCAB_DATA.length;
       const mastered = masteredSet().size, stubborn = stubbornSet().size;
       const classes = computeWordClasses();
-      const weak = classes.filter((c) => ["guess","miss","wrong"].includes(c.key))
-        .reduce((a,c)=>a+c.list.length,0);
+      const weakParts = classes.filter((c) => ["guess","miss","wrong"].includes(c.key));
+      const weak = weakParts.reduce((a,c)=>a+c.list.length,0);
       const solid = classes.filter((c) => ["solid","stable"].includes(c.key))
         .reduce((a,c)=>a+c.list.length,0);
-      const card = (num,label,sub,color) => '<div class="learn-dash-card"><div class="learn-dash-num" style="color:'+color+'">'+num+'</div><div class="learn-mode-name">'+label+'</div><p class="learn-note">'+sub+'</p></div>';
+      const pct = total ? Math.round(mastered/total*100) : 0;
+      const R = 26, C = 2 * Math.PI * R;
+      const ring = '<svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="掌握率 ' + pct + '%">' +
+        '<circle cx="32" cy="32" r="' + R + '" fill="none" stroke="#e2e8f0" stroke-width="7"/>' +
+        '<circle cx="32" cy="32" r="' + R + '" fill="none" stroke="#2563eb" stroke-width="7" stroke-linecap="round" stroke-dasharray="' +
+        C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct / 100)).toFixed(1) + '" transform="rotate(-90 32 32)"/>' +
+        '<text x="32" y="37" text-anchor="middle" font-size="14" font-weight="900" fill="currentColor">' + pct + '%</text></svg>';
+      const num = (v, suffix) => '<span data-learn-count="' + v + '" data-learn-suffix="' + (suffix || "") + '">' + v + (suffix || "") + '</span>';
+      const card = (numHtml,label,sub,color) => '<div class="learn-dash-card"><div class="learn-dash-num" style="color:'+color+'">'+numHtml+'</div><div class="learn-mode-name">'+label+'</div><p class="learn-note">'+sub+'</p></div>';
+      // 最近7天已掌握火花线(每日快照, 不足2天明说)
+      const snaps = [...(appState.dailySnapshots || [])]
+        .sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(-7);
+      let spark = "";
+      if (snaps.length >= 2) {
+        const vals = snaps.map((x) => x.mastered || 0);
+        const lo = Math.min(...vals), hi = Math.max(...vals), span = Math.max(1, hi - lo);
+        const pts = vals.map((v, i) => (4 + i * (112 / (vals.length - 1))).toFixed(1) + "," +
+          (30 - ((v - lo) / span) * 24).toFixed(1)).join(" ");
+        spark = '<div class="learn-spark-row"><span>近' + snaps.length + '天已掌握</span>' +
+          '<svg width="120" height="34" viewBox="0 0 120 34" aria-hidden="true"><polyline fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" points="' + pts + '"/></svg>' +
+          '<span>' + vals[0] + ' → ' + vals[vals.length - 1] + '（' +
+          (vals[vals.length - 1] >= vals[0] ? "+" : "") + (vals[vals.length - 1] - vals[0]) + '）</span></div>';
+      } else {
+        spark = '<div class="learn-spark-row"><span>近7天已掌握走势：快照还不足2天，攒几天再画。</span></div>';
+      }
+      const riskStrip = '<div class="learn-risk-strip">' +
+        weakParts.map((c) => '<span><span class="learn-risk-dot" style="background:' + c.color + '"></span>' +
+          c.name + ' ' + c.list.length + ' 词</span>').join("") +
+        '<span><span class="learn-risk-dot" style="background:#ec4899"></span>错题本 ' + stubborn + ' 词</span></div>';
+      const actionLine = weak > 0
+        ? "今天建议：先清最需复习的 " + weak + " 词（下方队列已按危险排好），再推进新天。"
+        : stubborn > 0 ? "今天建议：先把错题本 " + stubborn + " 词清掉，再推进新天。"
+        : "今天建议：风险词已清，按计划推进新天，测完顺手自评。";
       return '<div class="learn-section"><div class="learn-section-title">整体情况 · 一眼看清</div>' +
         '<div class="learn-dash-grid">' +
-        card(mastered + '<small> / ' + total + '</small>', "已掌握", "掌握率 " + Math.round(mastered/total*100) + "% · 未掌握 " + (total-mastered) + " 词", "#2563eb") +
-        card(stubborn, "错题本", "答错自动进、答对自动出", "#ec4899") +
-        card(latest ? latest.accuracy + "%" : "—", "最近一轮正确率",
+        '<div class="learn-dash-card"><div class="learn-dash-ring-row">' + ring +
+          '<div><div class="learn-dash-num" style="color:#2563eb">' + num(mastered) + '<small> / ' + total + '</small></div>' +
+          '<div class="learn-mode-name">已掌握</div></div></div>' +
+          '<p class="learn-note">未掌握 ' + (total-mastered) + ' 词</p></div>' +
+        card(num(stubborn), "错题本", "答错自动进、答对自动出", "#ec4899") +
+        card(latest ? num(latest.accuracy, "%") : "—", "最近一轮正确率",
           latest ? (latest.mode==="zh"?"中选英":"英选中") + " · " + (latestMark && latestMark.isFirst ? "当天第一轮(隔天保留)" : "巩固轮") + " · " + formatLearnDateTime(latest.t) : "还没测过", "#2563eb") +
-        card(weak, "最需复习(猜/想不起/经常错)", "牢固+稳定 " + solid + " 词 · 八类详情在下方展开", "#f59e0b") +
-        '</div><p class="learn-note">默认只看重点; 正确率走势、自评、智能复习、26天、八类词等全部统计都在下面点开看, 一个维度没少。第一轮看隔天保留、巩固轮看进步, 英选中/中选英分开算。</p></div>';
+        card(num(weak), "最需复习(猜/想不起/经常错)", "牢固+稳定 " + solid + " 词 · 八类详情在下方展开", "#f59e0b") +
+        '</div>' + riskStrip + spark +
+        '<p class="learn-note"><strong>' + actionLine + '</strong> 默认只看重点，全部统计在下面点开、一个维度没少；第一轮看保留、巩固轮看进步，英选中/中选英分开算。</p></div>';
+    }
+    // v3.47 NumberFlow式数字滚动: 只动文本, reduced-motion直接定格
+    function animateLearnNumbers() {
+      const els = document.querySelectorAll("[data-learn-count]");
+      if (!els.length) return;
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      els.forEach((el) => {
+        const target = Number(el.dataset.learnCount) || 0;
+        const suffix = el.dataset.learnSuffix || "";
+        if (target <= 0) return;
+        const t0 = performance.now(), dur = 600;
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / dur);
+          const eased = 1 - Math.pow(1 - k, 3);
+          el.textContent = Math.round(target * eased) + suffix;
+          if (k < 1 && el.isConnected) requestAnimationFrame(step);
+          else el.textContent = target + suffix;
+        };
+        requestAnimationFrame(step);
+      });
     }
     function renderQuizHistory() {
 
@@ -9087,7 +9183,10 @@
           '<div class="learn-empty">' +
           '<div class="learn-section-title">还没有测验记录</div>' +
           '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率与反应速度走势，' +
-          '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
+          '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p>' +
+          '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">' +
+          '<button class="learn-primary-btn" onclick="jumpToTab(\'tab-quiz\')">去测一轮</button>' +
+          '<button class="learn-secondary-btn" onclick="jumpToTab(\'tab-flash\')">先看闪卡</button></div></div>' +
           
           learnSafeHtml("整体情况", () => learnDashboardHtml(null, null)) +
           learnSafeHtml("学习情况总评", learnVerdictHtml) +
@@ -9100,6 +9199,7 @@
           learnFoldHtml("重点词榜", "顽固/不稳/攻克回流", () => learnRankGroupHtml()) +
           learnFoldHtml("记录保留", "日志上限与存储", capNote);
         restoreOpenLazyFolds();
+        animateLearnNumbers();
         return;
       }
       const latest = hist[hist.length - 1];
@@ -9388,11 +9488,12 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
           '<p class="learn-note">' + gapSentence + '</p></div>' +
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮正确率走势</div>' +
           learnChartHtml("100%", "50%", "0%",
-            '<div class="learn-bars">' + bars + '</div>', true) +
+            '<div class="learn-bars learn-bars-90">' + bars + '</div>', true) +
           '<div class="learn-legend"><span><span class="learn-dot"></span>深蓝=英选中第一轮</span>' +
           '<span><span class="learn-dot consolidation"></span>淡蓝=英选中巩固轮</span>' +
           '<span><span class="learn-dot zh"></span>橙黄=中选英第一轮</span>' +
           '<span><span class="learn-dot zh consolidation"></span>淡橙=中选英巩固轮</span>' +
+          '<span><span class="learn-dot" style="background:#ec4899"></span>粉红虚线=90%参考线</span>' +
           '<span style="margin-left:auto">单位：% · 柱顶=正确率 · 左旧 → 右新 · 可横向滚动</span></div>' +
           '<p class="learn-note">' + trendSentence + '</p>' +
           learnEvalHtml("走势评价：第一轮柱看隔天保留、巩固轮柱看反复练的进步，全部轮次一起分析，不以第一轮为唯一标准。") + '</div>' +
@@ -9422,6 +9523,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         learnFoldHtml("重点词榜", "顽固词/已掌握但不稳/错题攻克与回流·易忘词", () => learnRankGroupHtml()) +
         learnFoldHtml("记录保留", "日志上限与存储", capNote);
       restoreOpenLazyFolds();
+      animateLearnNumbers();
     }
 
     // =========================================================================
@@ -17181,7 +17283,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.46";
+    const WEB_VERSION = "3.47";
     let changelogLoaded = false;
 
     function isInAppShell() {
