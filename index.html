@@ -1986,6 +1986,41 @@
       button, details.learn-fold > summary { transition: none; }
       details.learn-fold[open] > .learn-fold-body, .learn-dash-card { animation: none; }
     }
+    /* v3.50 页面布局整体检查(泰英): 实测手机顶栏413px占半屏、口音钮28px、
+       顶栏钮34px、闪卡长音标code溢出卡片。借 Material3 间距/点按规范与
+       八个动效库缓动原理: 顶栏收紧但点按面不小于38px, 只动布局不动功能 */
+    .accent-seg .accent-btn { min-height:38px; }
+    #main-header > div:first-child button:not(.tab-btn):not(.accent-btn) { min-height:38px; }
+    summary { min-height:38px; }
+    .cheat-home summary { display:flex; align-items:center; }
+    /* 长音标/长词在卡内换行不溢出(此前 code 右缘超出视口) */
+    code { max-width:100%; }
+    main { overflow-x:clip; }
+    main img, main table { max-width:100%; }
+    h1, h2, h3 { text-wrap:balance; }
+    /* 锚点/程序滚动不被吸顶顶栏遮住 */
+    main section, main [id] { scroll-margin-top:12px; }
+    body { padding-bottom:env(safe-area-inset-bottom); }
+    @media (max-width:639px) {
+      /* 手机顶栏: 内边距与行距收紧, 按钮横向收窄换取少换行, 高度仍38 */
+      #main-header > div:first-child > div { padding:10px 12px !important; }
+      #main-header h1 { font-size:15px; line-height:1.35; margin-top:6px !important; }
+      #main-header .header-badges { gap:6px; }
+      #main-header .header-badges > span { padding:2px 8px !important; font-size:11px; }
+      #main-header > div:first-child button:not(.tab-btn):not(.accent-btn) { padding-left:10px !important; padding-right:10px !important; }
+      .accent-seg .accent-btn { padding-left:10px; padding-right:10px; }
+      #main-header .main-nav-tabs .tab-btn { padding:9px 2px; }
+      /* 内容区左右留白统一, 卡片不贴边 */
+      main { padding-left:12px !important; padding-right:12px !important; }
+      /* 页签内工具钮手机实测24-28px太小, 抬到36px好点(密度仍紧凑) */
+      main button { min-height:36px; }
+      main select, main input[type="text"], main input[type="search"] { min-height:40px; }
+    }
+    @media (min-width:1024px) {
+      /* 桌面顶栏略收, 学习数据词条点按面抬到32px */
+      #main-header > div:first-child > div { padding-top:12px !important; padding-bottom:12px !important; }
+      #tab-data button { min-height:32px; }
+    }
 </style>
   <!-- v2.10：Tailwind v3.4.17 预编译静态 CSS（按本文件全部类名生成，含 JS 模板里的类；
        改类名后需重新生成：仓库根目录 tailwind.config.js + tailwind-input.css，
@@ -17541,7 +17576,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.49";
+    const WEB_VERSION = "3.50";
     let changelogLoaded = false;
 
     function isInAppShell() {
