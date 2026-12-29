@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.40：学习数据按词自评细分八类（牢固/稳定/推出来型/看选项想起型/猜的/想不起/经常错/未测样本少），每档口径与下一步练法写清，点词看轨迹，可一键测该类。",
+  "releaseNotes": "v3.41：回上一题改自评重做整页翻题——左右键逐题前后翻、每题离开样子原样恢复，下一题逐题前进不跳题，不能越过最新未答题。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "28e9ec54c7757307202fc49257d72201df5e09eec10c58ed92095540e03579c6",
-  "webVersion": "3.40"
+  "webSha256": "9d257f8908da7b9e441db1838d0debc82ac2b57f8bc5f076992d373b0a32047b",
+  "webVersion": "3.41"
 }
