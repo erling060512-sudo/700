@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.50：页面布局整体检查优化，手机顶栏收紧、点按面抬高、长词不溢出、安全区留白。只动布局，数据不丢。",
+  "releaseNotes": "v3.51：学习数据按使用频率重排，轮次组合详情排折叠最前，口径说明与记录保留最后。只动顺序，维度不减、数据不丢。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "20a2713ca5fd6f0e41fa211270925a1271cc849163258053cdf83da86111e7c7",
-  "webVersion": "3.50"
+  "webSha256": "ead4cf099929646e8ec9da43fd9e7cd8e603231f789cc5d50e64fe82bb7c5de3",
+  "webVersion": "3.51"
 }

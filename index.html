@@ -9482,11 +9482,11 @@
           learnSafeHtml("学习情况总评", learnVerdictHtml) +
           learnSmartGroupHtml("queue") +
           learnFoldHtml("按词八类分类", "881词全覆盖 · 点词看轨迹", () => learnSafeHtml("按词自评细分", learnWordClassesHtml)) +
+          learnFoldHtml("重点词榜", "顽固/不稳/答对但慢/攻克回流", () => learnRankGroupHtml()) +
           learnFoldHtml("智能复习与预测详情", "危险词/校准与对照/错因/遗忘曲线/就绪度", () => learnSmartGroupHtml("rest")) +
           learnFoldHtml("自评与想起方式", "真会推出来猜的 / 先想起看选项", () => learnSelfGroupHtml()) +
           learnFoldHtml("掌握结构与26天", "分层/热力格点天弹窗/趋势", () => learnMasteryGroupHtml()) +
           learnFoldHtml("节奏与到期", "巩固成本/周对比/未来7天", () => learnRhythmGroupHtml(true)) +
-          learnFoldHtml("重点词榜", "顽固/不稳/答对但慢/攻克回流", () => learnRankGroupHtml()) +
           learnFoldHtml("记录保留", "日志上限与存储", capNote);
         restoreOpenLazyFolds();
         animateLearnNumbers();
@@ -9807,12 +9807,14 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         learnSafeHtml("学习情况总评", learnVerdictHtml) +
         learnSmartGroupHtml("queue") +
         learnSafeHtml("26天掌握情况", learnDayHeatHtml) +
+        // v3.51 泰英: 轮次组合点开频率最高排折叠最前, 其余按使用频率高到低
+        // (八类/重点词榜常看常测 > 智能预测 > 掌握结构 > 节奏到期), 口径与记录保留最后。
         learnFoldHtml("轮次组合详情", "组合选择/按天拆分/正确率·反应·自评·想起走势/全部轮次", buildComboDetailHtml) +
         learnFoldHtml("按词八类分类", "牢固到经常错 · 881词全覆盖 · 点词看最近12次", () => learnSafeHtml("按词自评细分", learnWordClassesHtml)) +
+        learnFoldHtml("重点词榜", "顽固词/已掌握但不稳/答对但慢/错题攻克与回流·易忘词", () => learnRankGroupHtml()) +
         learnFoldHtml("智能复习与预测详情", "危险词/自评校准与对照/混淆/错因/模式差距/遗忘曲线/就绪度/间隔效果", () => learnSmartGroupHtml("rest")) +
         learnFoldHtml("掌握结构详情", "间隔漏斗/真保留率/熟练度分层/已掌握趋势/每日负荷与正确率/CSV", () => learnMasteryGroupHtml(false)) +
         learnFoldHtml("节奏与到期", "巩固成本/本周对比/未来7天到期/学习投入", () => learnRhythmGroupHtml(false)) +
-        learnFoldHtml("重点词榜", "顽固词/已掌握但不稳/答对但慢/错题攻克与回流·易忘词", () => learnRankGroupHtml()) +
         learnFoldHtml("怎么看这些数（口径与样本门槛）", "重叠/预测/样本少一次说清", () => learnGuideHtml()) +
         learnFoldHtml("记录保留", "日志上限与存储", capNote);
       restoreOpenLazyFolds();
@@ -17576,7 +17578,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.50";
+    const WEB_VERSION = "3.51";
     let changelogLoaded = false;
 
     function isInAppShell() {
