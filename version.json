@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.34：学习数据审计第二批，图表悬停详情、到期具体日期、易忘词榜、每日新增掌握与练习量趋势、CSV导出。",
+  "releaseNotes": "v3.35：回上一题改自评呈现答完离开那一刻的界面（选项揭示、正确绿/所选错红、自评已选）。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "17ce8642140d845780f85ac03563ba6ea278c46cb7b2f60efa866dba03b9d6c3",
-  "webVersion": "3.34"
+  "webSha256": "f45e5d8372c6abd49186cab55a77e428dfaf947c24f25ac3294d1010a904f7b5",
+  "webVersion": "3.35"
 }

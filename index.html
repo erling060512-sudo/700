@@ -15501,6 +15501,24 @@
       quizState.prevRatingOpen = true;
       quizState.prevRatingIdx = t.idx;
       const w = t.q.target, e = t.e;
+      // v3.35（泰英实测）：回上一题要呈现答完离开那一刻的界面——题干+
+      // 选项已揭示、正确绿/所选错红/其余淡化、自评已选状态，不是模糊
+      // 未答题样子。所选由 answerLog.x 还原（答对 x 无字段=所选即正确）。
+      const selId = e.c === 1 ? w.id : (e.x || "");
+      const isZhPrev = quizState.mode === "zh";
+      const prevStemHtml = isZhPrev
+        ? `<div class="text-center py-3 space-y-1 bg-slate-50/80 rounded-2xl border border-slate-200/80 px-4"><span class="inline-block bg-slate-200 text-slate-800 text-xs font-extrabold px-2 py-0.5 rounded mr-1.5">${w.pos}</span><span class="text-xl sm:text-2xl font-black text-slate-900">${w.meaning}</span><div class="text-xs font-bold text-slate-500">${w.word} <span class="font-mono">${w.phonetic}</span></div></div>`
+        : `<div class="text-center py-3 space-y-1 bg-slate-50/80 rounded-2xl border border-slate-200/80 px-4"><div class="text-2xl sm:text-3xl font-black text-slate-900">${w.word}</div><div class="text-sm font-mono text-slate-500">${w.phonetic}</div></div>`;
+      const prevOptionsHtml = t.q.options.map((opt, oi) => {
+        const cls = opt.id === w.id
+          ? "border-emerald-500 bg-emerald-50 text-emerald-950"
+          : opt.id === selId
+            ? "border-rose-500 bg-rose-50 text-rose-950"
+            : "border-slate-100 bg-slate-50/50 text-slate-400";
+        const mark = opt.id === w.id ? " ✅" : opt.id === selId ? " ❌ 你选的" : "";
+        const label = isZhPrev ? opt.word : `${opt.pos} ${opt.meaning}`;
+        return `<div class="w-full text-left p-3.5 rounded-2xl border-2 ${cls} flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">${["A","B","C","D"][oi]}</span><span class="text-sm sm:text-base font-bold">${label}${mark}</span></div>`;
+      }).join("");
       const gCls = (v) => e.g === v ? (v === 2 ? " picked-know" : v === 1 ? " picked-derived" : " picked-guess") : "";
       const hCls = (v) => e.h === v ? (v === 1 ? " picked-know" : v === 0 ? " picked-derived" : " picked-guess") : "";
       area.innerHTML = `
@@ -15514,6 +15532,8 @@
               <button type="button" onclick="closePrevQuizRating()" class="px-3 py-1.5 rounded-xl bg-white border border-blue-200 text-[#1e3a8a] text-xs font-extrabold">关掉（←/Esc）</button>
             </span>
           </div>
+          ${prevStemHtml}
+          <div class="grid grid-cols-1 gap-2.5">${prevOptionsHtml}</div>
           <div class="self-rate-groups">
             <div class="self-rate-row" aria-label="上一题自评">
               <span class="self-rate-label">这题是？</span>
@@ -16646,7 +16666,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.34";
+    const WEB_VERSION = "3.35";
     let changelogLoaded = false;
 
     function isInAppShell() {
