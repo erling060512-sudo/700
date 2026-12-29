@@ -918,7 +918,17 @@
     #tab-data .learn-heat-cell:active { transform:scale(.98); }
     #tab-data .learn-heat-day { font-size:10.5px; font-weight:700; opacity:.92; }
     #tab-data .learn-heat-pct { font-size:18px; }
-    #tab-data .learn-heat-sub { font-size:10.5px; font-weight:700; opacity:.95; }
+    #tab-data .learn-heat-sub { font-size:10.5px; font-weight:700; opacity:.95; line-height:1.35; }
+    #tab-data .learn-heat-acc-label { display:block; font-size:9.5px; font-weight:800; opacity:.85; }
+    /* v3.42 单日详情弹窗: 内容在 tab-data 内复用学习数据图表样式 */
+    #tab-data .learn-day-modal-card { background:#ffffff; border-radius:20px; width:100%;
+      max-width:880px; padding:20px 22px; box-shadow:0 24px 60px rgba(15,23,42,.35); }
+    html.dark #tab-data .learn-day-modal-card { background:#182234; }
+    #tab-data .learn-day-modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    #tab-data .learn-day-modal-close { shrink:0; border:0; border-radius:12px; padding:7px 14px;
+      background:#eef2f7; color:#334155; font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
+    html.dark #tab-data .learn-day-modal-close { background:#26334a; color:#e2e8f0; }
+    #tab-data .learn-day-detail h4 { font-size:15px; font-weight:800; color:var(--ld-ink); margin:16px 0 4px; }
     #tab-data .learn-heat-cell.heat-0 { background:#edf1f6; color:#52657d; }
     #tab-data .learn-heat-cell.heat-1 { background:#d9e9fb; color:#2c4f7c; }
     #tab-data .learn-heat-cell.heat-2 { background:#bcd8f8; color:#1d4470; }
@@ -1688,7 +1698,7 @@
        弹窗内部可滚区照常滚）；背景锁定见 syncModalScrollLock */
     #word-popup-modal, #backup-modal, #changelog-modal, #about-modal,
     #update-modal, #voice-pack-modal, #voice-pack-delete-confirm, #self-rate-cheat-modal,
-    #learn-word-modal {
+    #learn-word-modal, #learn-day-modal {
       overscroll-behavior: contain;
     }
     @media (min-width: 1024px) {
@@ -1721,13 +1731,13 @@
        更新日志去掉内层双滚（只外层滚） */
     #word-popup-modal, #backup-modal, #changelog-modal, #about-modal,
     #update-modal, #voice-pack-modal, #voice-pack-delete-confirm, #self-rate-cheat-modal,
-    #learn-word-modal {
+    #learn-word-modal, #learn-day-modal {
       padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
     }
     #word-popup-modal > div, #backup-modal > div, #changelog-modal > div,
     #about-modal > div, #update-modal > div, #voice-pack-modal > div,
     #voice-pack-delete-confirm > div, #self-rate-cheat-modal > div,
-    #learn-word-modal > div {
+    #learn-word-modal > div, #learn-day-modal > div {
       max-height: calc(100dvh - 32px); overflow-y: auto;
     }
     #changelog-body { max-height: none; overflow-y: visible; }
@@ -2776,6 +2786,17 @@
 
       <!-- 掌握结论/走势/差距/按天掌握率/快照/明细（renderQuizHistory 渲染） -->
       <div class="learn-card"><div id="quiz-history-body"></div></div>
+
+      <!-- v3.42 单日详情弹窗: 点26天热力格弹出该天三趋势, 不在页面摊开 -->
+      <div id="learn-day-modal" class="hidden fixed inset-0 z-[74] bg-slate-950/70 flex items-center justify-center p-4" onclick="if (event.target === this) closeLearnDayDetail()">
+        <div class="learn-day-modal-card">
+          <div class="learn-day-modal-head">
+            <span id="learn-day-modal-title" class="learn-section-title">单日详情</span>
+            <button type="button" class="learn-day-modal-close" onclick="closeLearnDayDetail()">✕ 关闭</button>
+          </div>
+          <div id="learn-day-modal-body"></div>
+        </div>
+      </div>
     </section>
 
     <!-- v1.47：顺序连读时用的底部垫高块——必须放在内容最下面（</main> 末尾），只往下撑页面、让短卡顶端也能滑到页面顶端；
@@ -5504,13 +5525,26 @@
       quizHistoryGroupKey = key;
       renderQuizHistory();
     }
+    // v3.42: 点热力格弹窗看单日详情, 不在页面摊开
     function selectLearnDay(day) {
-      learnDayDetailDay = learnDayDetailDay === day ? null : day;
-      renderQuizHistory();
-      if (learnDayDetailDay) requestAnimationFrame(() => {
-        const el = document.getElementById("learn-day-detail");
-        if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-      });
+      learnDayDetailDay = day;
+      const sel = computeDayOverview().find((d) => d.day === day);
+      const title = document.getElementById("learn-day-modal-title");
+      const body = document.getElementById("learn-day-modal-body");
+      const modal = document.getElementById("learn-day-modal");
+      if (!sel || !title || !body || !modal) return;
+      title.textContent = "Day " + day + " 详情 · 历史 " + sel.rounds.length + " 轮";
+      body.innerHTML = learnDayDetailHtml(sel);
+      modal.classList.remove("hidden");
+      const card = modal.firstElementChild;
+      if (card) card.scrollTop = 0;
+    }
+    function closeLearnDayDetail() {
+      learnDayDetailDay = null;
+      const modal = document.getElementById("learn-day-modal");
+      if (modal) modal.classList.add("hidden");
+      const body = document.getElementById("learn-day-modal-body");
+      if (body) body.innerHTML = "";
     }
     // 按天掌握率：v2.42 起用 26 天热力格呈现（computeDayHeat /
     // learnDayHeatHtml，见下方新增统计区），逐天进度条不再重复堆叠；
@@ -5760,25 +5794,37 @@
     }
     function learnDayHeatHtml() {
       const d = computeDayHeat();
-      const cells = d.days.map((x) =>
-        '<button type="button" class="learn-heat-cell heat-' + x.heat +
+      // v3.42 泰英: 26天每天总览合并到热力格位置, 格子粗略显示最近
+      // 一轮正确率+掌握率, 点格弹窗看该天三趋势; 组合底下不再摊开。
+      const overviewByDay = new Map(computeDayOverview().map((x) => [x.day, x]));
+      const cells = d.days.map((x) => {
+        const ov = overviewByDay.get(x.day);
+        const r = ov ? ov.latest : null;
+        return '<button type="button" class="learn-heat-cell heat-' + x.heat +
         (x.day === d.weakestDay && x.pct < 100 ? " weakest" : "") +
-        '" onclick="openDayInQuiz(' + x.day + ')" title="Day ' + x.day + "：已掌握 " + x.mastered + "/" +
-        x.total + "（" + x.pct + "%），错题本 " + x.stubborn + ' 词，点一下测这天" aria-label="测 Day ' + x.day + ' 单词">' +
+        '" onclick="selectLearnDay(' + x.day + ')" title="Day ' + x.day + "：最近一轮" +
+        (r ? "正确率 " + r.acc + "%（" + learnDateLabel(localDateKey(r.tMax * 1000)) + " · " +
+          (r.mode === "zh" ? "中选英" : "英选中") + " · 答 " + r.total + " 题）" : "还没测过") +
+        "，已掌握 " + x.mastered + "/" + x.total + "（" + x.pct + "%），错题本 " + x.stubborn +
+        ' 词，点一下看这天详情" aria-label="看 Day ' + x.day + ' 详情">' +
         (x.redDot ? '<span class="learn-heat-dot"></span>' : "") +
         '<span class="learn-heat-day">Day ' + x.day + '</span>' +
-        '<span class="learn-heat-pct">' + x.pct + '%</span>' +
-        '<span class="learn-heat-sub">' + x.mastered + "/" + x.total +
-        (x.stubborn ? " · 错" + x.stubborn : "") + '</span></button>').join("");
-      const heatLegend = '<div class="learn-heat-legend"><span>掌握率：</span>' +
+        '<span class="learn-heat-pct">' + (r ? r.acc + "%" : "—") + '</span>' +
+        '<span class="learn-heat-acc-label">' + (r ? "最近一轮正确率" : "还没测过") + '</span>' +
+        '<span class="learn-heat-sub">掌握 ' + x.pct + "% · " + x.mastered + "/" + x.total +
+        (x.stubborn ? " · 错" + x.stubborn : "") + '</span></button>';
+      }).join("");
+      const heatLegend = '<div class="learn-heat-legend"><span>格子颜色=掌握率：</span>' +
         [0, 1, 2, 3, 4].map((i) => '<span><span class="learn-heat-swatch" style="background:' +
           ["#edf1f6", "#d9e9fb", "#bcd8f8", "#93c0f2", "#6ea8e8"][i] + '"></span>' +
           ["0%", "1–39%", "40–69%", "70–99%", "100%"][i] + '</span>').join("") +
         '<span><span class="learn-heat-swatch" style="background:#e11d48;border-radius:999px;width:8px;height:8px"></span>红点=错题≥3词</span>' +
-        '<span>红框=最不扎实的一天 · 格内大字=掌握率%，小字=已掌握/当天总词</span></div>';
-      return '<div class="learn-section learn-glass"><div class="learn-section-title">26 天掌握情况</div>' +
+        '<span>红框=最不扎实的一天 · 格内大字=最近一轮正确率，小字=掌握率与已掌握/当天总词 · 点格子弹窗看该天正确率/自评/想起变化趋势</span></div>';
+      return '<div class="learn-section learn-glass"><div class="learn-section-title">26 天掌握情况（点某天看详情）</div>' +
         '<div class="learn-heat-grid">' + cells + '</div>' + heatLegend +
-        '<p class="learn-note">' + d.sentence + '</p>' + learnEvalHtml(evalHeat(d)) + '</div>';
+        '<p class="learn-note">' + d.sentence.replace("点格子直接测那天", "点格子看那天详情、弹窗里可测那天") +
+        '多天组合打乱练也按词所属 Day 拆回每一天，最近一轮只算这一天的词。</p>' +
+        learnEvalHtml(evalHeat(d)) + '</div>';
     }
     // 3) 未来 7 天到期回看：已掌握（不在错题本）按 1/2/5/7 天间隔算到期日，
     // 已超期归今天；无答对记录的按今天到期（与今日建议复习同口径）。
@@ -8685,34 +8731,13 @@
       if (days.length === 1) return " · 单独练 Day " + days[0];
       return " · Day " + days.join("、") + " 组合中拆出 Day " + day;
     }
-    function learnDayOverviewHtml() {
-      const days = computeDayOverview();
-      const cards = days.map((d) => {
-        const r = d.latest;
-        const self = !r ? "自评 —" : r.rated >= 5
-          ? "真会 " + r.knowPct + "% · 推 " + r.derivedPct + "% · 猜 " + r.guessPct + "%"
-          : "自评已评 " + r.rated + " 题，样本少";
-        const recall = !r ? "想起 —" : r.ratedRecall >= 5
-          ? "先想起 " + r.beforePct + "% · 看选项 " + r.afterPct + "%"
-          : "想起已评 " + r.ratedRecall + " 题，样本少";
-        return '<button type="button" class="learn-day-card' +
-          (learnDayDetailDay === d.day ? " active" : "") + '" onclick="selectLearnDay(' + d.day +
-          ')" aria-label="看 Day ' + d.day + ' 详情">' +
-          '<span class="d-title"><span>Day ' + d.day + '</span><span class="d-mastered">掌握 ' +
-          d.heat.mastered + "/" + d.heat.total + " · " + d.heat.pct + "%</span></span>" +
-          '<span class="d-acc">' + (r ? r.acc + "%" : "—") +
-          ' <small>' + (r ? "最近一轮正确率" : "还没测过") + "</small></span>" +
-          '<span class="d-line">' + self + "<br>" + recall +
-          (r ? "<br>" + learnDateLabel(localDateKey(r.tMax * 1000)) + " · " +
-            (r.mode === "zh" ? "中选英" : "英选中") + " · 答 " + r.total + " 题" : "") +
-          "</span></button>";
-      }).join("");
-      let detail = "";
-      const sel = days.find((d) => d.day === learnDayDetailDay);
-      if (sel) {
+    // v3.42 单日详情内容(弹窗内): 三趋势+每轮明细, 组合练只拆该天词
+    function learnDayDetailHtml(sel) {
+
+      {
         const rs = sel.rounds;
         if (!rs.length) {
-          detail = '<div class="learn-day-detail" id="learn-day-detail"><div class="learn-section-title">Day ' +
+          return '<div class="learn-day-detail" id="learn-day-detail"><div class="learn-section-title">Day ' +
             sel.day + ' 详情</div><p class="learn-note">这一天还没有逐题记录，测过之后这里按历史轮次画正确率、自评、想起方式三条趋势。' +
             ' <button type="button" class="learn-word-link" onclick="openDayInQuiz(' + sel.day + ')">测这天</button></p></div>';
         } else {
@@ -8755,7 +8780,7 @@
             (r.ratedRecall ? "先想起 " + r.beforePct + "%、看选项想起 " + r.afterPct +
               "%、也没想起 " + r.missPct + "%（已评 " + r.ratedRecall + "）" : "没评") +
             "</div></div>" + '<div class="learn-row-pct">' + r.acc + "%</div></div>").join("");
-          detail = '<div class="learn-day-detail" id="learn-day-detail">' +
+          return '<div class="learn-day-detail" id="learn-day-detail">' +
             '<div class="learn-section-title">Day ' + sel.day + " 详情 · 历史 " + rs.length +
             " 轮（组合练也只拆这一天的词）" +
             ' <button type="button" class="learn-word-link" onclick="openDayInQuiz(' + sel.day + ')">测这天</button></div>' +
@@ -8784,10 +8809,6 @@
             '<div class="learn-rows-scroll">' + rows + "</div></div>";
         }
       }
-      return '<div class="learn-section learn-span-all"><div class="learn-section-title">26 天每天总览（点某天看详情）</div>' +
-        '<div class="learn-day-grid">' + cards + "</div>" + detail +
-        '<p class="learn-note">每格粗略看这一天最近一轮三样：正确率、自评真会/推/猜、想起方式先想起/看选项；' +
-        "多天组合打乱练也按词所属 Day 拆回每一天，不只看组合总数。点格子展开该天历史轮次三条趋势，再点一次收起。</p></div>";
     }
 
     // v3.40 泰英: 按词自评细分。分类理由: 真会率看掌握踏实度, 想起
@@ -8953,7 +8974,7 @@
           '<div class="learn-section-title">还没有测验记录</div>' +
           '<p class="learn-note">做完一轮反应力测验，这里就会出现正确率与反应速度走势，' +
           '还能分开看英选中和中选英差多少、哪些词只是眼熟。</p></div>' +
-          learnSafeHtml("26 天每天总览", learnDayOverviewHtml) +
+          
           learnSafeHtml("按词自评细分", learnWordClassesHtml) +
           learnGroupTitle("一眼结论") + learnSafeHtml("学习情况总评", learnVerdictHtml) + learnSmartGroupHtml() + learnSelfGroupHtml() + learnMasteryGroupHtml() + learnRhythmGroupHtml(true) + learnRankGroupHtml() + capNote;
         return;
@@ -9232,7 +9253,7 @@
           '<p class="learn-note">当前看「' + escapeHtml(groupLabel) + '」全部 ' + recent.length +
           ' 轮：下面正确率、反应、自评与最近轮次都只算这个组合，不和别的组合混平均。点上面换组合。</p></div>' +
         learnSafeHtml("组合内按天拆分", learnComboDaySplitHtml) +
-        learnSafeHtml("26 天每天总览", learnDayOverviewHtml) +
+        
         learnSafeHtml("按词自评细分", learnWordClassesHtml) +
         learnGroupTitle("正确率与反应 · 最近一轮 / 走势 / 模式差距 / 反应速度") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
@@ -10679,6 +10700,7 @@
       if (visible("voice-pack-delete-confirm")) { cancelVoicePackDelete(); return true; }
       if (visible("word-popup-modal")) { closeWordPopup(); return true; }
       if (visible("learn-word-modal")) { closeLearnWordCard(); return true; } // v2.55 学习数据详细卡片
+      if (visible("learn-day-modal")) { closeLearnDayDetail(); return true; } // v3.42 单日详情弹窗
       if (visible("voice-pack-modal")) {
         if (voicePackBusy) showToast("资源包导入进行中，后台继续", "⏳", 3000);
         closeVoicePackModal();
@@ -11152,7 +11174,7 @@
     // 函数不用逐个改；叠开（删除确认压在资源包弹窗上）只锁一次。
     const MODAL_IDS = ["word-popup-modal", "backup-modal", "changelog-modal",
       "about-modal", "update-modal", "voice-pack-modal", "voice-pack-delete-confirm",
-      "self-rate-cheat-modal", "learn-word-modal", "kbd-help-modal"];
+      "self-rate-cheat-modal", "learn-word-modal", "learn-day-modal", "kbd-help-modal"];
     window.__modalScrollLockY = null;
     function syncModalScrollLock() {
       const anyOpen = MODAL_IDS.some((id) => {
@@ -13470,6 +13492,7 @@
     }
 
     function openDayInQuiz(day) {
+      closeLearnDayDetail(); // v3.42 从单日详情弹窗测这天先关弹窗
       const scopeSelect = document.getElementById("quiz-scope-select");
       scopeSelect.value = `DAY_${day}`;
       quizBankMulti = []; // v1.46：跳到单天，多选清掉，按钮文字同步
@@ -17023,7 +17046,7 @@
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.41";
+    const WEB_VERSION = "3.42";
     let changelogLoaded = false;
 
     function isInAppShell() {

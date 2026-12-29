@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.41：回上一题改自评重做整页翻题——左右键逐题前后翻、每题离开样子原样恢复，下一题逐题前进不跳题，不能越过最新未答题。",
+  "releaseNotes": "v3.42：26天每天总览合并到26天掌握情况热力格位置，格子粗略显示最近一轮正确率与掌握率，点格弹窗看该天正确率/自评/想起变化趋势；组合选择器底下不再摊开每天总览，其他区块顺序内容不变。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "9d257f8908da7b9e441db1838d0debc82ac2b57f8bc5f076992d373b0a32047b",
-  "webVersion": "3.41"
+  "webSha256": "67289033f929848facddbeaf62f5f87b6e7a7802f4c25a8a8207dd6b7cc328ec",
+  "webVersion": "3.42"
 }
