@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.45：顶栏检查更新/更新日志/关于三按钮解析到顶栏立刻显示，不再等1MB主脚本全解析完（探针可见457→226ms）；启动备份存档无变化不重写、规范化合并落盘；更新日志只处理最近10条；音频预加载缓存600→400降内存。存档/日志/语音包不动。",
+  "releaseNotes": "v3.46：全量优化审查借鉴优秀做法，补点按响应、键盘焦点可见、减少动态全局静止、提示框读屏感知、theme-color与持久存储申请防数据被清。存档/日志/语音包不动。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "56a0750769a1fd38818e9723be173b724ae0dd7285cad12af329966d81123776",
-  "webVersion": "3.45"
+  "webSha256": "4c4d732a85bcf5a2087d5cb2a373ce9ed62a9a0dc4b9d0f348b857ab21bd755a",
+  "webVersion": "3.46"
 }

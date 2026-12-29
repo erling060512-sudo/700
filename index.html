@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="专升本700词：881词26天打卡、闪卡、反应力测验、错题本与学习数据，离线可用。" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1e3a8a" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f172a" />
   <title>专升本700词 · 网课配套背单词系统（零基础26天通关版）</title>
   <!-- v1.58：发音预连接——有道真人音优先，提前把连接建好，第一次点读少等一次握手 -->
   <link rel="preconnect" href="https://dict.youdao.com" />
@@ -1942,6 +1945,19 @@
       #tab-data .learn-eval { margin-top:9px; padding:9px 12px; }
     }
   
+    /* v3.46 全量审查(借 web.dev INP/无障碍做法): 点按不等待双击判定、
+       键盘焦点可见(鼠标点不留圈口径不变)、减少动态时全局近乎静止 */
+    button, a, summary, label, [role="button"] { touch-action: manipulation; }
+    button:focus-visible, a:focus-visible, summary:focus-visible,
+    input:focus-visible, select:focus-visible, textarea:focus-visible,
+    [tabindex]:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    html.dark button:focus-visible, html.dark a:focus-visible,
+    html.dark summary:focus-visible, html.dark input:focus-visible,
+    html.dark select:focus-visible, html.dark textarea:focus-visible,
+    html.dark [tabindex]:focus-visible { outline-color: #60a5fa; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
     /* v3.44 动效(借 Motion/Animate UI 弹簧与 Bézier Easing 原理, 原生 CSS):
        按钮按压回弹、折叠展开淡入、总览卡入场; 不引 React 依赖,
        只动 transform/opacity 不触发布局, 不拖慢点读测验 */
@@ -1970,7 +1986,7 @@
 <body class="min-h-screen flex flex-col bg-[#f8fafc] text-[#1e293b] pb-24">
 
   <!-- 全局消息提示框（替代 alert） -->
-  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] pointer-events-none opacity-0 transition-opacity duration-300 max-w-[92vw]">
+  <div id="toast-box" role="status" aria-live="polite" class="fixed top-4 left-1/2 -translate-x-1/2 z-[80] pointer-events-none opacity-0 transition-opacity duration-300 max-w-[92vw]">
     <div class="bg-slate-900/95 text-white px-5 py-3 rounded-2xl shadow-xl text-sm sm:text-base font-bold flex items-center gap-2 border border-white/10">
       <span id="toast-icon">🔔</span>
       <span id="toast-text" class="leading-snug">提示内容</span>
@@ -17165,7 +17181,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.45";
+    const WEB_VERSION = "3.46";
     let changelogLoaded = false;
 
     function isInAppShell() {
@@ -17335,6 +17351,10 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       recordDailySnapshot(); // v2.34：每天第一次打开记一笔已掌握/错题数（同日不重复）
       applyTheme(); // v1.40：按系统/本地选择应用深色模式，并刷新切换按钮文字
       // v3.44 性能: 选择器填充延到首帧后空闲(首屏是打卡页, 不等它们)
+      // v3.46 数据安全: 空闲时申请持久存储, 降低浏览器在空间紧张时
+      // 清掉存档/日志/语音包的概率; 不支持或被拒都静默, 不影响使用
+      const _askPersist = () => { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} };
+      if ("requestIdleCallback" in window) requestIdleCallback(_askPersist, { timeout: 4000 }); else setTimeout(_askPersist, 2000);
       const _deferPopulate = () => { populateDaySelectors(); populateDailyWrongQuizOptions();
         populateDailyWrongFlashOptions(); populateConqueredBankOptions(); updatePlanWrongCounts(); };
       if ("requestIdleCallback" in window) requestIdleCallback(_deferPopulate, { timeout: 1200 });
