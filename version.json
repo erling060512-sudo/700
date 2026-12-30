@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.56：测验当前题没选完确认前不能回上一题（左键和「上一题改自评」按钮都拦、未答时按钮不显示），选完后才能回上一题改自评；总结页回末题照旧。",
+  "releaseNotes": "v3.57：没顺序连读时方向键框选当前页面最近的卡（滚轮滑到哪框哪，不跳回最下面）；连读中框选查看、切词跳回照旧，空格暂停后恢复连读页面滚回当前卡。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "fe21f46c0e8eb2ea3ffc6caa48bdca92b38170db7d12b7dad67ba2cfd59fbcfe",
-  "webVersion": "3.56"
+  "webSha256": "a651796be12ed6fb3c01d1b327f7bd6024e1f1e44ad1ead3effe8c1b67cb7663",
+  "webVersion": "3.57"
 }

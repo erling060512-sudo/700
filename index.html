@@ -11332,6 +11332,21 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       const grid = document.getElementById(gridId); if (!grid) return false;
       const cards = Array.from(grid.querySelectorAll('[id^="word-card-"]'));
       if (!cards.length) return false;
+      // v3.57（泰英 2026-12-30）：没顺序连读（或连读已暂停）时，鼠标
+      // 滚轮滑到哪方向键就框当前页面最近的卡。此前框选记着最后听的
+      // 那张（在最下面），滚回上面按方向键又跳回最下面。改法：框选卡
+      // 已不在屏幕里就作废旧基准，kbdCurrentCardEl 改取离视口顶最近
+      // 的可见卡再移一格。连读播放中不作废：读第13词框选11/12查看，
+      // 读到14页面与框选一起跳回14（v3.31 口径保留）。
+      const batchPlaying = typeof batchController !== "undefined" &&
+        batchController.active && !batchController.paused;
+      if (!batchPlaying && kbdFocusCardId) {
+        const f = document.getElementById("word-card-" + kbdFocusCardId);
+        if (f && grid.contains(f)) {
+          const r = f.getBoundingClientRect();
+          if (!(r.bottom > 80 && r.top < window.innerHeight)) kbdFocusCardId = null;
+        }
+      }
       const cur = kbdCurrentCardEl();
       let idx = cur ? cards.indexOf(cur) : -1;
       // v3.05：↑/↓ 按列数跳一整行（双列跳 2 张、单列跳 1 张），
@@ -13753,6 +13768,17 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         if (barMode) barMode.textContent = `连读已暂停 · 读${appState.batchReadRepeat === 3 ? 3 : 1}遍`;
       } else {
         if (batchActiveCardEl && typeof kbdSetFocusCard === "function") kbdSetFocusCard(batchActiveCardEl);
+        // v3.57（泰英）：暂停后方向键去别处听框选卡，空格恢复连读
+        // 页面滚回连读当前卡（此前只同步框选、要等切下一词才滚回）。
+        if (batchActiveCardEl) {
+          batchPinTop = true;
+          ensureBatchSpacerFor(batchActiveCardEl);
+          batchPinToken++;
+          if (pinCardToTop(batchActiveCardEl)) {
+            const token = batchPinToken;
+            setTimeout(() => verifyBatchPin(batchActiveCardEl, token, 0), 420);
+          }
+        }
         pauseBtn.textContent = "⏸ 暂停";
         if (barMode) barMode.textContent = `连读进行中 · 读${appState.batchReadRepeat === 3 ? 3 : 1}遍`;
       }
@@ -17610,7 +17636,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.56";
+    const WEB_VERSION = "3.57";
     let changelogLoaded = false;
 
     function isInAppShell() {
