@@ -2109,7 +2109,7 @@
           <div><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span> 真会 / 推出来 / 猜的</div>
           <div><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span> 先想起 / 看选项想起 / 没想起</div>
           <div><span class="kbd-key">Space</span> 听发音 · <span class="kbd-key">↵</span> 下一题</div>
-          <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 前后翻题（整页原样，改自评 1~6）</div>
+          <div><span class="kbd-key">←</span><span class="kbd-key">→</span> 前后翻题（当前题答完才能回上一题，整页原样，改自评 1~6）</div>
           <div><span class="kbd-key">[</span><span class="kbd-key">]</span> 前后页签 · <span class="kbd-key">小键盘 7</span><span class="kbd-key">9</span> 左右切页签 · <span class="kbd-key">?</span> 全部</div>
         </div></aside>
   <aside class="page-kbd-hint hidden" aria-hidden="true" data-kbd-hint-for="tab-stubborn"><div class="page-kbd-hint-inner">
@@ -3104,7 +3104,7 @@
         <tr><td><span class="kbd-key">1</span><span class="kbd-key">2</span><span class="kbd-key">3</span></td><td>答完自评第一排：真会 / 推出来 / 猜的（小键盘数字也可以）</td></tr>
         <tr><td><span class="kbd-key">4</span><span class="kbd-key">5</span><span class="kbd-key">6</span></td><td>答完自评第二排：先想起 / 看选项想起 / 看选项也没想起（小键盘数字也可以）</td></tr>
         <tr><td><span class="kbd-key">Enter</span></td><td>答完后下一题（翻回旧题时回车/右键回下一题；Space 改听发音）</td></tr>
-        <tr><td><span class="kbd-key">←</span> <span class="kbd-key">→</span></td><td>前后翻已答题：回到该题答完离开时一模一样的整页画面（题干/选项对错/自评/短语拓展全同），1~6 改补自评只改自评不改对错；左键可一直往更早翻，右键/回车回下一题，到最新未答题停在正常作答状态、不能越过未答题，离开未答题期间计时暂停</td></tr>
+        <tr><td><span class="kbd-key">←</span> <span class="kbd-key">→</span></td><td>前后翻已答题：回到该题答完离开时一模一样的整页画面（题干/选项对错/自评/短语拓展全同），1~6 改补自评只改自评不改对错；当前题没选完确认前不能回上一题（左键和按钮都拦），选完后才能回、左键可一直往更早翻，右键/回车回下一题，到最新未答题停在正常作答状态、不能越过未答题</td></tr>
       </table>
       <p class="text-xs text-slate-500">在搜索框、存档框等输入框里打字时，快捷键不会触发；带 Ctrl/⌘ 的浏览器组合键也不抢。</p>
       <button onclick="closeKbdHelp()" class="w-full py-2.5 px-4 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-sm font-extrabold transition shadow-sm">知道了</button>
@@ -11500,6 +11500,8 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         }
         // v3.41（泰英截图重做）：←/→ 整页翻题——回到该题离开时一模
         // 一样的测验画面改补自评，不再面板式。左键可一直往更早翻；
+        // v3.56：当前题没选完确认前左键不能回上一题（quizGoTo 拦，
+        // 这一下只拦不揭示选项），选完后才能回。
         // 右键回下一题，最多到最新到达题（maxIndex）：最新未答题停在
         // 正常作答状态，不能越过未答题。已在最新题按右键不拦截，
         // 选项模糊时照旧任意键揭示；第一题按左键同理。
@@ -16484,6 +16486,12 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     function quizGoTo(idx) {
       const maxIdx = quizState.maxIndex || 0;
       if (idx < 0 || idx > maxIdx || idx === quizState.index) return false;
+      // v3.56（泰英）：当前题没选完确认前不能回上一题——最新题未答
+      // 时往回翻一律拦（左键/「上一题改自评」按钮都走这里）；当前题
+      // 选完后才能回上一题改自评。翻回的旧题都是已答题，继续往更
+      // 早翻不受影响；总结页（index=题数）回末题照旧。
+      if (idx < quizState.index && quizState.started && !quizState.answered &&
+          quizState.index === maxIdx && quizState.index < quizState.questions.length) return false;
       const snap = (quizState.viewSnapshots || [])[idx];
       if (!snap) return false;
       captureQuizView(); // 当前题原样存好再走，回来还是离开样子
@@ -16518,7 +16526,10 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       return true;
     }
     function prevQuizRatingBtnHtml() {
-      return (quizState.started && quizState.index > 0)
+      // v3.56：最新题未答时不显示（点了也拦，见 quizGoTo），答完才出现
+      const blocked = !quizState.answered && quizState.index === (quizState.maxIndex || 0) &&
+        quizState.index < quizState.questions.length;
+      return (quizState.started && quizState.index > 0 && !blocked)
         ? `<button type="button" onclick="quizGoTo(quizState.index - 1)" title="快捷键 ←" class="px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-[#1e3a8a] border border-blue-200 text-xs sm:text-sm font-extrabold transition">⬅️ 上一题改自评</button>`
         : "";
     }
@@ -17599,7 +17610,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.55";
+    const WEB_VERSION = "3.56";
     let changelogLoaded = false;
 
     function isInAppShell() {

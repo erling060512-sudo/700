@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.55：修复出题自动读音按钮显示与实际不一致——存档是关时重开页面按钮仍显示开，现启动/导入/切模式/开新轮都同步为当前状态。",
+  "releaseNotes": "v3.56：测验当前题没选完确认前不能回上一题（左键和「上一题改自评」按钮都拦、未答时按钮不显示），选完后才能回上一题改自评；总结页回末题照旧。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "6e04e4c55f1292290f71bdd52597f9fcf2d2f89dd2fde522e6096fae78d64508",
-  "webVersion": "3.55"
+  "webSha256": "fe21f46c0e8eb2ea3ffc6caa48bdca92b38170db7d12b7dad67ba2cfd59fbcfe",
+  "webVersion": "3.56"
 }
