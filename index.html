@@ -11312,7 +11312,11 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       if (kbdFocusCardId) { const f = document.getElementById("word-card-" + kbdFocusCardId);
         if (f && grid.contains(f)) return f; }
       // v3.05：键盘焦点没记下时先认连读当前卡（同一焦点），不再退回顶部
+      // v3.58（泰英批准）：此兜底只连读播放中用。连读暂停后滚开、旧框
+      // 作废时若仍认连读卡，方向键会跳回连读卡，与 v3.57 口径不符；
+      // 暂停时改取下面离视口顶最近的可见卡，框眼前最近的卡。
       if (typeof batchController !== "undefined" && batchController.active &&
+          !batchController.paused &&
           batchActiveCardEl && grid.contains(batchActiveCardEl) &&
           ((batchController.source === "flash" && currentTab === "tab-flash") ||
            (batchController.source === "stubborn" && currentTab === "tab-stubborn"))) {
@@ -17636,7 +17640,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.57";
+    const WEB_VERSION = "3.58";
     let changelogLoaded = false;
 
     function isInAppShell() {
