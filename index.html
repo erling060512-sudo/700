@@ -2567,8 +2567,8 @@
               </optgroup>
             </select>
             </div>
-            <!-- v3.59 泰英：跳到当天——打开词库面板并滚到当天那天任务行附近方便勾选组合，不改当前选择 -->
-            <button type="button" id="flash-jump-today-btn" onclick="jumpToTodayBank('flash', event)" title="打开词库列表并滚到当天那天附近，方便勾选" class="whitespace-nowrap shrink-0 px-3.5 py-3 rounded-2xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border-2 border-blue-200 text-sm sm:text-base font-extrabold transition">📅 跳到当天</button>
+            <!-- v3.60 泰英纠正：只选单天词库时才出现，跳到打卡页签该天任务卡附近勾选 -->
+            <button type="button" id="flash-jump-today-btn" onclick="jumpToSelectedDayCheckin('flash', event)" title="跳到打卡计划该天任务卡附近，方便勾选" class="hidden whitespace-nowrap shrink-0 px-3.5 py-3 rounded-2xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border-2 border-blue-200 text-sm sm:text-base font-extrabold transition">📅 跳到当天</button>
           </div>
 
           <div class="md:col-span-7 relative">
@@ -2723,7 +2723,7 @@
               </optgroup>
             </select>
             </div>
-            <button type="button" id="quiz-jump-today-btn" onclick="jumpToTodayBank('quiz', event)" title="打开题库列表并滚到当天那天附近，方便勾选" class="whitespace-nowrap shrink-0 px-3 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border-2 border-blue-200 text-xs sm:text-sm font-extrabold transition">📅 跳到当天</button>
+            <button type="button" id="quiz-jump-today-btn" onclick="jumpToSelectedDayCheckin('quiz', event)" title="跳到打卡计划该天任务卡附近，方便勾选" class="hidden whitespace-nowrap shrink-0 px-3 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border-2 border-blue-200 text-xs sm:text-sm font-extrabold transition">📅 跳到当天</button>
           </div>
         </div>
       </div>
@@ -14285,7 +14285,6 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       const staged = bankStagedFor(kind);
       const multi = staged ? staged.multi : bankAppliedMulti(kind);
       const singleVal = staged ? staged.single : sel.value;
-      const todayValue = "DAY_" + currentPlanDay(); // v3.59：当天行标徽章，跳到当天落点一眼可见
       let html = "";
       for (const g of ["common", "conquered", "high", "wrong", "day"]) {
         const opts = Array.from(sel.options).filter(o => bankGroupOf(kind, o.value) === g);
@@ -14305,7 +14304,6 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
             + ` class="flex items-center justify-center shrink-0 ${empty ? "" : "cursor-pointer"}" style="width:40px;height:40px;">`
             + `<input type="checkbox" ${checked ? "checked" : ""} ${empty ? "disabled" : ""} tabindex="-1" class="pointer-events-none shrink-0 accent-[#1e3a8a]" style="width:24px;height:24px;"></span>`
             + `<span class="flex-1 min-w-0 text-sm sm:text-base font-bold ${active ? "text-[#1e3a8a]" : "text-slate-800"}">${escapeHtml(bankPanelText(o.textContent))}</span>`
-            + (o.value === todayValue ? `<span class="shrink-0 text-xs font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-lg">当天</span>` : "")
             + `<span class="shrink-0 text-xs font-extrabold ${active ? "bg-blue-100 text-[#1e3a8a]" : "bg-slate-100 text-slate-600"} px-2 py-0.5 rounded-lg">${badge}</span></div>`;
         }
       }
@@ -14334,48 +14332,60 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       panel.scrollTop = Math.max(0, center - panel.clientHeight / 2);
     }
 
-    // v3.59 泰英：跳到当天——闪卡/测验两个页签词库选择旁各一个按钮，
-    // 点开面板并把当天那天任务行滚到面板中间附近，方便勾选组合；
-    // 只导航不改当前选择、不勾选。当天口径：进度前沿那天——已开始
-    // （有已掌握词/打过卡/测过）最靠后的一天；那天已全部掌握且三段
-    // 打卡全勾则算下一天；封顶 Day 26、无进度 Day 1。计划没有日历
-    // 起始日，不能按日期算，只能按进度前沿。
-    function currentPlanDay() {
-      let frontier = 1;
-      const m = masteredSet();
-      for (const w of VOCAB_DATA) if (m.has(w.id) && w.day > frontier) frontier = w.day;
-      for (let d = 1; d <= PLAN_DAYS.length; d++) {
-        if (appState.checkedTasks[`${d}-0`] || appState.checkedTasks[`${d}-1`] || appState.checkedTasks[`${d}-2`]) {
-          if (d > frontier) frontier = d;
-        }
+    // v3.60 泰英纠正「跳到当天」：不是今天该练哪天，也不是跳词库
+    // 选择器。只在已应用选择恰好是单天词库（单选 DAY_n，或多选只勾
+    // 了一个 DAY_n）时，闪卡/测验才出现按钮；点后切到第2页签打卡计划，
+    // 滚到该天任务卡附近方便勾选早/中/晚。多天组合、全部、错题等
+    // 特殊组不出现。暂存未应用的勾选不算。
+    function singleSelectedDay(kind) {
+      if (kind === "flash" && flashCustomIds) return null;
+      const multi = kind === "flash" ? flashBankMulti : quizBankMulti;
+      let value = null;
+      if (multi.length === 1) value = multi[0];
+      else if (multi.length === 0) {
+        const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
+        value = sel ? sel.value : null;
       }
-      const hist = appState.quizHistory || [];
-      for (const h of hist) {
-        const scopes = String(h.scope || h.bank || "").split("+");
-        for (const sc of scopes) {
-          const mm = /^DAY_(\d+)$/.exec(sc.trim());
-          if (mm && Number(mm[1]) > frontier) frontier = Number(mm[1]);
-        }
-      }
-      const dayWords = VOCAB_DATA.filter(w => w.day === frontier);
-      const allMastered = dayWords.length > 0 && dayWords.every(w => m.has(w.id));
-      const allChecked = appState.checkedTasks[`${frontier}-0`] && appState.checkedTasks[`${frontier}-1`] && appState.checkedTasks[`${frontier}-2`];
-      if (allMastered && allChecked && frontier < PLAN_DAYS.length) frontier += 1;
-      return Math.min(frontier, PLAN_DAYS.length);
+      const mm = /^DAY_(\d+)$/.exec(value || "");
+      return mm ? Number(mm[1]) : null;
     }
 
-    function jumpToTodayBank(kind, event) {
+    function updateJumpTodayButton(kind) {
+      const btn = document.getElementById(kind === "flash" ? "flash-jump-today-btn" : "quiz-jump-today-btn");
+      if (!btn) return;
+      const day = singleSelectedDay(kind);
+      btn.classList.toggle("hidden", !day);
+      if (day) btn.title = `跳到打卡计划 Day ${day} 任务卡附近，方便勾选`;
+    }
+
+    function jumpToSelectedDayCheckin(kind, event) {
       if (event) event.stopPropagation();
-      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
-      if (!panel) return;
-      if (panel.classList.contains("hidden")) toggleBankDropdown(kind, event);
-      const row = panel.querySelector(`[data-bank-value="DAY_${currentPlanDay()}"]`);
-      if (!row) return;
-      // 当天行居中（与打开面板居中当前选中同口径），短暂高亮标落点
-      panel.scrollTop = Math.max(0, row.offsetTop + row.offsetHeight / 2 - panel.clientHeight / 2);
-      row.style.outline = "2px solid #f59e0b";
-      row.style.outlineOffset = "-2px";
-      setTimeout(() => { row.style.outline = ""; row.style.outlineOffset = ""; }, 1600);
+      const day = singleSelectedDay(kind);
+      if (!day) return;
+      if (bankDropdownOpen) closeBankDropdown(bankDropdownOpen);
+      // 打卡筛选若把这张卡藏了，先回全部，保证落点卡一定在
+      if (planFilter !== "all") setPlanFilter("all");
+      jumpToTab("tab-plan");
+      const locate = () => {
+        const card = document.querySelector(`#plan-grid > div[data-plan-day="${day}"]`);
+        if (!card) return;
+        card.scrollIntoView({ block: "center", behavior: "auto" });
+        tabScrollPos["tab-plan"] = window.scrollY;
+        lastScrollY = window.scrollY;
+        card.style.outline = "3px solid #f59e0b";
+        card.style.outlineOffset = "2px";
+      };
+      // content-visibility 离屏卡高度是估算值，滚过去后实际高度落定
+      // 会再移位，隔帧/稍后再定位两次钉准落点
+      requestAnimationFrame(locate);
+      setTimeout(locate, 120);
+      setTimeout(() => {
+        locate();
+        setTimeout(() => {
+          const card = document.querySelector(`#plan-grid > div[data-plan-day="${day}"]`);
+          if (card) { card.style.outline = ""; card.style.outlineOffset = ""; }
+        }, 1600);
+      }, 320);
     }
 
     function toggleBankDropdown(kind, event) {
@@ -14450,7 +14460,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         panel.querySelectorAll("[data-bank-value]").forEach((r) => {
           const active = arr.length === 0 && r.dataset.bankValue === singleVal;
           r.classList.toggle("bg-blue-50/60", active);
-          const label = r.children[1], badge = r.children[r.children.length - 1]; // v3.59 当天行多一个徽章，词数徽章取最后一个
+          const label = r.children[1], badge = r.children[r.children.length - 1]; // 词数徽章取最后一个
           if (label) {
             label.classList.toggle("text-[#1e3a8a]", active);
             label.classList.toggle("text-slate-800", !active);
@@ -14467,6 +14477,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     }
 
     function syncBankButtonLabel(kind) {
+      updateJumpTodayButton(kind); // v3.60：单天才显示跳到当天，跟着已应用选择走
       const labelEl = document.getElementById(kind === "flash" ? "flash-bank-btn-label" : "quiz-bank-btn-label");
       if (!labelEl) return;
       if (kind === "flash" && flashCustomIds) { labelEl.textContent = flashCustomLabel; return; }
@@ -17693,7 +17704,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.59";
+    const WEB_VERSION = "3.60";
     let changelogLoaded = false;
 
     function isInAppShell() {
