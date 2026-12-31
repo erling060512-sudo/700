@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.58：连读暂停后滚开页面，方向键框当前视口最近的卡，不再跳回连读卡；连读播放中框选查看、切词跳回照旧。",
+  "releaseNotes": "v3.59：闪卡和测验词库选择旁加「跳到当天」按钮，点开下拉滚到当天那天任务行附近方便勾选，不改当前选择。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "58b0d35d1bc1dff1d3d132e2076a9668867d407c3e759b4a9b58af42d8e8364e",
-  "webVersion": "3.58"
+  "webSha256": "a9717df5ffe8ae53aac4af4c0f2e18d372ce94813a8ecaf35bdc10a3bf0f17e6",
+  "webVersion": "3.59"
 }
