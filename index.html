@@ -6783,7 +6783,7 @@
       } else {
         sentence = "最近有自评的日期 " + latestLabel + " 第一轮答对里评了 " + rated +
           " 题（n=" + rated + "）：真会 " + shares[0] + "%、推出来 " + shares[1] +
-          "%、猜的 " + shares[2] + "%" +
+          "%、猜对 " + shares[2] + "%" +
           (prevDay ? "；真会率上次（" + prevLabel + "）" + prevShares[0] + "% → 这次 " + shares[0] + "%"
                    : "；目前只有这一个有自评的日期") +
           (first.unrated ? "（百分比只算已评的这 " + rated + " 题；当天另有 " + first.unrated + " 题没评、没学到的不拼进百分比）" : "") + "。" +
@@ -6793,8 +6793,8 @@
            : "真会、推出来、猜的混在一起，看走势里真会那段有没有变长。") +
           (rated < 20 ? "样本 n 不到 20，仅供参考。" : "") +
           (wrongRated ? "选错自评单独算（" + latestLabel + "）：第一轮选错评了 " + wrongRated +
-            " 题，推出来 " + wrongShares[0] + "%（判断错）、猜的 " + wrongShares[1] +
-            "%（没印象蒙错），不进上面的真会率。" : "");
+            " 题，推错 " + wrongShares[0] + "%（判断错）、猜错 " + wrongShares[1] +
+            "%（没印象蒙错），不进上面的真会率/猜对率。" : "");
       }
       return { first, rated, wrong, wrongRated,
         wrongDerivedPct: wrongShares[0], wrongGuessPct: wrongShares[1],
@@ -6830,7 +6830,7 @@
           ? '<div class="' + cls + '" style="height:' + (n / x.total) * 100 + '%"></div>' : "";
         return '<div class="learn-self-col" title="' + x.label + "：真会 " + x.know +
           "（" + x.knowPct + "%）、推出来 " + x.derived + "（" + x.derivedPct +
-          "%）、猜的 " + x.guess + "（" + x.guessPct + "%），n=" + x.total + '">' +
+          "%）、猜对 " + x.guess + "（" + x.guessPct + "%），n=" + x.total + '">' +
           '<div class="learn-self-value">n=' + x.total + '</div>' +
           '<div class="learn-self-stack" style="height:72px">' + part("know", x.know) +
           part("derived", x.derived) + part("guess", x.guess) + '</div>' +
@@ -6855,7 +6855,7 @@
         (d.latestLabel ? '（' + d.latestLabel + '）' : '') + '</div>' +
         '<div class="learn-self-bar" role="img" aria-label="最近有自评日期第一轮答对自评分布">' +
           seg("know", f.know, "真会") + seg("derived", f.derived, "推出来") +
-          seg("guess", f.guess, "猜的") + '</div>' + learnScaleTicksHtml("0%", "50%", "100%") +
+          seg("guess", f.guess, "猜对") + '</div>' + learnScaleTicksHtml("0%", "50%", "100%") +
         '<div class="learn-stat-grid">' +
           card(d.knowPct === null ? "—" : d.knowPct + "%", "真会率",
             "已评答对里 " + f.know + " 题一眼知道意思 · " + cmp(d.prevKnowPct, d.knowPct)) +
@@ -6872,12 +6872,12 @@
               '<div class="learn-self-trend" role="img" aria-label="最近有自评日期第一轮自评占比走势">' + cols + '</div>', false) +
             '<div class="learn-legend"><span>最近 ' + d.trend.length +
             ' 个有自评的日期 · 一柱=一天占比 100%，柱顶 n=当天已评答对题数</span>' +
-            '<span style="margin-left:auto">深蓝真会 · 浅黄推出来 · 浅红猜的</span></div>'
+            '<span style="margin-left:auto">深蓝真会 · 浅黄推出来 · 浅红猜对（只算答对）</span></div>'
           : "") +
         '<p class="learn-note">' + d.sentence + reactNote +
         '口径：大数字只取最近一个有第一轮自评的日期，不合并多天；分母只算当天第一轮已评答对、合计100%，未评/未学不拼入；推出来含排除法（知道另外三个选项对应英文）、派生词性推断、有印象想起；没点自评记未评、不默认真会。' +
         (d.wrongRated ? '选错自评单独算（' + d.latestLabel + '）：第一轮选错已评 ' + d.wrongRated +
-          ' 题（推出来 ' + d.wrong.derived + ' 题判断错、猜的 ' + d.wrong.guess + ' 题蒙错），不进真会率。'
+          ' 题（推错 ' + d.wrong.derived + ' 题判断错、猜错 ' + d.wrong.guess + ' 题没印象蒙错），不进真会率/猜对率。'
           : '选错也可点推出来/猜的（真会灰掉），选错自评单独算、不进真会率。') + '</p>' +
         learnEvalHtml(evalSelf(d)) +
         (weakRows ? '<div class="learn-section-title" style="margin-top:16px">推出来 / 猜对多的词</div>' + weakRows : "") +
@@ -7168,7 +7168,7 @@
       if (d.guessPct >= 20) return "猜对占 " + d.guessPct + "% 偏高，正确率明显虚高。行动：猜对多的词优先回看，测验时宁可慢也别蒙。 " + cover;
       if (d.derivedPct >= 40) return "推出来占 " + d.derivedPct + "%、真会只有 " + d.knowPct + "%，眼熟未熟练是当前主要状态——靠排除和派生能做对，直接认还不稳。行动：多读闪卡把推出来推成真会，组合复习别只测新天。 " + cover;
       if (d.knowPct >= 70) return "真会占 " + d.knowPct + "%，答对比较踏实。行动：保持自评习惯，真会率掉下来时能早发现。 " + cover;
-      return "真会 " + d.knowPct + "%、推出来 " + d.derivedPct + "%、猜的 " + d.guessPct + "%，混在一起。行动：盯推出来那段，目标是它慢慢变真会。 " + cover;
+      return "真会 " + d.knowPct + "%、推出来 " + d.derivedPct + "%、猜对 " + d.guessPct + "%，混在一起。行动：盯推出来那段，目标是它慢慢变真会。 " + cover;
     }
     function evalRecall(d) {
       if (!d.first.rated) return "还没有想起方式记录，认读依赖评不了。行动：选完答案顺手点先想起/看选项想起。";
@@ -7261,7 +7261,7 @@
         (latestFirst.avgReactionSec !== null && latestFirst.avgReactionSec !== undefined
           ? "、答对平均反应 " + latestFirst.avgReactionSec + " 秒" : "");
       if (self.rated) s += "；最近有自评日期 " + self.latestLabel + " 第一轮答对自评真会 " + self.knowPct + "%、推出来 " +
-        self.derivedPct + "%、猜的 " + self.guessPct + "%";
+        self.derivedPct + "%、猜对 " + self.guessPct + "%（选错猜错不进此数）";
       const recall = computeRecallStats();
       if (recall.first.rated) s += "；最近有自评日期 " + recall.latestLabel + " 第一轮先想起率 " + recall.recallPct +
         "%、看选项想起率 " + recall.recogPct + "%";
@@ -7310,7 +7310,7 @@
           '<div class="learn-verdict-sub">' + escapeHtml(recall.latestLabel) + ' · n=' + recall.first.rated + ' 题</div>';
       } else if (ev.weaknessKind === "self" && self.rated) {
         weakVisual = barRow("真会", self.knowPct, "") + barRow("推出来", self.derivedPct, "warn") +
-          barRow("猜的", self.guessPct, "bad") +
+          barRow("猜对", self.guessPct, "bad") +
           '<div class="learn-verdict-sub">' + escapeHtml(self.latestLabel) + ' · n=' + self.rated + ' 题</div>';
       } else if (ev.weaknessKind === "unstable" && layers.learnedTotal) {
         const up = Math.round((unstable.total / layers.learnedTotal) * 100);
@@ -7363,7 +7363,7 @@
             '<div class="guess" style="width:' + self.guessPct + '%"></div></div>' +
             '<div class="learn-verdict-legend"><span><span class="dot" style="background:#2563eb"></span>真会 ' + self.knowPct +
             '%</span><span><span class="dot" style="background:#f59e0b"></span>推出来 ' + self.derivedPct +
-            '%</span><span><span class="dot" style="background:#ec4899"></span>猜的 ' + self.guessPct + '%</span></div>' +
+            '%</span><span><span class="dot" style="background:#ec4899"></span>猜对 ' + self.guessPct + '%</span></div>' +
             '<div class="learn-verdict-sub">n=' + self.rated + ' 题' +
             (self.rated < 20 ? ' · 样本少，仅供参考' : "") + '</div>'
           : '<div class="learn-verdict-sub">还没有自评记录，答完顺手点真会/推出来/猜的</div>') + '</div>';
@@ -8600,7 +8600,7 @@
             "覆盖率百分比": rst.selfCoveragePct,
             "真会题数": rst.know, "真会百分比": rst.knowPct,
             "推出来题数": rst.derived, "推出来百分比": rst.derivedPct,
-            "猜的题数": rst.guess, "猜的百分比": rst.guessPct,
+            "猜对题数": rst.guess, "猜对百分比": rst.guessPct, "猜错题数": rst.wrongGuess, "推错题数": rst.wrongDerived,
             "样本说明": rst.ratedCorrect < 5 ? "已评不足5题，样本少仅供参考" : "样本够"
           } : { "样本说明": rst ? "这一轮答对题都没评自评，样本不足" : "这一轮没有逐题记录，样本不足" },
           "本轮想起方式_只算已评答对合计100": rst && rst.ratedRecallCorrect ? {
@@ -8984,7 +8984,7 @@
       if (!st) return "这一轮没有逐题自评记录（早期轮次或未记日志），自评/想起方式样本不足、不下判断";
       const self = st.ratedCorrect
         ? "自评已评答对 " + st.ratedCorrect + "/" + st.logCorrect + " 题：真会 " + st.knowPct +
-          "%、推出来 " + st.derivedPct + "%、猜的 " + st.guessPct + "%" +
+          "%、推出来 " + st.derivedPct + "%、猜对 " + st.guessPct + "%" +
           (st.ratedCorrect < 5 ? "（已评不足5题，样本少仅供参考）" : "")
         : "自评这一轮答对题都没评，样本不足";
       const recall = st.ratedRecallCorrect
@@ -8994,7 +8994,7 @@
         : "想起方式这一轮答对题都没评，样本不足";
       const wrong = st.ratedWrong
         ? "；选错自评单独算：已评 " + st.ratedWrong + " 题，推出来 " + st.wrongDerivedPct +
-          "%（判断错）、猜的 " + st.wrongGuessPct + "%（蒙错）" : "";
+          "%（推错·判断错）、猜错 " + st.wrongGuessPct + "%（没印象蒙错）" : "";
       return self + "；" + recall + wrong;
     }
 
@@ -9095,7 +9095,7 @@
             formatLearnDateTime(r.tMax) + " · " + (r.mode === "zh" ? "中选英" : "英选中") +
             (r.first ? " · 当天第一轮" : " · 巩固轮") + escapeHtml(learnDayScopeText(r.scope, sel.day)) + "</div>" +
             '<div class="learn-row-sub">答对 ' + r.correct + "/" + r.total + " 题 · 自评 " +
-            (r.rated ? "真会 " + r.knowPct + "%、推出来 " + r.derivedPct + "%、猜的 " + r.guessPct +
+            (r.rated ? "真会 " + r.knowPct + "%、推出来 " + r.derivedPct + "%、猜对 " + r.guessPct +
               "%（已评 " + r.rated + "）" : "没评") + " · 想起 " +
             (r.ratedRecall ? "先想起 " + r.beforePct + "%、看选项想起 " + r.afterPct +
               "%、也没想起 " + r.missPct + "%（已评 " + r.ratedRecall + "）" : "没评") +
@@ -9150,7 +9150,7 @@
         rule: "看选项想起占比≥60%（真会也算认读依赖），或真会率<50%且看选项想起多于推出来",
         next: "下一步：这是认读依赖，遮住中文先回忆意思，中选英专练最对症。" },
       { key: "guess", name: "猜的", color: "#ec4899", scope: "WORD_CLASS_GUESS",
-        rule: "猜的占比≥40%（答对多是蒙的）",
+        rule: "猜对占比≥40%（答对多是蒙对的；选错猜错不进此占比，经常错另算）",
         next: "下一步：当生词重新学：看释义短语读几遍，当天再测确认不是蒙对。" },
       { key: "miss", name: "想不起", color: "#be123c", scope: "WORD_CLASS_MISS",
         rule: "看选项也没想起占比≥40%，或想不起≥2次且多于先想起",
@@ -9166,8 +9166,8 @@
       const entries = (appState.answerLog || []).filter((e) => e && e.w === wordId)
         .sort((a, b) => (a.t || 0) - (b.t || 0));
       if (!entries.length) return "轨迹：还没有逐题记录。";
-      const mark = (e) => e.c !== 1 ? "错" : e.g === 2 ? "真会" : e.g === 1 ? "推出来" :
-        e.g === 0 ? "猜的" : "对·未评";
+      const mark = (e) => e.c !== 1 ? (e.g === 0 ? "错·猜错" : e.g === 1 ? "错·推错" : "错") : e.g === 2 ? "真会" : e.g === 1 ? "推出来" :
+        e.g === 0 ? "猜对" : "对·未评";
       const recall = (e) => e.c !== 1 ? "" : e.h === 1 ? "(先想起)" : e.h === 0 ? "(看选项)" :
         e.h === 2 ? "(没想起)" : "";
       const shown = entries.slice(-12).map((e) => mark(e) + recall(e)).join(" → ");
@@ -9255,7 +9255,7 @@
         const words = shown.map((x) => {
           const st = x.stat;
           const trail = !st ? "" : "答" + st.total + "·错" + st.wrong +
-            (st.rated ? "·真会" + st.know + "/推" + st.derived + "/猜" + st.guess : "");
+            (st.rated ? "·真会" + st.know + "/推对" + st.derived + "/猜对" + st.guess : "");
           return '<span>' + learnWordLinkHtml(x.word) +
             ' <span class="learn-wclass-trail">Day' + x.word.day + (trail ? " " + trail : "") +
             "</span></span>";
@@ -9353,6 +9353,7 @@
         row("哪些数字会重叠", "最需复习（猜/想不起/经常错三类互斥）与错题本、已掌握但不稳、已掌握但危险、今日队列彼此可重叠，是不同角度看同一批词，不要相加。") +
         row("实际 vs 预测", "正确率/保留率/校准是实际记录；遗忘曲线、就绪度、队列危险分是 FSRS 式近似估算，不是分数，样本少更粗。") +
         row("样本门槛", "每轮自评/想起已评不足 5 题、保留/间隔 n 不足 10、自评结论 n 不足 20、时段对比每段不足 50 题时只显示数字不下判断；热力格最近一轮不足 10 题标样本少。") +
+        row("自评猜的 ≠ 猜对", "答对点「猜的」是猜对、选错点「猜的」是猜错（没印象蒙错），推出来同理分推对/推错；答对自评占比只算答对已评，选错自评单独汇总，永不混进猜对率/真会率。") +
         row("出题自动读音开 vs 关", "只比英选中、同组合内，第一轮与巩固轮分开；开/关任一组不足 3 轮或 50 题只显示数字不下结论，未记的旧轮次单列、不进对比；以后样本多了才有价值。") +
         row("平均怎么算", "走势前后半段与巩固轮平均按题数加权，小轮次不与大轮次等权；模式大数字只取最近一次第一轮，不合并多天平均。") +
         '</div>';
@@ -9462,7 +9463,7 @@
           learnFoldHtml("按词八类分类", "881词全覆盖 · 点词看轨迹", () => learnSafeHtml("按词自评细分", learnWordClassesHtml)) +
           learnFoldHtml("重点词榜", "顽固/不稳/答对但慢/攻克回流", () => learnRankGroupHtml()) +
           learnFoldHtml("智能复习与预测详情", "危险词/校准与对照/错因/遗忘曲线/就绪度", () => learnSmartGroupHtml("rest")) +
-          learnFoldHtml("自评与想起方式", "真会推出来猜的 / 先想起看选项", () => learnSelfGroupHtml()) +
+          learnFoldHtml("自评与想起方式", "真会推出来猜对 / 先想起看选项", () => learnSelfGroupHtml()) +
           learnFoldHtml("掌握结构与26天", "分层/热力格点天弹窗/趋势", () => learnMasteryGroupHtml()) +
           learnFoldHtml("节奏与到期", "巩固成本/周对比/未来7天", () => learnRhythmGroupHtml(true)) +
           learnFoldHtml("记录保留", "日志上限与存储", capNote);
@@ -9690,8 +9691,8 @@
         const ratedRounds = groupRatingStats.filter((st) => ratedOf(st) > 0).length;
         const smallRounds = groupRatingStats.filter((st) => ratedOf(st) > 0 && ratedOf(st) < 5).length;
         const noLogRounds = groupRatingStats.filter((st) => !st).length;
-        const title = isSelf ? "每轮自评走势：真会 / 推出来 / 猜的" : "每轮想起方式走势：先想起 / 看选项想起 / 看选项也没想起";
-        const legend = isSelf ? "深蓝真会 · 浅黄推出来 · 浅红猜的" : "深蓝先想起 · 浅黄看选项想起 · 浅红看选项也没想起";
+        const title = isSelf ? "每轮自评走势（答对）：真会 / 推出来 / 猜对" : "每轮想起方式走势：先想起 / 看选项想起 / 看选项也没想起";
+        const legend = isSelf ? "深蓝真会 · 浅黄推出来 · 浅红猜对" : "深蓝先想起 · 浅黄看选项想起 · 浅红看选项也没想起";
         return '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) +
           '」全部 ' + groupHist.length + ' 轮' + title + '</div>' +
           learnChartHtml("100%", "50%", "0%",
@@ -9702,12 +9703,12 @@
           '<span><span class="learn-dot"></span>实心深色=第一轮</span>' +
           '<span><span class="learn-dot consolidation"></span>淡色=巩固轮</span>' +
           '<span style="margin-left:auto">单位：% · 左旧 → 右新 · 可横向滚动</span></div>' +
-          '<p class="learn-note">百分比只算每一轮已评答对、合计100%，未评不拼入，覆盖率在下面全部轮次明细每轮单列；选错自评单独算不进答对占比。' +
+          '<p class="learn-note">百分比只算每一轮已评答对、合计100%，未评不拼入，覆盖率在下面全部轮次明细每轮单列；选错点「猜的」是猜错、单独算不进答对占比，猜对≠全部猜的。' +
           (ratedRounds ? "这个组合有 " + ratedRounds + " 轮评过" + (isSelf ? "自评" : "想起方式") + "。" : "这个组合还没有" + (isSelf ? "自评" : "想起方式") + "记录，样本不足、不下判断，测验答完顺手点一下就会记。") +
           (smallRounds ? "其中 " + smallRounds + " 轮已评不足5题，样本少、那几柱仅供参考。" : "") +
           (noLogRounds ? noLogRounds + " 轮没有逐题记录（早期轮次），图里为空柱。" : "") + '</p>' +
           learnEvalHtml(isSelf
-            ? "自评评价：第一轮真会段看隔天保留是否踏实，巩固轮真会段变长看以练代学有没有把推出来/猜的推成真会，全部轮次一起看。"
+            ? "自评评价：第一轮真会段看隔天保留是否踏实，巩固轮真会段变长看以练代学有没有把推出来/猜对推成真会，全部轮次一起看。"
             : "想起方式评价：先想起段变长说明回忆在变踏实，看选项想起段长是认读依赖，第一轮与巩固轮都算、全部轮次一起看。") +
           '</div>';
       };
@@ -9738,7 +9739,7 @@
             ? st.rounds + " 轮 · 答对 " + st.c + "/" + st.q + " 题 · 答对平均反应 " +
               (st.reaction === null ? "—" : st.reaction + " 秒") +
               "<br>自评（已评答对 " + st.rating.rated + " 题）：真会 " + rp(st.rating.know) +
-              " · 推出来 " + rp(st.rating.derived) + " · 猜的 " + rp(st.rating.guess) +
+              " · 推出来 " + rp(st.rating.derived) + " · 猜对 " + rp(st.rating.guess) +
               (st.rating.rated && st.rating.rated < 20 ? "（已评不足 20 题，仅供参考）" : "")
             : "还没有这一组的记录") + '</div></div>' +
           '<div class="learn-row-pct">' + (st.pct === null ? "—" : st.pct + "%") + '</div></div>';
@@ -9790,22 +9791,33 @@
       // 迁移)→想起方式(每轮走势/分布)→最近轮次明细顺延; 总评与
       // 智能复习队列等仍在轮次簇后面, 再接掌握/节奏/词榜。
       // 只挪位置, 内容口径不变。
+      // v3.63 泰英: 自评「猜的」不等于猜对——选错也点猜的。组合汇总把
+      // 猜对/猜错、推对/推错分开报, 紧挨组合选择与正确率显示。
+      const comboSelf = groupRatingStats.reduce((a, st) => { if (st) {
+        a.know += st.know; a.derived += st.derived; a.guess += st.guess;
+        a.ratedCorrect += st.ratedCorrect; a.logCorrect += st.logCorrect;
+        a.wrongDerived += st.wrongDerived; a.wrongGuess += st.wrongGuess;
+        a.ratedWrong += st.ratedWrong; a.logWrong += st.logWrong; } return a; },
+        { know: 0, derived: 0, guess: 0, ratedCorrect: 0, logCorrect: 0,
+          wrongDerived: 0, wrongGuess: 0, ratedWrong: 0, logWrong: 0 });
+      const comboSelfHtml = '<div class="learn-section"><div class="learn-section-title">「' +
+        escapeHtml(groupLabel) + '」自评汇总（猜对 / 猜错分开）</div>' +
+        '<div class="learn-stat-grid">' +
+        '<div class="learn-stat-card"><div class="learn-stat-num">' + comboSelf.guess + '</div><div class="learn-mode-name">猜对</div><p class="learn-note">答对点「猜的」· 已评答对 ' + comboSelf.ratedCorrect + ' 题里占 ' + (comboSelf.ratedCorrect ? Math.round(comboSelf.guess / comboSelf.ratedCorrect * 100) : 0) + '%</p></div>' +
+        '<div class="learn-stat-card"><div class="learn-stat-num rose">' + comboSelf.wrongGuess + '</div><div class="learn-mode-name">猜错</div><p class="learn-note">选错点「猜的」（没印象蒙错）· 不进猜对率</p></div>' +
+        '<div class="learn-stat-card"><div class="learn-stat-num">' + comboSelf.know + ' / ' + comboSelf.derived + '</div><div class="learn-mode-name">真会 / 推对</div><p class="learn-note">推错（判断错）' + comboSelf.wrongDerived + ' 题，同样与推对分开</p></div>' +
+        '</div><p class="learn-note">口径：这个组合全部 ' + recent.length + ' 轮逐题自评现算。答对自评已评 ' + comboSelf.ratedCorrect + '/' + comboSelf.logCorrect + ' 题，选错自评已评 ' + comboSelf.ratedWrong + '/' + comboSelf.logWrong + ' 题；「猜的」是答题时的自评按钮，猜对和猜错是两个数、永不合并。</p></div>';
       const buildComboDetailHtml = () => (
 learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         '<div class="learn-section learn-glass learn-span-all"><div class="learn-section-title">按题库组合看</div>' +
           '<div class="learn-group-chips">' + groupChips + '</div>' +
           '<p class="learn-note">当前看「' + escapeHtml(groupLabel) + '」全部 ' + recent.length +
-          ' 轮：下面正确率、反应、自评与最近轮次都只算这个组合，不和别的组合混平均。点上面换组合。</p></div>' +
-        learnGroupTitle("正确率与反应 · 最近一轮 / 走势 / 模式差距 / 反应速度") +
+          ' 轮：紧挨着先看这个词库的正确率与自评（猜对/猜错分开），反应与榜单排在后面；都只算这个组合，不和别的组合混平均。点上面换组合。</p></div>' +
+        learnGroupTitle("这个词库的正确率与自评 · 紧挨组合选择") +
         '<div class="learn-section"><span class="learn-big">' + latest.accuracy + '%</span> <strong>最近一轮正确率</strong>' +
         '<span class="learn-note">（' + formatLearnDateTime(latest.t) + " · " +
           (latest.mode === "zh" ? "中选英" : "英选中") + " · " + escapeHtml(latest.scopeLabel || "") + '）</span>' +
         '<p class="learn-note">' + latestSentence + '</p></div>' +
-        '<div class="learn-section"><div class="learn-section-title">英选中 vs 中选英（同一组合内比）</div>' +
-          '<div class="learn-mode-grid">' + modeCard("英选中（看词选义）", en, "") +
-            modeCard("中选英（看义选词）", zh, "zh") + '</div>' +
-          '<p class="learn-note">' + gapSentence + '</p></div>' +
-        autoSpeakHtml +
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮正确率走势</div>' +
           learnChartHtml("100%", "50%", "0%",
             '<div class="learn-bars learn-bars-90">' + bars + '</div>', true) +
@@ -9817,10 +9829,8 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
           '<span style="margin-left:auto">单位：% · 柱顶=正确率 · 左旧 → 右新 · 可横向滚动</span></div>' +
           '<p class="learn-note">' + trendSentence + '</p>' +
           learnEvalHtml("走势评价：第一轮柱看隔天保留、巩固轮柱看反复练的进步，全部轮次一起分析，不以第一轮为唯一标准。") + '</div>' +
-        learnSafeHtml("反应速度走势", () => reactionSectionHtml) +
-        learnSafeHtml("首测反应中位数", learnFirstTestReactionHtml) +
-        learnSafeHtml("每词反应慢榜", () => learnAnswerLogPartHtml("slow")) +
-        learnGroupTitle("自评与想起方式 · 真会推出来猜的 / 先想起看选项想起") +
+        comboSelfHtml +
+        learnGroupTitle("自评与想起方式 · 真会推出来猜对 / 先想起看选项想起") +
         learnSafeHtml("每轮自评走势", () => roundTrendHtml("self")) +
         learnSafeHtml("答对自评", learnSelfRatingHtml) +
         learnSmartGroupHtml("migration") +
@@ -9828,7 +9838,15 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         learnSafeHtml("想起方式", learnRecallHtml) +
         '<div class="learn-section learn-span-all"><div class="learn-section-title">最近轮次（「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮，最新在前）</div>' +
           '<div class="learn-rows-scroll">' + rows + '</div></div>' +
-        ""
+        learnGroupTitle("模式差距 / 自动读音 / 反应与榜单 · 排在正确率与自评之后") +
+        '<div class="learn-section"><div class="learn-section-title">英选中 vs 中选英（同一组合内比）</div>' +
+          '<div class="learn-mode-grid">' + modeCard("英选中（看词选义）", en, "") +
+            modeCard("中选英（看义选词）", zh, "zh") + '</div>' +
+          '<p class="learn-note">' + gapSentence + '</p></div>' +
+        autoSpeakHtml +
+        learnSafeHtml("反应速度走势", () => reactionSectionHtml) +
+        learnSafeHtml("首测反应中位数", learnFirstTestReactionHtml) +
+        learnSafeHtml("每词反应慢榜", () => learnAnswerLogPartHtml("slow"))
       );
       body.innerHTML =
         // v3.54 泰英补充: 打开学习数据最顶端先是轮次组合详情并默认展开,
@@ -17877,7 +17895,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.62";
+    const WEB_VERSION = "3.63";
     let changelogLoaded = false;
 
     function isInAppShell() {
