@@ -13973,18 +13973,24 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // v1.35：页面里点按钮跳转到另一个模块时（比如打卡计划里点“背诵本日单词”跳到闪卡、点“测验本日单词”跳到测验、错题本里点“错题本反应测验”跳到测验），直接收起顶栏（跟点了“收起顶栏”一样），之后上下滑动也不再把顶栏带出来，只有点了“展开菜单”它才会回来。自己点顶栏的页签切换不走这里（顶栏页签还是直接 switchTab），没点收起顶栏时保留上下滑动显示/隐藏，点了收起顶栏后还是只有点“展开菜单”才回来。
     // v1.43：跳转直接落在目标模块顶部——之前跳过去是平滑滚到顶，二里滑得深时要从最底下一路滑到最上面（跟空间原来一样的问题）；现在切页签后立刻回到顶（不带平滑滚动），第一帧就稳稳落在目标顶部，只剩面板本身的淡入，跟空间一致。
     // v1.45：跳转收起顶栏瞬间到位、零过渡（跟空间一样）——顶栏 margin-top 和 transform 都带 0.3s 过渡时，跳转后新模块会被慢慢往上拉一个顶栏高度（约 330px），看着就是从下往上跳了一段；v1.44 只去了入场动画的上滑，没去这处。现在跳转那次先挂 header-no-anim（transition:none），顶栏和内容瞬间到位，250ms 后摘除；手动收起/展开和滚动自动隐藏的滑动动画保留。
-    function jumpToTab(tabId) {
+    // v3.66 泰英：跳转类动作统一先瞬间收起顶栏并锁定（headerCollapsed
+    // =true 后上下滑动不带出来，只有点展开菜单才回来），跟一/三/四
+    // 跳二同口径。二里点跳到最新也走这里，不再顶栏展开着跳。
+    function collapseHeaderLocked() {
       const headerEl = document.getElementById("main-header");
       const mainEl = document.querySelector("main");
       if (headerEl) headerEl.classList.add("header-no-anim");
       if (mainEl) mainEl.classList.add("header-no-anim");
       setHeaderCollapsed(true);
-      switchTab(tabId);
-      window.scrollTo(0, 0);
       setTimeout(() => {
         if (headerEl) headerEl.classList.remove("header-no-anim");
         if (mainEl) mainEl.classList.remove("header-no-anim");
       }, 250);
+    }
+    function jumpToTab(tabId) {
+      collapseHeaderLocked();
+      switchTab(tabId);
+      window.scrollTo(0, 0);
     }
 
     function switchTab(tabId) {
@@ -14474,17 +14480,25 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         card.style.outline = "3px solid #f59e0b";
         card.style.outlineOffset = "2px";
       };
-      // content-visibility 离屏卡高度是估算值，滚过去后实际高度落定
-      // 会再移位，隔帧/稍后再定位两次钉准落点
-      requestAnimationFrame(locate);
-      setTimeout(locate, 120);
-      setTimeout(() => {
+      // v3.66 泰英报跳到最新过程卡：旧版无条件定位三次（rAF+120ms+
+      // 320ms），每次 scrollIntoView 都逼 content-visibility 离屏卡
+      // 渲染落高、页面总高跟着变，顶栏展开时还叠着顶栏/main 过渡，
+      // 看着一卡一卡。现只定位一次，180ms 后中心偏出 80px 才纠一次；
+      // 调用方先 collapseHeaderLocked 瞬间收顶栏，零过渡参与定位。
+      requestAnimationFrame(() => {
         locate();
         setTimeout(() => {
           const card = document.querySelector(`#plan-grid > div[data-plan-day="${day}"]`);
-          if (card) { card.style.outline = ""; card.style.outlineOffset = ""; }
-        }, 1600);
-      }, 320);
+          if (card) {
+            const r = card.getBoundingClientRect();
+            if (Math.abs(r.top + r.height / 2 - window.innerHeight / 2) > 80) locate();
+          }
+          setTimeout(() => {
+            const c2 = document.querySelector(`#plan-grid > div[data-plan-day="${day}"]`);
+            if (c2) { c2.style.outline = ""; c2.style.outlineOffset = ""; }
+          }, 1600);
+        }, 180);
+      });
     }
 
     function jumpToLatestPlanDay(event) {
@@ -14492,6 +14506,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       const day = latestPlanDay();
       // 打卡筛选若把这张卡藏了，先回全部，保证落点卡一定在
       if (planFilter !== "all") setPlanFilter("all");
+      collapseHeaderLocked(); // v3.66：点了就收顶栏锁定，像一/三/四跳二
       scrollToPlanDayCard(day);
     }
 
@@ -17976,7 +17991,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.65";
+    const WEB_VERSION = "3.66";
     let changelogLoaded = false;
 
     function isInAppShell() {

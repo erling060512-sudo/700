@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.65：修六最新一轮自评全0/0——轮次与逐题日志对齐归一秒/毫秒与roundId类型，改自评清缓存。",
+  "releaseNotes": "v3.66：二跳到最新点后顶栏收起锁定，定位只做一次修卡顿。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "f2bd9c364b0c45310d667cc269ba3abe74c0f122cdb1d20f51ecb94e29e307ab",
-  "webVersion": "3.65"
+  "webSha256": "21db0d18ad4ce780a3433eace81bf9d8de6dcc280cf46aee25025a05a0c5adc7",
+  "webVersion": "3.66"
 }
