@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.68：滚动卡修任务卡估算高贴实测，三四跳二同步落位不闪。",
+  "releaseNotes": "v3.69：二去掉离屏跳过渲染，跳到最新/跳到当天落位不闪不顿。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "192316e86bc737fd133b6c387dfd7952b3b3b0607ad5b07cfc2a73ed1a27ad75",
-  "webVersion": "3.68"
+  "webSha256": "07c83830ca6361a4bb5ffa9e1724d5fe04078e381ce9b59da33e567ee88cd856",
+  "webVersion": "3.69"
 }

@@ -1580,15 +1580,13 @@
     #flash-cards-grid > div, #stubborn-cards-grid > div {
       content-visibility: auto; contain-intrinsic-size: auto 550px;
     }
-    #plan-grid > div {
-      /* v3.68 泰英滚动还是卡: 实测任务卡手机486-509/电脑541-560,
-         估算420/440差60-120px, 滚到哪卡渲染到哪页面总高一路涨,
-         滚动条与落点被顶着走看着卡。估算贴实测中位。 */
-      content-visibility: auto; contain-intrinsic-size: auto 505px;
-    }
+    /* v3.69 泰英: 二跳到最新/三四跳到当天仍一闪一顿。帧级探针实锤:
+       首帧卡居中, 随后离屏任务卡渲染成真实高(比505/550估算矮),
+       页面总高缩144-365px, 卡上跳82-186px, 180ms纠偏再跳回。
+       二只有26张卡, 不需要离屏跳过渲染——整条去掉, 定位时高度
+       就是真实值, 落位后不再变。三/五881张卡的规则保留。 */
     @media (min-width:640px) {
       #flash-cards-grid > div, #stubborn-cards-grid > div { contain-intrinsic-size: auto 530px; }
-      #plan-grid > div { contain-intrinsic-size: auto 550px; }
     }
 
     /* 玻璃（保留 v1.77）：浅蓝渐变 + 模糊 + 描边/阴影/顶部高光 */
@@ -18053,7 +18051,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.68";
+    const WEB_VERSION = "3.69";
     let changelogLoaded = false;
 
     function isInAppShell() {
