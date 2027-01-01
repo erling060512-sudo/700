@@ -1581,11 +1581,14 @@
       content-visibility: auto; contain-intrinsic-size: auto 550px;
     }
     #plan-grid > div {
-      content-visibility: auto; contain-intrinsic-size: auto 420px;
+      /* v3.68 泰英滚动还是卡: 实测任务卡手机486-509/电脑541-560,
+         估算420/440差60-120px, 滚到哪卡渲染到哪页面总高一路涨,
+         滚动条与落点被顶着走看着卡。估算贴实测中位。 */
+      content-visibility: auto; contain-intrinsic-size: auto 505px;
     }
     @media (min-width:640px) {
       #flash-cards-grid > div, #stubborn-cards-grid > div { contain-intrinsic-size: auto 530px; }
-      #plan-grid > div { contain-intrinsic-size: auto 440px; }
+      #plan-grid > div { contain-intrinsic-size: auto 550px; }
     }
 
     /* 玻璃（保留 v1.77）：浅蓝渐变 + 模糊 + 描边/阴影/顶部高光 */
@@ -14540,20 +14543,23 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       // 渲染落高、页面总高跟着变，顶栏展开时还叠着顶栏/main 过渡，
       // 看着一卡一卡。现只定位一次，180ms 后中心偏出 80px 才纠一次；
       // 调用方先 collapseHeaderLocked 瞬间收顶栏，零过渡参与定位。
-      requestAnimationFrame(() => {
+      // v3.68 泰英: 三四跳二闪一下位置变化——定位等rAF会先画一帧
+      // 在二顶部/旧位置再跳到任务卡。同步定位, 与切页签同一帧落位,
+      // 浏览器来不及画中间位置, 直接落在任务卡不闪。
+      (() => {
         locate();
         setTimeout(() => {
           const card = document.querySelector(`#plan-grid > div[data-plan-day="${day}"]`);
           if (card) {
             const r = card.getBoundingClientRect();
-            if (Math.abs(r.top + r.height / 2 - window.innerHeight / 2) > 80) locate();
+            if (Math.abs(r.top + r.height / 2 - window.innerHeight / 2) > 160) locate(); // v3.68 阈值放宽, 小偏差不二次跳位闪
           }
           setTimeout(() => {
             const c2 = document.querySelector(`#plan-grid > div[data-plan-day="${day}"]`);
             if (c2) { c2.style.outline = ""; c2.style.outlineOffset = ""; }
           }, 1600);
         }, 180);
-      });
+      })();
     }
 
     function jumpToLatestPlanDay(event) {
@@ -18047,7 +18053,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.67";
+    const WEB_VERSION = "3.68";
     let changelogLoaded = false;
 
     function isInAppShell() {

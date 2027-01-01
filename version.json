@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.67：Day20自评0根因逐题日志整轮丢失，最近一轮日志进核心备份防再丢。",
+  "releaseNotes": "v3.68：滚动卡修任务卡估算高贴实测，三四跳二同步落位不闪。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "8a31df7b692b2463ecb8160326d8cc9c4bafca415e2de48bb9646d3cbf404a4d",
-  "webVersion": "3.67"
+  "webSha256": "192316e86bc737fd133b6c387dfd7952b3b3b0607ad5b07cfc2a73ed1a27ad75",
+  "webVersion": "3.68"
 }
