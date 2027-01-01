@@ -2087,6 +2087,54 @@
       #tab-data .learn-mode-pct { font-size:26px; }
       #tab-data .learn-group-chip { font-size:12px; padding:6px 10px; }
     }
+
+    /* v3.71 学习数据手机端真机修复（泰英视频实测 v3.70 仍右边整截被切）：
+       根因是折叠区 .learn-fold-body 用 display:grid 却没限定列宽，grid
+       自动列按子块最宽内容（图表/徽章/长行）撑开，整块比屏幕宽，右边
+       被 overflow-x:clip 裁掉；沙箱种子数据内容较窄没撑开，所以探针
+       没测出来。改法：学习数据所有容器列宽硬锁 minmax(0,1fr)、子项
+       min-width:0 可收缩、徽章/长行可换行，信息完整落在屏内。 */
+    details.learn-fold > .learn-fold-body { grid-template-columns:minmax(0,1fr); }
+    details.learn-fold > .learn-fold-body > * { min-width:0; max-width:100%; }
+    #tab-data, #tab-data .learn-section, #tab-data .learn-review-card,
+    #tab-data details.learn-fold, #quiz-history-body { min-width:0; max-width:100%; }
+    @media (max-width:640px) {
+      main { padding-left:10px !important; padding-right:10px !important; }
+      details.learn-fold > .learn-fold-body { padding:0 0 2px; }
+      #tab-data .learn-section, #tab-data .learn-review-card { padding:14px 13px; }
+      /* 所有多列网格列宽可收缩，不被内容撑宽 */
+      #tab-data .learn-stat-grid, #tab-data .learn-week-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      #tab-data .learn-mode-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #tab-data .learn-dash-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #tab-data .learn-heat-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+      #tab-data .learn-due-grid { grid-template-columns:repeat(7,minmax(0,1fr)); }
+      #tab-data .learn-verdict-grid, #tab-data .learn-wclass-grid { grid-template-columns:minmax(0,1fr); }
+      #tab-data .learn-layer-grid { grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); }
+      #tab-data .learn-chip-grid { grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); }
+      #tab-data .learn-stat-card, #tab-data .learn-week-card, #tab-data .learn-mode-card,
+      #tab-data .learn-dash-card, #tab-data .learn-layer-card, #tab-data .learn-verdict-card,
+      #tab-data .learn-chip, #tab-data .smart-bars { min-width:0; }
+      .smart-bars { flex-basis:0; }
+      .smart-bar-label { width:64px; }
+      .smart-bar-val { width:52px; }
+      /* 榜单行：徽章允许收缩换行，不把行撑出屏幕 */
+      #tab-data .learn-row { flex-wrap:wrap; }
+      #tab-data .learn-row-main { flex:1 1 180px; }
+      #tab-data .learn-wrong-badge { flex-shrink:1; white-space:normal; text-align:center; }
+      #tab-data .learn-row-pct { min-width:0; }
+      #tab-data .learn-row-sub, #tab-data .learn-note, #tab-data .learn-eval { overflow-wrap:anywhere; }
+      /* 字够大看得清：说明与榜单小字抬一档，标题不截断 */
+      #tab-data .learn-note { font-size:13px; }
+      #tab-data .learn-row-sub { font-size:13px; line-height:1.6; }
+      #tab-data .learn-section-title { font-size:16px; overflow-wrap:anywhere; }
+      #tab-data .learn-group-title { letter-spacing:.04em; overflow-wrap:anywhere; }
+      details.learn-fold > summary { overflow-wrap:anywhere; }
+      /* 图表一屏多看几轮，最新端默认可见，不靠横滚找最新 */
+      #tab-data .learn-bars-scroll .learn-bar-wrap { flex-basis:27px; }
+      #tab-data .learn-bars-scroll .learn-round-trend .learn-self-col { flex-basis:27px; }
+      #tab-data .learn-chart { grid-template-columns:28px minmax(0,1fr); }
+      #tab-data table { max-width:100%; }
+    }
 </style>
   <!-- v2.10：Tailwind v3.4.17 预编译静态 CSS（按本文件全部类名生成，含 JS 模板里的类；
        改类名后需重新生成：仓库根目录 tailwind.config.js + tailwind-input.css，
@@ -18129,7 +18177,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.70";
+    const WEB_VERSION = "3.71";
     let changelogLoaded = false;
 
     function isInAppShell() {

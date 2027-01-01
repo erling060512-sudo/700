@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.70：学习数据手机端打磨，组合胶囊收紧、走势图默认看最新一轮、日期不重叠。",
+  "releaseNotes": "v3.71：学习数据手机端真机修复，整块不再超出屏幕右边被切，信息完整显示。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "cafd9d9d196d09551424b7a49752a8d422908bcddd4148865422dae4aa72f335",
-  "webVersion": "3.70"
+  "webSha256": "538045a76de2157e49eddcc6288e891444ac5f1e4d0a877fbc23368a22fc4af8",
+  "webVersion": "3.71"
 }
