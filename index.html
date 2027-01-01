@@ -2022,6 +2022,71 @@
       #main-header > div:first-child > div { padding-top:12px !important; padding-bottom:12px !important; }
       #tab-data button { min-height:32px; }
     }
+
+    /* v3.70 学习数据手机端打磨（泰英 2027-01-01：手机显示不全、信息看着不好，
+       尤其按题库组合看）：根因是卡套卡多层内边距把 390px 吃到图表只剩
+       约276px、组合胶囊过大逐个占行、走势图默认停在最旧端最新在屏外、
+       日期轴跨年带年份互相重叠、三列数字挤压换行。手机端只收边距与
+       字阶、图表默认滚到最新（见 render 后定位），数据口径/桌面不动。 */
+    @media (max-width:640px) {
+      #tab-data { max-width:100%; }
+      #tab-data > div:first-child { padding:16px; border-radius:18px; }
+      #tab-data h2 { font-size:21px; }
+      #tab-data > div:first-child p { font-size:13px; line-height:1.65; }
+      #tab-data .learn-section, #tab-data .learn-review-card { padding:15px 14px; border-radius:18px; margin-top:10px; }
+      #quiz-history-body { gap:10px; }
+      details.learn-fold { border-radius:18px; }
+      details.learn-fold > summary { padding:13px 14px; font-size:14px; gap:8px; }
+      details.learn-fold .learn-fold-sub { display:block; margin-top:2px; font-size:11.5px; line-height:1.45; }
+      details.learn-fold > .learn-fold-body { padding:0 2px 2px; gap:10px; }
+      details.learn-fold .learn-section { margin-top:0; }
+      #tab-data .learn-section-title { font-size:15px; line-height:1.45; }
+      #tab-data .learn-title { font-size:16px; }
+      #tab-data .learn-note { font-size:12.5px; line-height:1.6; overflow-wrap:anywhere; }
+      #tab-data .learn-big { font-size:28px; }
+      #tab-data .learn-eval { padding:10px 12px; font-size:13px; line-height:1.6; }
+      /* 按题库组合看：胶囊收紧成可并排的小胶囊，长组合整行但不撑高 */
+      #tab-data .learn-group-chips { gap:6px; margin-top:10px; }
+      #tab-data .learn-group-chip { font-size:12.5px; font-weight:750; padding:7px 11px; line-height:1.35; min-height:36px; }
+      /* 图表：刻度列收窄给图区，柱宽收一档一屏多看几轮，日期只 MM-DD */
+      #tab-data .learn-chart { grid-template-columns:30px minmax(0,1fr); gap:3px; margin-top:10px; }
+      #tab-data .learn-chart-axis { font-size:10px; }
+      #tab-data .learn-bars-scroll { scrollbar-width:none; padding-bottom:2px; }
+      #tab-data .learn-bars-scroll::-webkit-scrollbar { display:none; }
+      #tab-data .learn-bars-scroll .learn-bar-wrap { flex-basis:34px; }
+      #tab-data .learn-bars-scroll .learn-round-trend .learn-self-col { flex-basis:34px; }
+      #tab-data .learn-bar-date, #tab-data .learn-self-date { font-size:9.5px; }
+      #tab-data .learn-legend { gap:5px 10px; font-size:11.5px; margin-top:6px; }
+      /* 三列数字（自评汇总/分层等）：收边距与字号，数字不换行断开 */
+      #tab-data .learn-stat-card + .learn-stat-card,
+      #tab-data .learn-week-card + .learn-week-card { padding-left:10px; margin-left:10px; }
+      #tab-data .learn-stat-num { font-size:23px; white-space:nowrap; }
+      #tab-data .learn-mode-card + .learn-mode-card { padding-left:12px; margin-left:12px; }
+      #tab-data .learn-mode-pct { font-size:29px; }
+      #tab-data .learn-dash-card { padding:10px; }
+      #tab-data .learn-dash-num { font-size:23px; white-space:nowrap; }
+      #tab-data .learn-verdict-metric { padding:10px 11px; }
+      #tab-data .learn-verdict-metric-num { font-size:21px; white-space:nowrap; }
+      /* 26天格：5列收紧，格内字不逐字断行 */
+      #tab-data .learn-heat-grid { gap:5px; margin-top:12px; }
+      #tab-data .learn-heat-cell { padding:8px 1px 7px; border-radius:12px; }
+      #tab-data .learn-heat-pct { font-size:16px; }
+      #tab-data .learn-heat-sub { font-size:9.5px; line-height:1.3; }
+      #tab-data .learn-heat-acc-label { font-size:9px; }
+      /* 榜单行与词片：徽章不挤压词义 */
+      #tab-data .learn-row { gap:8px; padding:10px 0; }
+      #tab-data .learn-chip-grid { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:7px; }
+      #tab-data .learn-funnel-row, #tab-data .learn-funnel-scale { grid-template-columns:68px minmax(0,1fr) 78px; gap:6px; }
+      #tab-data .learn-cost-date { min-width:0; }
+      #tab-data .learn-day-pct { width:auto; }
+      #tab-data table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    }
+    @media (max-width:400px) {
+      #tab-data .learn-section, #tab-data .learn-review-card { padding:13px 12px; }
+      #tab-data .learn-stat-num { font-size:21px; }
+      #tab-data .learn-mode-pct { font-size:26px; }
+      #tab-data .learn-group-chip { font-size:12px; padding:6px 10px; }
+    }
 </style>
   <!-- v2.10：Tailwind v3.4.17 预编译静态 CSS（按本文件全部类名生成，含 JS 模板里的类；
        改类名后需重新生成：仓库根目录 tailwind.config.js + tailwind-input.css，
@@ -5108,8 +5173,7 @@
       const pad = (n) => String(n).padStart(2, "0");
       const todayKey = localDateKey(nowTs || Date.now());
       const diff = learnDateDiffDays(dateKey, todayKey);
-      const base = (p[0] !== Number(todayKey.slice(0, 4)) ? p[0] + "-" : "") +
-        pad(p[1]) + "-" + pad(p[2]);
+      const base = pad(p[1]) + "-" + pad(p[2]); // v3.70 轴上只 MM-DD，跨年年份会与邻柱重叠
       const tag = diff === 0 ? "今天" : diff === 1 ? "昨天" : diff === -1 ? "明天" : "";
       return base + (tag ? "<small>" + tag + "</small>" : "");
     }
@@ -5642,9 +5706,20 @@
     }
     // ---- 学习数据页签（v2.37：统计与建议从测验页/历史弹窗搬到独立页签，
     // 进页签才渲染；成绩页「看学习数据」走 openQuizHistory 跳过来）----
+    // v3.70 手机/桌面走势图默认定位到最新一轮（左旧右新，最新在右端；
+    // 此前停在最旧端，手机上最新数据在屏外像没显示全）。只动横滚位置，
+    // 用户仍可左滑看全部历史；折叠展开/换组合后同样定位。
+    function learnScrollChartsToLatest(root) {
+      requestAnimationFrame(() => {
+        (root || document).querySelectorAll("#tab-data .learn-bars-scroll").forEach((el) => {
+          if (el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth;
+        });
+      });
+    }
     function renderLearningData() {
       renderTodayReviewCard();
       renderQuizHistory();
+      learnScrollChartsToLatest();
     }
     function openQuizHistory() {
       quizHistoryGroupKey = null; // 每次进来默认看最近一轮的题库组合
@@ -5653,6 +5728,7 @@
     function selectQuizHistoryGroup(key) {
       quizHistoryGroupKey = key;
       renderQuizHistory();
+      learnScrollChartsToLatest();
     }
     // v3.42: 点热力格弹窗看单日详情, 不在页面摊开
     function selectLearnDay(day) {
@@ -9404,6 +9480,7 @@
         if (!window.__learnOpenFolds.includes(title)) window.__learnOpenFolds.push(title);
         window.__learnClosedFolds = window.__learnClosedFolds.filter((t) => t !== title);
         renderLazyFoldBody(d.querySelector("[data-lazy-fold]"));
+        learnScrollChartsToLatest(d);
       } else {
         window.__learnOpenFolds = window.__learnOpenFolds.filter((t) => t !== title);
         if (!window.__learnClosedFolds.includes(title)) window.__learnClosedFolds.push(title);
@@ -9412,6 +9489,7 @@
     }, true);
     function restoreOpenLazyFolds() {
       document.querySelectorAll("details.learn-fold[open] [data-lazy-fold]").forEach(renderLazyFoldBody);
+      learnScrollChartsToLatest();
     }
     // v3.49 整体审查: 口径集中说明, 防各区块数字对不上时误读
     function learnGuideHtml() {
@@ -18051,7 +18129,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.69";
+    const WEB_VERSION = "3.70";
     let changelogLoaded = false;
 
     function isInAppShell() {
