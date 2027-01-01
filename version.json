@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.60：纠正跳到当天——只选单天词库时闪卡/测验出现按钮，点后跳打卡页签该天任务卡附近勾选；多天/特殊组不出现。",
+  "releaseNotes": "v3.61：修上下滚一闪一闪——离屏卡估算高贴近实际卡高（手机550/电脑530），滚动锚定全宽度关。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "10b28edc707d4757ffa4b5fa0410286be38b218444afe94537ff6cd7ae742964",
-  "webVersion": "3.60"
+  "webSha256": "150b4a2df8ffd10b85aec722888634e75f522b4423e8705cecfb109270c687bf",
+  "webVersion": "3.61"
 }

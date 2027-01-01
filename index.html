@@ -1556,9 +1556,9 @@
       #btn-haptics { width: 98px; }
     }
     .fps-btn.fps-on { background: rgba(96,165,250,0.85) !important; color: #ffffff !important; }
-    @media (max-width: 1023.98px) {
-      html { overflow-anchor: none; }
-    }
+    /* v3.61：滚动锚定全宽度关——电脑端此前 auto，离屏卡估算高变真实高时
+       浏览器顺手改 scrollTop 补偿，上下滚看着一闪一闪（泰英空间实测） */
+    html { overflow-anchor: none; }
     #fps-badge {
       /* v2.40 L4：固定宽度，数字位数变化不撑动胶囊 */
       width: 76px; box-sizing: border-box; text-align: center;
@@ -1578,13 +1578,13 @@
     /* v2.40：离屏估算高上调接近实际（词卡约 460、计划约 420；sm 以上字号
        变大再高一档）——估算与实际差太多时滚动条/落点漂移、连读钉卡要纠偏 */
     #flash-cards-grid > div, #stubborn-cards-grid > div {
-      content-visibility: auto; contain-intrinsic-size: auto 460px;
+      content-visibility: auto; contain-intrinsic-size: auto 550px;
     }
     #plan-grid > div {
       content-visibility: auto; contain-intrinsic-size: auto 420px;
     }
     @media (min-width:640px) {
-      #flash-cards-grid > div, #stubborn-cards-grid > div { contain-intrinsic-size: auto 480px; }
+      #flash-cards-grid > div, #stubborn-cards-grid > div { contain-intrinsic-size: auto 530px; }
       #plan-grid > div { contain-intrinsic-size: auto 440px; }
     }
 
@@ -17704,7 +17704,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.60";
+    const WEB_VERSION = "3.61";
     let changelogLoaded = false;
 
     function isInAppShell() {
