@@ -2522,6 +2522,8 @@
           </p>
         </div>
         <div class="ctrl-row flex flex-wrap items-center gap-2 shrink-0">
+          <!-- v3.64 泰英：二最开始加跳到最新，不用滚轮翻到最新任务卡 -->
+          <button type="button" id="plan-jump-latest-btn" onclick="jumpToLatestPlanDay(event)" title="跳到最新一天的任务卡附近" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border-2 border-blue-200 transition">📍 跳到最新</button>
           <button onclick="setPlanFilter('all')" id="plan-filter-all" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-[#1e3a8a] text-white transition">全部26天</button>
           <button onclick="setPlanFilter('todo')" id="plan-filter-todo" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">未完成</button>
           <button onclick="setPlanFilter('done')" id="plan-filter-done" class="whitespace-nowrap shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">已完成</button>
@@ -14395,14 +14397,35 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       if (day) btn.title = `跳到打卡计划 Day ${day} 任务卡附近，方便勾选`;
     }
 
-    function jumpToSelectedDayCheckin(kind, event) {
-      if (event) event.stopPropagation();
-      const day = singleSelectedDay(kind);
-      if (!day) return;
-      if (bankDropdownOpen) closeBankDropdown(bankDropdownOpen);
-      // 打卡筛选若把这张卡藏了，先回全部，保证落点卡一定在
-      if (planFilter !== "all") setPlanFilter("all");
-      jumpToTab("tab-plan");
+    // v3.64 泰英：二最开始「跳到最新」——最新=进度前沿：已开始
+    // （有已掌握词/打过卡/测过）最靠后的一天；那天已全部掌握且
+    // 三段打卡全勾则算下一天；封顶 Day 26、无进度 Day 1。点后滚到
+    // 该天任务卡居中高亮，不用滚轮一页页翻。只导航不改任何状态。
+    function latestPlanDay() {
+      const mastered = masteredSet();
+      const quizzedDays = new Set();
+      (appState.quizHistory || []).forEach(h => {
+        quizHistoryScopes(h).forEach(sc => {
+          const mm = /^DAY_(\d+)$/.exec(sc || "");
+          if (mm) quizzedDays.add(Number(mm[1]));
+        });
+      });
+      let latest = 1;
+      PLAN_DAYS.forEach(item => {
+        const dayWords = VOCAB_DATA.filter(w => w.day === item.day);
+        const started = dayWords.some(w => mastered.has(w.id))
+          || [0, 1, 2].some(i => appState.checkedTasks[`${item.day}-${i}`])
+          || quizzedDays.has(item.day);
+        if (started) latest = Math.max(latest, item.day);
+      });
+      const words = VOCAB_DATA.filter(w => w.day === latest);
+      const allMastered = words.length > 0 && words.every(w => mastered.has(w.id));
+      const allChecked = [0, 1, 2].every(i => appState.checkedTasks[`${latest}-${i}`]);
+      if (allMastered && allChecked) latest = Math.min(26, latest + 1);
+      return latest;
+    }
+
+    function scrollToPlanDayCard(day) {
       const locate = () => {
         const card = document.querySelector(`#plan-grid > div[data-plan-day="${day}"]`);
         if (!card) return;
@@ -14423,6 +14446,25 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
           if (card) { card.style.outline = ""; card.style.outlineOffset = ""; }
         }, 1600);
       }, 320);
+    }
+
+    function jumpToLatestPlanDay(event) {
+      if (event) event.stopPropagation();
+      const day = latestPlanDay();
+      // 打卡筛选若把这张卡藏了，先回全部，保证落点卡一定在
+      if (planFilter !== "all") setPlanFilter("all");
+      scrollToPlanDayCard(day);
+    }
+
+    function jumpToSelectedDayCheckin(kind, event) {
+      if (event) event.stopPropagation();
+      const day = singleSelectedDay(kind);
+      if (!day) return;
+      if (bankDropdownOpen) closeBankDropdown(bankDropdownOpen);
+      // 打卡筛选若把这张卡藏了，先回全部，保证落点卡一定在
+      if (planFilter !== "all") setPlanFilter("all");
+      jumpToTab("tab-plan");
+      scrollToPlanDayCard(day);
     }
 
     function toggleBankDropdown(kind, event) {
@@ -17895,7 +17937,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.63";
+    const WEB_VERSION = "3.64";
     let changelogLoaded = false;
 
     function isInAppShell() {

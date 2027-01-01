@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.63：六学习数据选词库紧挨显示正确率与自评，反应/慢榜挪后；自评猜对/猜错、推对/推错分开统计。",
+  "releaseNotes": "v3.64：二打卡计划最开始加「跳到最新」，点后跳到最新一天任务卡附近，不用滚轮翻。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "8f67f73a3e71dfe536f2a804b1df302288af5ae24f1352e0f6caa8e3a7911935",
-  "webVersion": "3.63"
+  "webSha256": "ac7fef27f405f678d7957df78a699015342fd37563acceb3dbbe199c255d9503",
+  "webVersion": "3.64"
 }
