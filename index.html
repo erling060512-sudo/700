@@ -5450,8 +5450,15 @@
         appState.quizHistory = appState.quizHistory.slice(-QUIZ_HISTORY_LIMIT);
       }
       quizState.historyRecorded = true;
+      // v3.67 泰英存档实锤: Day20轮次历史在、逐题日志整轮不在存档里
+      // (日志存IndexedDB与核心分开落盘, 一边丢了自评就全0/0且找不回)。
+      // 最近一轮逐题日志另存一份进核心存档(几十条可选字段), 加载时
+      // 合并回answerLog, 整轮日志不再只押在IndexedDB一边。
+      appState.lastRoundLog = (appState.answerLog || [])
+        .filter((e) => e && Number(e.q) === Number(quizState.logRoundId)).slice(-200);
       if (learningSaveTimer) { clearTimeout(learningSaveTimer); learningSaveTimer = null; }
-      saveState();
+      saveState(true);
+      if (typeof logsIdbPutAll === "function") logsIdbPutAll(); // 整轮完成立刻落IDB, 不等800ms合并
       return true;
     }
     // ---- 导入合并口径（智能合并用；覆盖导入直接用解析结果，见 applyImportedData）----
@@ -8922,8 +8929,11 @@
       if (roundRatingCache && roundRatingCache.key === cacheKey) return roundRatingCache.value;
       const groups = new Map();
       appState.answerLog.forEach((e) => {
-        if (!e || !e.q) return;
-        const qn = Number(e.q) || e.q; // q/roundId 类型归一(导入/空间同步可能一数字一字符串)
+        if (!e) return;
+        // v3.67: 无 q 的日志(空间/导入可能丢轮次号)按模式+组合+日期归组,
+        // 不再整条跳过——跳过会让最新一轮自评汇总全0/0。
+        const qn = Number(e.q) || e.q || ("noq|" + (e.m === "zh" ? "zh" : "en") + "|" +
+          String(e.s || "") + "|" + Math.floor((Number(e.t) > 1e11 ? Number(e.t) / 1000 : Number(e.t) || 0) / 86400));
         const tSec = Number(e.t) > 1e11 ? Math.floor(Number(e.t) / 1000) : Number(e.t) || 0;
         const g = groups.get(qn) || { q: qn, entries: [], mode: e.m === "zh" ? "zh" : "en",
           scopeKey: String(e.s || "").split("+").filter(Boolean).sort().join("|"),
@@ -9015,6 +9025,24 @@
           if (days.size && overlap < cand.entries.length * 0.8) return;
           const score = overlap * 1e12 + cand.lastT;
           if (score > bestScore) { bestScore = score; best = cand; }
+        });
+        claim(i, best);
+      });
+      // v3.67 第四遍: 前三遍全落空(题数/答对数对不上、时间窗外)时,
+      // 同模式+同组合+带自评的未认领组按完成时间最近认领, 不让有自评
+      // 的最新一轮显示全0/0。只认完成前后7天内、且组里确有自评的。
+      list.forEach((h, i) => {
+        if (result[i]) return;
+        const finishSec = Math.floor(quizHistoryTsMs(h) / 1000);
+        const scopeKey = quizHistoryGroupKeyOf(h);
+        const mode = h.mode === "zh" ? "zh" : "en";
+        let best = null, bestDist = Infinity;
+        groups.forEach((cand) => {
+          if (used.has(cand.q) || cand.mode !== mode || cand.scopeKey !== scopeKey) return;
+          if (!cand.entries.some((e) => e.g === 0 || e.g === 1 || e.g === 2)) return;
+          const dist = Math.abs(cand.lastT - finishSec);
+          if (dist > 7 * 86400 || dist >= bestDist) return;
+          bestDist = dist; best = cand;
         });
         claim(i, best);
       });
@@ -9474,6 +9502,11 @@
     function renderQuizHistory() {
 
       ensureLearningData();
+      if (Array.isArray(appState.lastRoundLog) && appState.lastRoundLog.length &&
+          !(appState.answerLog || []).some((e) => e && appState.lastRoundLog[0] && Number(e.q) === Number(appState.lastRoundLog[0].q))) {
+        appState.answerLog = mergeAnswerLog(appState.answerLog, appState.lastRoundLog); // v3.67 IDB没回来先用核心最近一轮
+        roundRatingCache = null;
+      }
       const body = document.getElementById("quiz-history-body");
       if (!body) return;
       const hist = [...appState.quizHistory].sort((a, b) => quizHistoryTsMs(a) - quizHistoryTsMs(b)); // v3.65 秒/毫秒归一排序, 秒级t不被排到最旧
@@ -9841,6 +9874,25 @@
         a.ratedWrong += st.ratedWrong; a.logWrong += st.logWrong; } return a; },
         { know: 0, derived: 0, guess: 0, ratedCorrect: 0, logCorrect: 0,
           wrongDerived: 0, wrongGuess: 0, ratedWrong: 0, logWrong: 0 });
+      // v3.67: 轮次对齐仍全零时直接按组合扫逐题日志现算汇总兜底,
+      // 有自评记录就显示, 不再全0/0误导(泰英Day20刷新仍无数据)。
+      if (!comboSelf.ratedCorrect && !comboSelf.ratedWrong) {
+        const wd = new Map(VOCAB_DATA.map((w) => [w.id, w.day]));
+        const singleDay = /^DAY_(\d+)$/.exec(quizHistoryGroupKey);
+        (appState.answerLog || []).forEach((e) => {
+          if (!e || (e.g !== 0 && e.g !== 1 && e.g !== 2)) return;
+          const sk = String(e.s || "").split("+").filter(Boolean).sort().join("|");
+          const inScope = sk === quizHistoryGroupKey ||
+            (singleDay && wd.get(e.w) === Number(singleDay[1]) &&
+             groupHist.some((h) => Math.abs((Number(e.t) > 1e11 ? Number(e.t) / 1000 : Number(e.t) || 0) -
+               Math.floor(quizHistoryTsMs(h) / 1000)) <= 86400));
+          if (!inScope) return;
+          if (Number(e.c) === 1) { comboSelf.logCorrect++; comboSelf.ratedCorrect++;
+            if (e.g === 2) comboSelf.know++; else if (e.g === 1) comboSelf.derived++; else comboSelf.guess++; }
+          else { comboSelf.logWrong++; comboSelf.ratedWrong++;
+            if (e.g === 1) comboSelf.wrongDerived++; else if (e.g === 0) comboSelf.wrongGuess++; }
+        });
+      }
       const comboSelfHtml = '<div class="learn-section"><div class="learn-section-title">「' +
         escapeHtml(groupLabel) + '」自评汇总（猜对 / 猜错分开）</div>' +
         '<div class="learn-stat-grid">' +
@@ -10399,7 +10451,8 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         wordLastAnswer: parsedWordLastAnswer,
         dailySnapshots: parsedDailySnapshots,
         stubbornDismissedAt: parsedStubbornDismissedAt,
-        answerLog: parsedAnswerLog,
+        answerLog: parsedAnswerLog.concat((Array.isArray(root.lastRoundLog) ? root.lastRoundLog : []).filter((e) => e && e.w && e.t && !parsedAnswerLog.some((x) => x.w === e.w && x.t === e.t && x.q === e.q))), // v3.67 导入合并最近一轮核心备份
+        lastRoundLog: Array.isArray(root.lastRoundLog) ? root.lastRoundLog.slice(-200) : [],
         studyEventLog: parsedStudyEventLog,
         summary: {
           daysTouched: activeDaySet.size,
@@ -10541,6 +10594,8 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       // 与内存（localStorage 旧日志/刚答的题）合并去重，不丢任何一边
       const _beforeAl = (appState.answerLog||[]).length, _beforeEv = (appState.studyEventLog||[]).length;
       if (Array.isArray(al) && al.length) appState.answerLog = mergeAnswerLog(al, appState.answerLog);
+      if (Array.isArray(appState.lastRoundLog) && appState.lastRoundLog.length)
+        appState.answerLog = mergeAnswerLog(appState.answerLog, appState.lastRoundLog); // v3.67 核心里最近一轮日志合并回
       if (Array.isArray(ev) && ev.length) appState.studyEventLog = mergeStudyEventLog(ev, appState.studyEventLog);
       selfRatingCache = null; recallCache = null;
       // v3.44 性能: 合并没变化就不全量重写 IDB+localStorage(此前每次打开都写)
@@ -10592,7 +10647,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       updateTopDashboard();
     }
     window.addEventListener("pagehide", () => { flushSaveState(); logsIdbPutAll(); });
-    document.addEventListener("visibilitychange", () => { if (document.hidden) flushSaveState(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) { flushSaveState(); logsIdbPutAll(); } }); // v3.67 切后台立刻落日志, 不等800ms
 
     // =========================================================================
     // 6. 手机端顶部导航栏智能防遮挡
@@ -17761,6 +17816,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         stubbornDismissedAt: appState.stubbornDismissedAt || {},
         // v2.42/v2.45：逐题日志全量导出不截断（上限内全量，含 g 自评；旧版导入忽略、新版照常恢复）
         answerLog: Array.isArray(appState.answerLog) ? appState.answerLog : [],
+        lastRoundLog: Array.isArray(appState.lastRoundLog) ? appState.lastRoundLog : [], // v3.67 最近一轮日志核心备份(可选)
         studyEventLog: Array.isArray(appState.studyEventLog) ? appState.studyEventLog : [], // v3.21 补导出（此前漏带）
         // v2.34：结构化汇总（可选字段，导入忽略、旧版忽略未知字段照常导入）
         learningSummary: (() => { try { return buildLearningSummary(exportedAt); } catch (e) { return { "说明": "汇总生成异常，原始数据完整保留" }; } })()
@@ -17991,7 +18047,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.66";
+    const WEB_VERSION = "3.67";
     let changelogLoaded = false;
 
     function isInAppShell() {

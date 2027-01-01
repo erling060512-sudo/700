@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.66：二跳到最新点后顶栏收起锁定，定位只做一次修卡顿。",
+  "releaseNotes": "v3.67：Day20自评0根因逐题日志整轮丢失，最近一轮日志进核心备份防再丢。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "21db0d18ad4ce780a3433eace81bf9d8de6dcc280cf46aee25025a05a0c5adc7",
-  "webVersion": "3.66"
+  "webSha256": "8a31df7b692b2463ecb8160326d8cc9c4bafca415e2de48bb9646d3cbf404a4d",
+  "webVersion": "3.67"
 }
