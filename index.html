@@ -4881,6 +4881,7 @@
       appState.answerLog.push(entry);
       selfRatingCache = null;
       recallCache = null;
+      roundRatingCache = null; // v3.65 新题进日志, 轮次自评缓存失效
       // 超上限分块滚掉最旧 1000 条，避免到顶后每答一题都搬 5 万条数组
       if (appState.answerLog.length > ANSWER_LOG_LIMIT + 1000) {
         appState.answerLog.splice(0, appState.answerLog.length - ANSWER_LOG_LIMIT);
@@ -4937,6 +4938,7 @@
       if (e.c !== 1 && level === 2) return;
       e.g = level;
       selfRatingCache = null;
+      roundRatingCache = null; // v3.65 改自评不改日志条数, 必须清轮次缓存否则六里还是旧数/0
       const row = btnEl && btnEl.closest ? btnEl.closest(".self-rate-row") : null;
       if (row) row.querySelectorAll(".self-rate-btn").forEach((b) => {
         b.classList.remove("picked-know", "picked-derived", "picked-guess");
@@ -4955,6 +4957,7 @@
       if (!e || (mark !== 0 && mark !== 1 && mark !== 2)) return;
       e.h = mark;
       recallCache = null;
+      roundRatingCache = null; // v3.65 同自评
       const row = btnEl && btnEl.closest ? btnEl.closest(".recall-rate-row") : null;
       if (row) row.querySelectorAll(".self-rate-btn").forEach((b) => {
         b.classList.remove("picked-know", "picked-derived", "picked-guess");
@@ -5269,13 +5272,14 @@
       const logRounds = new Map();
       ((typeof appState !== "undefined" && appState.answerLog) || []).forEach((e) => {
         if (!e || !e.q) return;
-        const g = logRounds.get(e.q) || { q: e.q, mode: e.m === "zh" ? "zh" : "en",
+        const qn = Number(e.q) || e.q; // v3.65 q/roundId 可能一数字一字符串, 归一再对
+        const g = logRounds.get(qn) || { q: qn, mode: e.m === "zh" ? "zh" : "en",
           scopeKey: String(e.s || "").split("+").filter(Boolean).sort().join("|"),
           firstT: e.t, lastT: e.t, count: 0, correct: 0, f0: 0, f1: 0 };
         g.firstT = Math.min(g.firstT, e.t); g.lastT = Math.max(g.lastT, e.t);
         g.count++; if (e.c === 1) g.correct++;
         if (e.f === 0) g.f0++; else if (e.f === 1) g.f1++;
-        logRounds.set(e.q, g);
+        logRounds.set(qn, g);
       });
       const logList = [...logRounds.values()].sort((a, b) => a.firstT - b.firstT);
       const usedLog = new Set();
@@ -5286,7 +5290,8 @@
         const mode = h.mode === "zh" ? "zh" : "en";
         const scopeKey = quizHistoryGroupKeyOf(h);
         let g = null;
-        if (h.roundId && logRounds.has(h.roundId) && !usedLog.has(h.roundId)) g = logRounds.get(h.roundId);
+        const hRid = Number(h.roundId) || h.roundId;
+        if (hRid && logRounds.has(hRid) && !usedLog.has(hRid)) g = logRounds.get(hRid);
         if (!g) {
           const finishSec = Math.floor(quizHistoryTsMs(h) / 1000);
           const exact = logList.filter((c) => !usedLog.has(c.q) && c.mode === mode &&
@@ -8908,17 +8913,23 @@
     let roundRatingCache = null;
     function computeRoundRatingStats(hist) {
       ensureLearningData();
-      const cacheKey = (hist || []).length + "|" + appState.answerLog.length + "|" +
+      // v3.65 泰英截图 Day20 自评全0/0: 缓存键只看条数, 改自评/补日志
+      // 后可能命中旧结果; 现键里带已评数, 且改自评处主动清缓存。
+      let ratedN = 0;
+      appState.answerLog.forEach((e) => { if (e && e.g !== undefined && e.g !== null) ratedN++; });
+      const cacheKey = (hist || []).length + "|" + appState.answerLog.length + "|" + ratedN + "|" +
         ((hist && hist.length) ? hist[hist.length - 1].t : 0);
       if (roundRatingCache && roundRatingCache.key === cacheKey) return roundRatingCache.value;
       const groups = new Map();
       appState.answerLog.forEach((e) => {
         if (!e || !e.q) return;
-        const g = groups.get(e.q) || { q: e.q, entries: [], mode: e.m === "zh" ? "zh" : "en",
+        const qn = Number(e.q) || e.q; // q/roundId 类型归一(导入/空间同步可能一数字一字符串)
+        const tSec = Number(e.t) > 1e11 ? Math.floor(Number(e.t) / 1000) : Number(e.t) || 0;
+        const g = groups.get(qn) || { q: qn, entries: [], mode: e.m === "zh" ? "zh" : "en",
           scopeKey: String(e.s || "").split("+").filter(Boolean).sort().join("|"),
-          firstT: e.t, lastT: e.t };
-        g.entries.push(e); g.firstT = Math.min(g.firstT, e.t); g.lastT = Math.max(g.lastT, e.t);
-        groups.set(e.q, g);
+          firstT: tSec, lastT: tSec };
+        g.entries.push(e); g.firstT = Math.min(g.firstT, tSec); g.lastT = Math.max(g.lastT, tSec);
+        groups.set(qn, g);
       });
       const used = new Set();
       const statsOf = (entries) => {
@@ -8928,21 +8939,21 @@
           before: 0, after: 0, miss: 0, ratedRecallCorrect: 0,
           wrongBefore: 0, wrongAfter: 0, wrongMiss: 0, ratedRecallWrong: 0 };
         entries.forEach((e) => {
-          if (e.c === 1) {
+          if (Number(e.c) === 1) {
             st.logCorrect++;
-            if (e.g === 2) { st.know++; st.ratedCorrect++; }
-            else if (e.g === 1) { st.derived++; st.ratedCorrect++; }
-            else if (e.g === 0) { st.guess++; st.ratedCorrect++; }
-            if (e.h === 1) { st.before++; st.ratedRecallCorrect++; }
-            else if (e.h === 0) { st.after++; st.ratedRecallCorrect++; }
-            else if (e.h === 2) { st.miss++; st.ratedRecallCorrect++; }
+            if (Number(e.g) === 2) { st.know++; st.ratedCorrect++; }
+            else if (Number(e.g) === 1) { st.derived++; st.ratedCorrect++; }
+            else if (Number(e.g) === 0) { st.guess++; st.ratedCorrect++; }
+            if (Number(e.h) === 1) { st.before++; st.ratedRecallCorrect++; }
+            else if (Number(e.h) === 0) { st.after++; st.ratedRecallCorrect++; }
+            else if (Number(e.h) === 2) { st.miss++; st.ratedRecallCorrect++; }
           } else {
             st.logWrong++;
-            if (e.g === 1) { st.wrongDerived++; st.ratedWrong++; }
-            else if (e.g === 0) { st.wrongGuess++; st.ratedWrong++; }
-            if (e.h === 1) { st.wrongBefore++; st.ratedRecallWrong++; }
-            else if (e.h === 0) { st.wrongAfter++; st.ratedRecallWrong++; }
-            else if (e.h === 2) { st.wrongMiss++; st.ratedRecallWrong++; }
+            if (Number(e.g) === 1) { st.wrongDerived++; st.ratedWrong++; }
+            else if (Number(e.g) === 0) { st.wrongGuess++; st.ratedWrong++; }
+            if (Number(e.h) === 1) { st.wrongBefore++; st.ratedRecallWrong++; }
+            else if (Number(e.h) === 0) { st.wrongAfter++; st.ratedRecallWrong++; }
+            else if (Number(e.h) === 2) { st.wrongMiss++; st.ratedRecallWrong++; }
           }
         });
         const sh = pctShares([st.know, st.derived, st.guess]);
@@ -8955,29 +8966,57 @@
         st.recallCoveragePct = st.logCorrect ? Math.round((st.ratedRecallCorrect / st.logCorrect) * 100) : null;
         return st;
       };
-      const result = (hist || []).map((h) => {
-        let g = null;
-        if (h.roundId && groups.has(h.roundId) && !used.has(h.roundId)) g = groups.get(h.roundId);
-        if (!g) {
-          const finishSec = Math.floor(h.t / 1000);
-          const scopeKey = quizHistoryGroupKeyOf(h);
-          const mode = h.mode === "zh" ? "zh" : "en";
-          let best = null, bestScore = -Infinity;
-          groups.forEach((cand) => {
-            if (used.has(cand.q) || cand.mode !== mode || cand.scopeKey !== scopeKey) return;
-            if (cand.q > finishSec + 5 || cand.lastT > finishSec + 300) return;
-            const correct = cand.entries.filter((e) => e.c === 1).length;
-            let score = cand.lastT;
-            if (cand.entries.length === h.total) score += 1e12;
-            if (correct === h.correct) score += 1e11;
-            score -= Math.abs(cand.entries.length - h.total) * 1e9;
-            if (score > bestScore) { bestScore = score; best = cand; }
-          });
-          g = best;
-        }
-        if (!g) return null;
-        used.add(g.q);
-        return statsOf(g.entries);
+      const list = hist || [];
+      const result = new Array(list.length).fill(null);
+      const claim = (i, g) => { if (!g) return false; used.add(g.q); result[i] = statsOf(g.entries); return true; };
+      // 第一遍只认 roundId 精确对齐, 免得靠时间兜底的旧轮先抢走新轮日志组
+      list.forEach((h, i) => {
+        const rid = Number(h.roundId) || h.roundId;
+        if (rid && groups.has(rid) && !used.has(rid)) claim(i, groups.get(rid));
+      });
+      // 第二遍兜底: 同模式+同组合+时间窗。完成时间用 quizHistoryTsMs
+      // 归一秒/毫秒——此前直接 h.t/1000, 秒级时间戳算到1970年,
+      // 兜底永远对不上, 最新一轮自评就全0/0(Day20截图)。
+      list.forEach((h, i) => {
+        if (result[i]) return;
+        const finishSec = Math.floor(quizHistoryTsMs(h) / 1000);
+        const scopeKey = quizHistoryGroupKeyOf(h);
+        const mode = h.mode === "zh" ? "zh" : "en";
+        let best = null, bestScore = -Infinity;
+        groups.forEach((cand) => {
+          if (used.has(cand.q) || cand.mode !== mode || cand.scopeKey !== scopeKey) return;
+          if (cand.firstT > finishSec + 5 || cand.lastT > finishSec + 300) return;
+          const correct = cand.entries.filter((e) => Number(e.c) === 1).length;
+          let score = cand.lastT;
+          if (cand.entries.length === h.total) score += 1e12;
+          if (correct === h.correct) score += 1e11;
+          score -= Math.abs(cand.entries.length - h.total) * 1e9;
+          if (score > bestScore) { bestScore = score; best = cand; }
+        });
+        claim(i, best);
+      });
+      // 第三遍最后兜底: 组合标识对不上(如日志记DAYWRONG/特殊组)时,
+      // 按题数+答对数+完成时间窗+词所属天重合认领, 只认没被认领的组
+      const wordDay = new Map(VOCAB_DATA.map((w) => [w.id, w.day]));
+      list.forEach((h, i) => {
+        if (result[i]) return;
+        const finishSec = Math.floor(quizHistoryTsMs(h) / 1000);
+        const mode = h.mode === "zh" ? "zh" : "en";
+        const days = new Set(quizHistoryScopes(h).map((x) => /^DAY_(\d+)$/.exec(x)).filter(Boolean).map((m) => Number(m[1])));
+        let best = null, bestScore = -Infinity;
+        groups.forEach((cand) => {
+          if (used.has(cand.q) || cand.mode !== mode) return;
+          if (cand.entries.length !== h.total) return;
+          if (cand.firstT > finishSec + 5 || cand.lastT > finishSec + 300) return;
+          if (finishSec - cand.lastT > 86400) return;
+          const correct = cand.entries.filter((e) => Number(e.c) === 1).length;
+          if (correct !== h.correct) return;
+          const overlap = days.size ? cand.entries.filter((e) => days.has(wordDay.get(e.w))).length : 0;
+          if (days.size && overlap < cand.entries.length * 0.8) return;
+          const score = overlap * 1e12 + cand.lastT;
+          if (score > bestScore) { bestScore = score; best = cand; }
+        });
+        claim(i, best);
       });
       roundRatingCache = { key: cacheKey, value: result };
       return result;
@@ -9437,7 +9476,7 @@
       ensureLearningData();
       const body = document.getElementById("quiz-history-body");
       if (!body) return;
-      const hist = [...appState.quizHistory].sort((a, b) => a.t - b.t);
+      const hist = [...appState.quizHistory].sort((a, b) => quizHistoryTsMs(a) - quizHistoryTsMs(b)); // v3.65 秒/毫秒归一排序, 秒级t不被排到最旧
       const capNote = '<div class="learn-section"><div class="learn-section-title">学习记录保留</div>' +
         '<div class="smart-bars">' +
         smartBarRowHtml("逐题日志", appState.answerLog.length / ANSWER_LOG_LIMIT,
@@ -9510,7 +9549,7 @@
       hist.forEach((h) => {
         const key = quizHistoryGroupKeyOf(h);
         const g = groupMap.get(key) || { key, label: quizScopeLabelFor(quizHistoryScopes(h)), rounds: 0, latestT: 0 };
-        g.rounds++; g.latestT = Math.max(g.latestT, h.t);
+        g.rounds++; g.latestT = Math.max(g.latestT, quizHistoryTsMs(h));
         groupMap.set(key, g);
       });
       const groups = Array.from(groupMap.values()).sort((a, b) => b.latestT - a.latestT);
@@ -17937,7 +17976,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.64";
+    const WEB_VERSION = "3.65";
     let changelogLoaded = false;
 
     function isInAppShell() {

@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.64：二打卡计划最开始加「跳到最新」，点后跳到最新一天任务卡附近，不用滚轮翻。",
+  "releaseNotes": "v3.65：修六最新一轮自评全0/0——轮次与逐题日志对齐归一秒/毫秒与roundId类型，改自评清缓存。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "ac7fef27f405f678d7957df78a699015342fd37563acceb3dbbe199c255d9503",
-  "webVersion": "3.64"
+  "webSha256": "f2bd9c364b0c45310d667cc269ba3abe74c0f122cdb1d20f51ecb94e29e307ab",
+  "webVersion": "3.65"
 }
