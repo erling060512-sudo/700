@@ -1754,7 +1754,7 @@
     html.dark input:focus, html.dark select:focus, html.dark textarea:focus { border-color: #60a5fa; }
     html.dark .quiz-timer-track { background-color: #334155; }
     /* C 下拉面板盖过返回顶部（面板 z46 > 返回顶部 45，仍低于连读条/弹窗） */
-    #flash-bank-panel, #quiz-bank-panel { z-index: 46; }
+    #flash-bank-panel, #quiz-bank-panel, #stubborn-day-panel { z-index: 46; }
     /* C 弹窗统一：最高 calc(100dvh-32px)、内部滚动、安全区内边距；
        更新日志去掉内层双滚（只外层滚） */
     #word-popup-modal, #backup-modal, #changelog-modal, #about-modal,
@@ -2848,7 +2848,7 @@
             </div>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+        <div class="relative flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
           <div class="ctrl-capsule bg-white p-1 rounded-xl flex items-center border border-slate-200">
             <button onclick="setStubbornSubTab('main')" id="sb-subtab-main" class="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold bg-rose-600 text-white transition">
               📕 错题本 (<span id="sb-subtab-main-count">0</span>)
@@ -2857,7 +2857,21 @@
               ✅ 已掌握 (<span id="sb-subtab-mastered-count">0</span>)
             </button>
           </div>
-          <span class="text-xs sm:text-sm text-slate-500">错过、后来标为已掌握的词收在“已掌握”里；再答错会自动回到错题本。</span>
+          <!-- v3.62 泰英：顽固生词本按天筛选——只列当前栏有词的天（主栏=有错题的天，
+               已掌握栏=有已攻克词的天）并标词数；点行单选直达、勾小方框多选暂存、
+               点底部「开始使用这个筛选」胶囊确认，跟闪卡/测验词库选择同一套口径；
+               不选=全部。面板锚定本行左缘（手机整宽不溢出），DOM 在按钮容器内
+               保证点面板不被当成点外面关掉 -->
+          <div id="stubborn-day-dropdown">
+            <button type="button" id="stubborn-day-btn" onclick="toggleStubbornDayDropdown(event)" class="whitespace-nowrap shrink-0 bg-slate-50 border-2 border-slate-300 focus:border-rose-600 text-slate-900 text-xs sm:text-sm font-extrabold rounded-xl pl-3.5 pr-2.5 py-2 focus:outline-none cursor-pointer flex items-center gap-1.5">
+              <span id="stubborn-day-btn-label">📅 按天筛选：全部</span>
+              <span class="text-slate-500 shrink-0">▼</span>
+            </button>
+            <div id="stubborn-day-panel" class="hidden absolute z-40 left-0 right-0 sm:right-auto sm:w-[380px] mt-2 bg-white border-2 border-slate-300 rounded-2xl shadow-xl max-h-[60vh] overflow-y-auto pb-28">
+              <!-- JS 动态渲染 -->
+            </div>
+          </div>
+          <span class="text-xs sm:text-sm text-slate-500">错过、后来标为已掌握的词收在“已掌握”里；再答错会自动回到错题本。按天筛选只列有错题的天，可单选也可勾选多天。</span>
         </div>
       </div>
 
@@ -4721,6 +4735,11 @@
     let stubbornViewMode = "grid"; // 错题本视图：仅内存变量；"grid"（两列默认）| "single"（一次一张卡片）
     let stubbornSingleIndex = 0;
     let stubbornSubTab = "main"; // 错题本子栏（v1.12）：仅内存；"main"（还在错题本里的词）| "mastered"（错过、已标记掌握的词）
+    // v3.62 泰英：顽固生词本按天筛选——仅内存（同排序/打乱/视图/子栏，不入存档），
+    // 主栏/已掌握栏各一份已应用天数，空数组=全部；勾选先暂存 stubbornDayStaged，
+    // 点底部胶囊才应用（同 v3.06 词库多选口径），点行单选直达不走暂存。
+    let stubbornDayFilter = { main: [], mastered: [] };
+    let stubbornDayStaged = null; // 面板开着时的暂存天数数组，关面板丢弃
     let headerCollapsed = false;
 
     // 连读控制器
@@ -13850,7 +13869,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
           sBtn.textContent = "⏹ 停止连读";
           sBtn.className = "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         } else {
-          sBtn.textContent = "▶️ 连读全部错题";
+          sBtn.textContent = stubbornBatchLabel(); // v3.62：按天筛选时文案带筛选词数
           sBtn.className = "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-[#1e3a8a] hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         }
       }
@@ -14390,6 +14409,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
 
     function toggleBankDropdown(kind, event) {
       if (event) event.stopPropagation();
+      if (bankDropdownOpen === "stubborn") closeBankDropdown("stubborn"); // v3.62：错题按天面板开着先关它，别留孤儿面板
       const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
       const other = document.getElementById(kind === "flash" ? "quiz-bank-panel" : "flash-bank-panel");
       if (!panel) return;
@@ -14410,13 +14430,14 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     }
 
     function closeBankDropdown(kind, applied) {
-      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : "quiz-bank-panel");
+      const panel = document.getElementById(kind === "flash" ? "flash-bank-panel" : kind === "quiz" ? "quiz-bank-panel" : "stubborn-day-panel");
       if (panel) panel.classList.add("hidden");
       if (bankDropdownOpen === kind) bankDropdownOpen = null;
       // v3.06：没点「开始使用这个词库」就关（点空白/Esc/再点按钮）
       // =取消，暂存丢弃、已应用选择不变，下次打开按已应用回显。
       if (bankStagedFor(kind)) { bankStaged = null; bankPanelDirty[kind] = true; }
-      syncBankButtonLabel(kind);
+      if (kind === "stubborn") { stubbornDayStaged = null; syncStubbornDayButtonLabel(); } // v3.62：按天筛选同口径取消暂存
+      else syncBankButtonLabel(kind);
       updateBankPill();
       updateBackToTop(window.scrollY); // v2.41 C：下拉关掉，返回顶部按滚动位恢复
     }
@@ -14496,6 +14517,12 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       const btn = document.getElementById("bank-confirm-btn");
       if (!pill || !btn) return;
       if (!bankDropdownOpen) { pill.classList.add("hidden"); return; }
+      if (bankDropdownOpen === "stubborn") { // v3.62：错题按天筛选共用同一颗胶囊，空选=全部天数
+        const n = stubbornDayStaged ? stubbornDayStaged.length : 0;
+        btn.textContent = n > 0 ? `✅ 开始使用这个筛选（已选 ${n} 天）` : "✅ 开始使用这个筛选（全部天数）";
+        pill.classList.remove("hidden");
+        return;
+      }
       const staged = bankStagedFor(bankDropdownOpen);
       const n = staged && staged.multi.length > 0 ? staged.multi.length : 1;
       btn.textContent = `✅ 开始使用这个词库（已选 ${n} 个${bankDropdownOpen === "flash" ? "词库" : "题库"}）`;
@@ -14507,6 +14534,12 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     function applyBankMulti() {
       if (!bankDropdownOpen) return;
       const kind = bankDropdownOpen;
+      if (kind === "stubborn") { // v3.62：暂存天数提交为当前栏已应用筛选，列表/连读/主栏测验随之走
+        if (stubbornDayStaged) applyStubbornDayFilterSelection(stubbornDayStaged);
+        closeBankDropdown(kind, true);
+        renderStubbornCards();
+        return;
+      }
       const staged = bankStagedFor(kind);
       if (staged) {
         const sel = document.getElementById(kind === "flash" ? "flash-day-select" : "quiz-scope-select");
@@ -14524,7 +14557,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 点面板外面就收起面板（不影响行内按钮的点击）
     document.addEventListener("click", (e) => {
       if (!bankDropdownOpen) return;
-      const wrap = document.getElementById(bankDropdownOpen === "flash" ? "flash-bank-dropdown" : "quiz-bank-dropdown");
+      const wrap = document.getElementById(bankDropdownOpen === "flash" ? "flash-bank-dropdown" : bankDropdownOpen === "quiz" ? "quiz-bank-dropdown" : "stubborn-day-dropdown");
       if (wrap && !wrap.contains(e.target)) {
         closeBankDropdown(bankDropdownOpen);
       }
@@ -15014,7 +15047,10 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       }
       const mainList = getSortedStubbornWords();
       const masteredList = getSortedMasteredWrongWords();
-      const subList = stubbornSubTab === "mastered" ? masteredList : mainList;
+      // v3.62：网格里是按天筛选后的列表，单卡原地判定也按筛选后比对；
+      // 头部子栏词数仍传整本两栏
+      pruneStubbornDayFilter(stubbornSubTab, stubbornSubTab === "mastered" ? masteredList : mainList);
+      const subList = applyStubbornDayFilter(stubbornSubTab === "mastered" ? masteredList : mainList, stubbornSubTab);
       if (stubbornShuffle && snap.stubbornIds.includes(wordId) && !subList.some(w => w.id === wordId)) {
         stubbornShuffleIds = stubbornShuffleIds.filter(id => id !== wordId);
       }
@@ -15676,8 +15712,18 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         showToast("错题本主栏目前为空，先去背词或测验吧！", "🎉");
         return;
       }
-      document.getElementById("quiz-scope-select").value = "STUBBORN";
-      quizBankMulti = []; // v1.46：跳到错题本，多选清掉，按钮文字同步
+      // v3.62：主栏按天筛选了就测筛选的词——所选天映射已有每日错题
+      // DAYWRONG_N 多选合并（单天也走多选一位，池子口径一致）；没筛选
+      // 仍整本 STUBBORN。先重建每日错题分组，面板选项与词数对得上。
+      const days = pruneStubbornDayFilter("main");
+      if (days.length) {
+        populateDailyWrongQuizOptions();
+        document.getElementById("quiz-scope-select").value = `DAYWRONG_${days[0]}`;
+        quizBankMulti = days.map(d => `DAYWRONG_${d}`);
+      } else {
+        document.getElementById("quiz-scope-select").value = "STUBBORN";
+        quizBankMulti = []; // v1.46：跳到错题本，多选清掉，按钮文字同步
+      }
       syncBankButtonLabel("quiz");
       jumpToTab("tab-quiz");
       startNewQuiz();
@@ -17195,12 +17241,129 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
       return list;
     }
 
-    // 当前子栏里显示的词（单张翻页、连读都按这个来）
+    // v3.62 泰英：按天筛选只作用于显示列表层（卡片/单张/连读共用
+    // getCurrentStubbornList，主栏测验按所选天映射 DAYWRONG 多选），
+    // 不进 getSortedStubbornWords——预热取词、子栏总数仍是整本口径。
+    // 某天词清零后该天自动退出已应用筛选（面板里也只列有词的天，
+    // 留着一个看不见的已选天只会让列表莫名变空）。
+    function stubbornAllListFor(subTab) {
+      return subTab === "mastered" ? getSortedMasteredWrongWords() : getSortedStubbornWords();
+    }
+    function pruneStubbornDayFilter(subTab, allList) {
+      const present = new Set((allList || stubbornAllListFor(subTab)).map(w => w.day));
+      const kept = (stubbornDayFilter[subTab] || []).filter(d => present.has(d));
+      stubbornDayFilter[subTab] = kept;
+      return kept;
+    }
+    function applyStubbornDayFilter(list, subTab) {
+      const days = stubbornDayFilter[subTab] || [];
+      if (!days.length) return list;
+      const daySet = new Set(days);
+      return list.filter(w => daySet.has(w.day));
+    }
+    // 提交一份已应用筛选（单选直达/胶囊确认/清除共用）：换筛选回第一张、
+    // 关打乱（洗牌序是旧列表的，同换排序/换栏口径）
+    function applyStubbornDayFilterSelection(days) {
+      stubbornDayFilter[stubbornSubTab] = [...new Set(days)].sort((a, b) => a - b);
+      stubbornSingleIndex = 0;
+      stubbornShuffle = false;
+      stubbornShuffleIds = [];
+      updateStubbornShuffleUI();
+    }
+    function clearStubbornDayFilter() {
+      applyStubbornDayFilterSelection([]);
+      renderStubbornCards();
+    }
+    function syncStubbornDayButtonLabel() {
+      const labelEl = document.getElementById("stubborn-day-btn-label");
+      if (!labelEl) return;
+      const all = stubbornAllListFor(stubbornSubTab);
+      const days = pruneStubbornDayFilter(stubbornSubTab, all);
+      const n = applyStubbornDayFilter(all, stubbornSubTab).length;
+      labelEl.textContent = days.length === 0
+        ? `📅 按天筛选：全部（${all.length}词）`
+        : days.length === 1
+          ? `📅 Day ${days[0]}（${n}词）`
+          : `☑️ 已选 ${days.length} 天（${n}词）`;
+    }
+    function stubbornBatchLabel(filteredCount) {
+      const days = stubbornDayFilter[stubbornSubTab] || [];
+      if (!days.length) return "▶️ 连读全部错题";
+      const n = typeof filteredCount === "number" ? filteredCount : getCurrentStubbornList().length;
+      return `▶️ 连读筛选的${n}词`;
+    }
+    // 面板行：全部天数一行 + 只列当前栏有词的天（主栏=有错题的天），
+    // 每行右侧词数徽章；点行单选直达、勾小方框多选暂存（同词库面板
+    // 52px 行高/40px 勾选热区）。全部行的方框=清空暂存（不关面板）。
+    function renderStubbornDayPanel() {
+      const panel = document.getElementById("stubborn-day-panel");
+      if (!panel) return;
+      const all = stubbornAllListFor(stubbornSubTab);
+      const counts = {};
+      all.forEach(w => { counts[w.day] = (counts[w.day] || 0) + 1; });
+      const staged = stubbornDayStaged || stubbornDayFilter[stubbornSubTab] || [];
+      const rowHtml = (value, label, sub, count, checked, active) =>
+        `<div data-stubborn-day="${value}" class="flex items-center gap-1 px-2 py-1 hover:bg-rose-50/60 cursor-pointer ${active ? "bg-rose-50/60" : ""}" style="min-height:52px;" onclick="selectStubbornDaySingle(${value})">`
+        + `<span role="checkbox" aria-checked="${checked}" aria-label="多选 ${escapeHtml(label)}" onclick="event.stopPropagation(); toggleStubbornDayMulti(${value})"`
+        + ` class="flex items-center justify-center shrink-0 cursor-pointer" style="width:40px;height:40px;">`
+        + `<input type="checkbox" ${checked ? "checked" : ""} tabindex="-1" class="pointer-events-none shrink-0 accent-rose-600" style="width:24px;height:24px;"></span>`
+        + `<span class="flex-1 min-w-0"><span class="block text-sm sm:text-base font-bold ${active ? "text-rose-700" : "text-slate-800"}">${escapeHtml(label)}</span>`
+        + (sub ? `<span class="block truncate text-xs text-slate-500">${escapeHtml(sub)}</span>` : "")
+        + `</span><span class="shrink-0 text-xs font-extrabold ${active ? "bg-rose-100 text-rose-700" : "bg-slate-100 text-slate-600"} px-2 py-0.5 rounded-lg">${count}词</span></div>`;
+      let html = `<div class="sticky top-0 z-10 px-3 py-2 text-xs font-extrabold text-slate-500 bg-slate-50 border-b border-slate-100">${stubbornSubTab === "mastered" ? "✅ 按天筛选已攻克错题（只列有词的天）" : "📕 按天筛选错题（只列有错题的天）"}</div>`;
+      html += rowHtml(0, "全部天数", stubbornSubTab === "mastered" ? "已攻克错题整栏" : "错题本主栏整本", all.length, staged.length === 0, staged.length === 0);
+      const days = Object.keys(counts).map(Number).sort((a, b) => a - b);
+      if (!days.length) {
+        html += `<div class="px-4 py-6 text-center text-sm text-slate-500">${stubbornSubTab === "mastered" ? "已掌握栏目前没有词，没有可筛选的天。" : "错题本目前没有词，没有可筛选的天。"}</div>`;
+      }
+      for (const d of days) {
+        const plan = PLAN_DAYS.find(p => p.day === d);
+        html += rowHtml(d, `Day ${d}`, plan ? plan.title : "", counts[d], staged.includes(d), staged.length === 1 && staged[0] === d);
+      }
+      panel.innerHTML = html;
+    }
+    function toggleStubbornDayDropdown(event) {
+      if (event) event.stopPropagation();
+      const panel = document.getElementById("stubborn-day-panel");
+      if (!panel) return;
+      if (bankDropdownOpen === "stubborn") { closeBankDropdown("stubborn"); return; } // 再点按钮=取消暂存
+      if (bankDropdownOpen) closeBankDropdown(bankDropdownOpen);
+      pruneStubbornDayFilter(stubbornSubTab);
+      stubbornDayStaged = [...(stubbornDayFilter[stubbornSubTab] || [])];
+      bankDropdownOpen = "stubborn";
+      renderStubbornDayPanel();
+      panel.classList.remove("hidden");
+      updateBankPill();
+      updateBackToTop(window.scrollY);
+    }
+    // 点行本身 = 单选直达（0=全部天数）：立刻应用并关面板，不走暂存确认
+    function selectStubbornDaySingle(day) {
+      applyStubbornDayFilterSelection(day > 0 ? [day] : []);
+      closeBankDropdown("stubborn", true);
+      renderStubbornCards();
+    }
+    // 点小方框 = 多选暂存（0=全部行方框，清空暂存）；面板不收，等胶囊确认
+    function toggleStubbornDayMulti(day) {
+      if (!stubbornDayStaged) stubbornDayStaged = [...(stubbornDayFilter[stubbornSubTab] || [])];
+      if (day === 0) stubbornDayStaged = [];
+      else {
+        const i = stubbornDayStaged.indexOf(day);
+        if (i >= 0) stubbornDayStaged.splice(i, 1); else stubbornDayStaged.push(day);
+      }
+      const panel = document.getElementById("stubborn-day-panel");
+      const keepScroll = panel ? panel.scrollTop : 0;
+      renderStubbornDayPanel(); // 行数少（≤27），整面板重画保勾选/高亮一致，滚动位手动保住
+      if (panel) panel.scrollTop = keepScroll;
+      updateBankPill();
+    }
+
+    // 当前子栏里显示的词（单张翻页、连读都按这个来；v3.62 先按天筛选再打乱）
     function getCurrentStubbornList() {
-      return applyStubbornShuffle(stubbornSubTab === "mastered" ? getSortedMasteredWrongWords() : getSortedStubbornWords());
+      return applyStubbornShuffle(applyStubbornDayFilter(stubbornAllListFor(stubbornSubTab), stubbornSubTab));
     }
 
     function setStubbornSubTab(tab) {
+      if (bankDropdownOpen === "stubborn") closeBankDropdown("stubborn"); // 换栏先关按天面板，暂存丢弃、两栏筛选各记各的
       stubbornSubTab = tab;
       stubbornSingleIndex = 0; // 换栏回到第一张
       stubbornShuffle = false; // 换栏时把打乱关掉
@@ -17306,10 +17469,18 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
 
     // 错题本头部（子栏词数/快捷测验按钮/三块统计）——全量渲染与 v2.41 H1
     // 单卡原地更新共用，口径一处维护
+    // v3.62：mainList/masteredList 是两栏整本（子栏词数口径），list 是当前栏
+    // 按天筛选后的显示列表（三块统计/连读口径）；主栏测验测筛选后的词，
+    // 已掌握栏测验仍测全部已攻克（没有按天已攻克题库口径），按钮词数如实分开。
     function updateStubbornHeader(mainList, masteredList, list) {
-      // 子栏按钮上的词数
+      // 子栏按钮上的词数（整栏总数，不随按天筛选变）
       setTextIfChanged(document.getElementById("sb-subtab-main-count"), mainList.length);
       setTextIfChanged(document.getElementById("sb-subtab-mastered-count"), masteredList.length);
+      syncStubbornDayButtonLabel();
+      if (!(batchController.active && batchController.source === "stubborn")) {
+        const sBtn = document.getElementById("btn-stubborn-batch");
+        if (sBtn) sBtn.textContent = stubbornBatchLabel(list.length);
+      }
 
       // v2.15：快捷测验按钮跟随栏位——文案写清测的是哪批词并带词数；已掌握栏 0 词禁用
       const sbQuizBtn = document.getElementById("btn-stubborn-quiz");
@@ -17321,7 +17492,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
             ? "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-slate-300 text-slate-500 text-xs sm:text-sm font-extrabold transition shadow-sm cursor-not-allowed"
             : "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         } else {
-          sbQuizBtn.textContent = `🎯 错题本主栏测验（${mainList.length}词）`;
+          sbQuizBtn.textContent = `🎯 错题本主栏测验（${list.length}词）`;
           sbQuizBtn.disabled = false;
           sbQuizBtn.className = "whitespace-nowrap shrink-0 px-4 py-2 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold transition shadow-sm";
         }
@@ -17344,8 +17515,10 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     function renderStubbornCards() {
       const mainList = getSortedStubbornWords();
       const masteredList = getSortedMasteredWrongWords();
+      // v3.62：先修剪已清零的筛选天，再按天筛选当前栏（连读/单张同这一份）
+      pruneStubbornDayFilter(stubbornSubTab, stubbornSubTab === "mastered" ? masteredList : mainList);
       // v1.27：打乱开了，显示的列表按洗牌后的顺序（两列和单张都一样；连读也按这个顺序）
-      const list = applyStubbornShuffle(stubbornSubTab === "mastered" ? masteredList : mainList);
+      const list = applyStubbornShuffle(applyStubbornDayFilter(stubbornSubTab === "mastered" ? masteredList : mainList, stubbornSubTab));
 
       updateStubbornHeader(mainList, masteredList, list);
 
@@ -17704,7 +17877,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.61";
+    const WEB_VERSION = "3.62";
     let changelogLoaded = false;
 
     function isInAppShell() {
