@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.80：学习数据两个迁移矩阵颜色定版——方向定颜色、跨级定深浅：进步蓝（跨两级深蓝、跨一级淡蓝）、退步粉（跨两级深粉、跨一级淡粉）、持平全灰；深浅只表等级不随占比。数据未动。",
+  "releaseNotes": "v3.81：学习数据自评汇总改构成条——已评答对（真会/推对/猜对）与选错已评（推错/猜错）各一条按题数比例分段，大数字改率（猜对率/选错里猜错占/真会推对占比）。猜对猜错永不合并口径不变，数据未动。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "ab6d750a6c12cce989a0e1ffe5394192ee3fcfb13667890dd56f69c93eb20d93",
-  "webVersion": "3.80"
+  "webSha256": "432007cf38fd5d5d03ea817805ca65f2cec25ceb733f3d4c3df12c7f0223ac3f",
+  "webVersion": "3.81"
 }

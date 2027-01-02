@@ -2255,6 +2255,24 @@
     #tab-data .learn-line-dot { fill:#a9c9f7; }
     html.dark #tab-data .learn-line { stroke:#5b93dd; }
     html.dark #tab-data .learn-line-dot { fill:#33507e; }
+
+    /* v3.81 泰英批准：自评汇总改构成条——已评答对/选错已评各一条
+       按题数比例分段，段内标名称+题数，小段图例兜底；大数字改率。
+       淡色系与学习数据统一，靠左。 */
+    #tab-data .combo-seg-label { font-size:12.5px; font-weight:700; color:var(--ld-muted,#64748b); margin:12px 0 4px; text-align:left; }
+    #tab-data .combo-seg-bar { display:flex; height:28px; border-radius:9px; overflow:hidden; background:#eef2f7; max-width:880px; }
+    #tab-data .combo-seg-bar.wrong { max-width:420px; }
+    #tab-data .combo-seg { display:flex; align-items:center; justify-content:center; min-width:0; overflow:hidden; white-space:nowrap; font-size:12.5px; font-weight:800; color:#1e3a5f; }
+    #tab-data .combo-seg.know { background:#a9c9f7; }
+    #tab-data .combo-seg.derived { background:#fbd38d; color:#5b4300; }
+    #tab-data .combo-seg.guess { background:#f8b7d5; color:#6d1030; }
+    #tab-data .combo-seg.wrong-guess { background:#f2a3c0; color:#6d1030; }
+    html.dark #tab-data .combo-seg-bar { background:#1e293b; }
+    html.dark #tab-data .combo-seg { color:#dbeafe; }
+    html.dark #tab-data .combo-seg.know { background:#33507e; }
+    html.dark #tab-data .combo-seg.derived { background:#7a5a1e; color:#fde68a; }
+    html.dark #tab-data .combo-seg.guess { background:#6d2a44; color:#fbcfe8; }
+    html.dark #tab-data .combo-seg.wrong-guess { background:#8c2f4d; color:#fbcfe8; }
     @media (max-width:640px) {
       #tab-data .learn-day-trend { justify-content:flex-start; }
       #tab-data .learn-chart > .learn-bars { justify-content:flex-start; gap:3px; }
@@ -10245,12 +10263,31 @@
             if (e.g === 1) comboSelf.wrongDerived++; else if (e.g === 0) comboSelf.wrongGuess++; }
         });
       }
+      // v3.81 泰英批准构成条设计: 已评答对/选错已评各一条按题数比例
+      // 分段(段内标名称+题数, 小段靠图例行兜底), 大数字改率;
+      // 猜对/猜错永不合并、推错与推对分开口径不变。
+      const comboPct = (n, d) => d ? (Math.round(n / d * 1000) / 10).toString().replace(/\.0$/, "") + "%" : "—";
+      const comboSeg = (cls, n, total, label) => n > 0
+        ? '<div class="combo-seg ' + cls + '" style="flex:' + n + ' 1 0" title="' + label + ' ' + n + ' 题">' +
+          (total && n / total >= 0.09 ? label + ' ' + n : (total && n / total >= 0.035 ? n : '')) + '</div>'
+        : '';
       const comboSelfHtml = '<div class="learn-section"><div class="learn-section-title">「' +
         escapeHtml(groupLabel) + '」自评汇总（猜对 / 猜错分开）</div>' +
+        '<div class="combo-seg-label">已评答对 ' + comboSelf.ratedCorrect + ' 题的构成</div>' +
+        '<div class="combo-seg-bar">' +
+          comboSeg("know", comboSelf.know, comboSelf.ratedCorrect, "真会") +
+          comboSeg("derived", comboSelf.derived, comboSelf.ratedCorrect, "推对") +
+          comboSeg("guess", comboSelf.guess, comboSelf.ratedCorrect, "猜对") +
+        '</div>' +
+        '<div class="combo-seg-label">选错已评 ' + comboSelf.ratedWrong + ' 题的构成（条长不与上条比量级，只看内部分段）</div>' +
+        '<div class="combo-seg-bar wrong">' +
+          comboSeg("derived", comboSelf.wrongDerived, comboSelf.ratedWrong, "推错") +
+          comboSeg("wrong-guess", comboSelf.wrongGuess, comboSelf.ratedWrong, "猜错") +
+        '</div>' +
         '<div class="learn-stat-grid">' +
-        '<div class="learn-stat-card"><div class="learn-stat-num">' + comboSelf.guess + '</div><div class="learn-mode-name">猜对</div><p class="learn-note">答对点「猜的」· 已评答对 ' + comboSelf.ratedCorrect + ' 题里占 ' + (comboSelf.ratedCorrect ? Math.round(comboSelf.guess / comboSelf.ratedCorrect * 100) : 0) + '%</p></div>' +
-        '<div class="learn-stat-card"><div class="learn-stat-num rose">' + comboSelf.wrongGuess + '</div><div class="learn-mode-name">猜错</div><p class="learn-note">选错点「猜的」（没印象蒙错）· 不进猜对率</p></div>' +
-        '<div class="learn-stat-card"><div class="learn-stat-num">' + comboSelf.know + ' / ' + comboSelf.derived + '</div><div class="learn-mode-name">真会 / 推对</div><p class="learn-note">推错（判断错）' + comboSelf.wrongDerived + ' 题，同样与推对分开</p></div>' +
+        '<div class="learn-stat-card"><div class="learn-stat-num">' + comboPct(comboSelf.guess, comboSelf.ratedCorrect) + '</div><div class="learn-mode-name">猜对率</div><p class="learn-note">答对点「猜的」' + comboSelf.guess + ' / 已评答对 ' + comboSelf.ratedCorrect + ' 题</p></div>' +
+        '<div class="learn-stat-card"><div class="learn-stat-num rose">' + comboPct(comboSelf.wrongGuess, comboSelf.ratedWrong) + '</div><div class="learn-mode-name">选错里猜错占</div><p class="learn-note">选错点「猜的」' + comboSelf.wrongGuess + ' / 选错已评 ' + comboSelf.ratedWrong + ' 题 · 不进猜对率</p></div>' +
+        '<div class="learn-stat-card"><div class="learn-stat-num">' + comboPct(comboSelf.know, comboSelf.ratedCorrect) + ' / ' + comboPct(comboSelf.derived, comboSelf.ratedCorrect) + '</div><div class="learn-mode-name">真会 / 推对占比</div><p class="learn-note">真会 ' + comboSelf.know + ' 题 · 推对 ' + comboSelf.derived + ' 题 · 推错 ' + comboSelf.wrongDerived + ' 题与推对分开</p></div>' +
         '</div><p class="learn-note">口径：这个组合全部 ' + recent.length + ' 轮逐题自评现算。答对自评已评 ' + comboSelf.ratedCorrect + '/' + comboSelf.logCorrect + ' 题，选错自评已评 ' + comboSelf.ratedWrong + '/' + comboSelf.logWrong + ' 题；「猜的」是答题时的自评按钮，猜对和猜错是两个数、永不合并。</p></div>';
       const buildComboDetailHtml = () => (
 learnGroupTitle("轮次组合 · 点组合看对应轮次") +
@@ -18402,7 +18439,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.80";
+    const WEB_VERSION = "3.81";
     let changelogLoaded = false;
 
     function isInAppShell() {
