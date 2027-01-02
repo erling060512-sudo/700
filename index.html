@@ -568,6 +568,17 @@
     .smart-table th { color:#475569; font-weight:900; }
     .smart-table td:first-child,.smart-table th:first-child { text-align:left; font-weight:900; color:#0f172a; }
     .smart-heat { border-radius:10px; font-weight:900; }
+    /* v3.84 泰英：迁移矩阵格子等宽等高（手机尤其），数据三列均分 */
+    .mig-table { table-layout:fixed; }
+    .mig-table .smart-heat { display:flex; align-items:center; justify-content:center; gap:4px; min-height:32px; }
+    @media (max-width:640px) {
+      .mig-table { font-size:12px; }
+      .mig-table th,.mig-table td { padding:5px 3px; }
+      .mig-table th { overflow-wrap:anywhere; }
+      .mig-table td:first-child { overflow-wrap:anywhere; }
+      .mig-table .smart-heat { flex-direction:column; gap:0; height:42px; padding:4px 1px !important; line-height:1.25; }
+      .mig-table .mig-n { display:block; }
+    }
     html.dark .smart-bar-row { color:#cbd5e1; }
     html.dark .smart-bar-track { background:#334155; }
     html.dark .smart-table th { color:#cbd5e1; }
@@ -8555,7 +8566,7 @@
       };
       const migNames = ["猜的", "推出来", "真会"];
       const migOrder = [2, 1, 0]; // v3.76 泰英：竖横都真会→推出来→猜的
-      const migRows = '<table class="smart-table"><tr><th>上次＼下次</th>' +
+      const migRows = '<table class="smart-table mig-table"><colgroup><col style="width:25%"><col style="width:21%"><col style="width:21%"><col style="width:21%"><col style="width:12%"></colgroup><tr><th>上次＼下次</th>' +
         migOrder.map((lv) => "<th>" + migNames[lv] + "</th>").join("") + "<th>合计</th></tr>" +
         migOrder.map((from) => {
           const row = d.migration[from], n = row[0] + row[1] + row[2];
@@ -8570,8 +8581,10 @@
               : step === -1 ? "rgba(225,29,72,0.22)"
               : "rgba(100,116,139,0.30)";
             const fg = Math.abs(step) === 2 ? ";color:#fff" : "";
-            return '<td><span class="smart-heat" style="display:block;padding:6px 2px;background:' + bg + fg + '">' +
-              v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
+            // v3.84 泰英：百分比在前显眼，题数小括号小字黯淡在后
+            return '<td><span class="smart-heat" style="padding:6px 2px;white-space:nowrap;background:' + bg + fg + '">' +
+              (n ? Math.round(pct * 100) + "%" : "—") +
+              ' <span class="mig-n" style="font-size:0.78em;font-weight:400;opacity:0.62">(' + v + ')</span></span></td>';
           }).join("") + "<td>" + n + "</td></tr>";
         }).join("") + "</table>";
       const migWrap = (inner) => '<div style="max-width:880px;margin-left:0;margin-right:0">' + inner + '</div>';
@@ -8595,7 +8608,7 @@
       };
       const rMigNames = ["看选项也没想起", "看选项想起", "先想起"];
       const rMigOrder = [2, 1, 0]; // v3.76 泰英：竖横都先想起→看选项想起→看选项也没想起
-      const rMigRows = '<table class="smart-table"><tr><th>上次＼下次</th>' +
+      const rMigRows = '<table class="smart-table mig-table"><colgroup><col style="width:25%"><col style="width:21%"><col style="width:21%"><col style="width:21%"><col style="width:12%"></colgroup><tr><th>上次＼下次</th>' +
         rMigOrder.map((lv) => "<th>" + rMigNames[lv] + "</th>").join("") + "<th>合计</th></tr>" +
         rMigOrder.map((from) => {
           const row = d.recallMigration[from], n = row[0] + row[1] + row[2];
@@ -8610,8 +8623,10 @@
               : step === -1 ? "rgba(225,29,72,0.22)"
               : "rgba(100,116,139,0.30)";
             const fg = Math.abs(step) === 2 ? ";color:#fff" : "";
-            return '<td><span class="smart-heat" style="display:block;padding:6px 2px;background:' + bg + fg + '">' +
-              v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
+            // v3.84 泰英：百分比在前显眼，题数小括号小字黯淡在后
+            return '<td><span class="smart-heat" style="padding:6px 2px;white-space:nowrap;background:' + bg + fg + '">' +
+              (n ? Math.round(pct * 100) + "%" : "—") +
+              ' <span class="mig-n" style="font-size:0.78em;font-weight:400;opacity:0.62">(' + v + ')</span></span></td>';
           }).join("") + "<td>" + n + "</td></tr>";
         }).join("") + "</table>";
       const rFirstN = rrr.first[0] + rrr.first[1] + rrr.first[2];
@@ -18443,7 +18458,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.83";
+    const WEB_VERSION = "3.84";
     let changelogLoaded = false;
 
     function isInAppShell() {
