@@ -2148,14 +2148,28 @@
        40px；漏斗/曲线限宽 880px、26 天格限宽 980px，均居中。
        横滚走势（正确率/每轮自评/想起方式/反应）柱宽本就固定
        40px 列，不动。数据口径/词库/存档未动。 */
+    /* v3.74 泰英：7 天堆叠柱改成每轮走势同款——窄柱（40px 列）、
+       柱顶标关键百分比、淡色系（取走势图巩固轮淡色现行色值：
+       浅蓝 #a9c9f7 / 浅橙黄 #fbd38d / 浅粉 #f8b7d5），不再矮胖
+       饱和色。桌面手机同款，手机柱宽可收缩、7 柱一屏放下。 */
+    #tab-data .learn-day-trend { justify-content:center; gap:10px; }
+    #tab-data .learn-day-trend .learn-self-col { flex:0 1 40px; max-width:40px; }
+    #tab-data .learn-day-trend .learn-self-value small { display:block;
+      font-size:9.5px; font-weight:700; color:var(--ld-faint); }
+    #tab-data .learn-day-trend .learn-self-stack .know { background:#a9c9f7; }
+    #tab-data .learn-day-trend .learn-self-stack .derived { background:#fbd38d; }
+    #tab-data .learn-day-trend .learn-self-stack .guess { background:#f8b7d5; }
+    html.dark #tab-data .learn-day-trend .learn-self-stack .know { background:#33507e; }
+    html.dark #tab-data .learn-day-trend .learn-self-stack .derived { background:#7a5a1e; }
+    html.dark #tab-data .learn-day-trend .learn-self-stack .guess { background:#6d2a44; }
     @media (min-width:641px) {
       #tab-data .learn-self-trend:not(.learn-round-trend) {
-        width:100%; max-width:660px; margin-left:auto; margin-right:auto;
-        justify-content:center; gap:16px; }
+        width:100%; max-width:440px; margin-left:auto; margin-right:auto;
+        justify-content:center; gap:14px; }
       #tab-data .learn-self-trend:not(.learn-round-trend) .learn-self-col {
-        flex:0 1 72px; max-width:72px; }
+        flex:0 1 40px; max-width:40px; }
       #tab-data .learn-self-trend:not(.learn-round-trend) .learn-self-stack {
-        border-radius:6px 6px 0 0; }
+        border-radius:5px 5px 0 0; }
       #tab-data .learn-chart > .learn-bars {
         max-width:760px; margin-left:auto; margin-right:auto;
         justify-content:center; gap:10px; width:100%; }
@@ -7007,7 +7021,7 @@
         return '<div class="learn-self-col" title="' + x.label + "：真会 " + x.know +
           "（" + x.knowPct + "%）、推出来 " + x.derived + "（" + x.derivedPct +
           "%）、猜对 " + x.guess + "（" + x.guessPct + "%），n=" + x.total + '">' +
-          '<div class="learn-self-value">n=' + x.total + '</div>' +
+          '<div class="learn-self-value">' + x.knowPct + '%<small>n=' + x.total + '</small></div>' +
           '<div class="learn-self-stack" style="height:72px">' + part("know", x.know) +
           part("derived", x.derived) + part("guess", x.guess) + '</div>' +
           '<div class="learn-self-date">' + learnDateShortLabel(x.dateKey) + '</div></div>';
@@ -7040,10 +7054,10 @@
           " 题，n=" + d.rated + "）；上面三个百分比只算这一天已评的、合计 100%，不合并多天，没评和没学到的不拼进分层条。</p>" : "") +
         (d.trend.length
           ? learnChartHtml("100%", "50%", "0%",
-              '<div class="learn-self-trend" role="img" aria-label="最近有自评日期第一轮自评占比走势">' + cols + '</div>', false) +
+              '<div class="learn-self-trend learn-day-trend" role="img" aria-label="最近有自评日期第一轮自评占比走势">' + cols + '</div>', false) +
             '<div class="learn-legend"><span>最近 ' + d.trend.length +
-            ' 个有自评的日期 · 一柱=一天占比 100%，柱顶 n=当天已评答对题数</span>' +
-            '<span style="margin-left:auto">深蓝真会 · 浅黄推出来 · 浅红猜对（只算答对）</span></div>'
+            ' 个有自评的日期 · 一柱=一天占比 100%，柱顶=真会%，n=当天已评答对题数</span>' +
+            '<span style="margin-left:auto">浅蓝真会 · 浅橙黄推出来 · 浅粉猜对（只算答对）</span></div>'
           : "") +
         '<p class="learn-note">' + d.sentence + reactNote +
         '口径：大数字只取最近一个有第一轮自评的日期，不合并多天；分母只算当天第一轮已评答对、合计100%，未评/未学不拼入；推出来含排除法（知道另外三个选项对应英文）、派生词性推断、有印象想起；没点自评记未评、不默认真会。' +
@@ -7196,7 +7210,7 @@
         return '<div class="learn-self-col" title="' + x.label + "：先想起 " + x.before +
           "（" + x.beforePct + "%）、看选项想起 " + x.afterCorrect + "（" + x.afterPct +
           "%）、看选项也没想起 " + x.missCorrect + "（" + x.missPct + "%），n=" + x.total + '">' +
-          '<div class="learn-self-value">n=' + x.total + '</div>' +
+          '<div class="learn-self-value">' + x.beforePct + '%<small>n=' + x.total + '</small></div>' +
           '<div class="learn-self-stack" style="height:72px">' + part("know", x.before) +
           part("derived", x.afterCorrect) + part("guess", x.missCorrect) + '</div>' +
           '<div class="learn-self-date">' + learnDateShortLabel(x.dateKey) + '</div></div>';
@@ -7231,10 +7245,10 @@
           "）；上面三个百分比只算这一天已评的、合计 100%，不合并多天，没评和没学到的不拼进分层条。</p>" : "") +
         (d.trend.length
           ? learnChartHtml("100%", "50%", "0%",
-              '<div class="learn-self-trend" role="img" aria-label="最近有自评日期第一轮想起方式占比走势">' + cols + '</div>', false) +
+              '<div class="learn-self-trend learn-day-trend" role="img" aria-label="最近有自评日期第一轮想起方式占比走势">' + cols + '</div>', false) +
             '<div class="learn-legend"><span>最近 ' + d.trend.length +
-            ' 个有自评的日期 · 一柱=一天占比 100%，柱顶 n=当天已评答对题数</span>' +
-            '<span style="margin-left:auto">深蓝先想起 · 浅黄看选项想起 · 浅红看选项也没想起</span></div>'
+            ' 个有自评的日期 · 一柱=一天占比 100%，柱顶=先想起%，n=当天已评答对题数</span>' +
+            '<span style="margin-left:auto">浅蓝先想起 · 浅橙黄看选项想起 · 浅粉看选项也没想起</span></div>'
           : "") +
         '<p class="learn-note">' + d.sentence + crossNote +
         '口径：大数字只取最近一个有第一轮想起方式自评的日期，不合并多天；分母只算当天第一轮已评答对、合计100%，未评/未学不拼入；答错评的单独计、不进这两个率。英选中想中文意思、中选英想英文单词，同口径。</p>' +
@@ -18299,7 +18313,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.73";
+    const WEB_VERSION = "3.74";
     let changelogLoaded = false;
 
     function isInAppShell() {

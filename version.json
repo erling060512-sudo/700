@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.73：学习数据新增想起方式全轮次迁移（与自评迁移同构）；统计区块不再列单词，词表移到后部重点词榜。数据未动。",
+  "releaseNotes": "v3.74：学习数据7天自评/想起方式堆叠柱改每轮走势同款——窄柱、柱顶标真会%/先想起%、淡色系。数据未动。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "ee52c252678e77ed974036c98fdb9e9ed5699a82c9986e6d14e33b870f297e8c",
-  "webVersion": "3.73"
+  "webSha256": "83672df1d32e745a409780fb9297ad57bb2be195fb12f4f31dbcecd6aea35b83",
+  "webVersion": "3.74"
 }
