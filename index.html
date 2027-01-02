@@ -568,6 +568,15 @@
     .smart-table th { color:#475569; font-weight:900; }
     .smart-table td:first-child,.smart-table th:first-child { text-align:left; font-weight:900; color:#0f172a; }
     .smart-heat { border-radius:10px; font-weight:900; }
+    /* v3.77 迁移矩阵格子按交叉情况分档（泰英）：深蓝最好/浅蓝中间/粉红掉到最差/红最差没进步 */
+    .smart-heat.mig-best { background:#2563eb; color:#fff; }
+    .smart-heat.mig-good { background:#a9c9f7; color:#0f172a; }
+    .smart-heat.mig-bad { background:#f8b7d5; color:#0f172a; }
+    .smart-heat.mig-worst { background:#e11d48; color:#fff; }
+    html.dark .smart-heat.mig-best { background:#1d4ed8; color:#fff; }
+    html.dark .smart-heat.mig-good { background:#33507e; color:#e0ecff; }
+    html.dark .smart-heat.mig-bad { background:#7e2a4a; color:#ffe4ef; }
+    html.dark .smart-heat.mig-worst { background:#9f1239; color:#fff; }
     html.dark .smart-bar-row { color:#cbd5e1; }
     html.dark .smart-bar-track { background:#334155; }
     html.dark .smart-table th { color:#cbd5e1; }
@@ -8541,10 +8550,8 @@
           const row = d.migration[from], n = row[0] + row[1] + row[2];
           return "<tr><td>" + migNames[from] + "</td>" + migOrder.map((to) => { const v = row[to];
             const pct = n ? v / n : 0;
-            const bg = to > from ? "rgba(37,99,235," + (0.12 + pct * 0.55) + ")"
-              : to < from ? "rgba(225,29,72," + (0.10 + pct * 0.5) + ")"
-              : "rgba(100,116,139," + (0.08 + pct * 0.35) + ")";
-            return '<td><span class="smart-heat" style="display:block;padding:6px 2px;background:' + bg + '">' +
+            const migCls = to === 2 ? "mig-best" : to === 1 ? "mig-good" : from === 0 ? "mig-worst" : "mig-bad"; // v3.77 按下次等级定色，猜→猜单独红
+            return '<td><span class="smart-heat ' + migCls + '" style="display:block;padding:6px 2px">' +
               v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
           }).join("") + "<td>" + n + "</td></tr>";
         }).join("") + "</table>";
@@ -8553,7 +8560,7 @@
         migWrap('<p class="learn-note">全部轮次都进模型：第一轮看保留，巩固轮看进步。</p>' +
         rrBar("第一轮（保留）", rr.first) + rrBar("巩固轮（进步）", rr.consol) + migRows +
         '<p class="learn-note">迁移合计：进步 ' + d.migUp + ' 次 · 持平 ' + d.migSame + ' 次 · 退步 ' + d.migDown +
-        ' 次（同词相邻两次已评答对）。猜→推→真会走通的词，风险分自动下调、队列往后排；真会掉回猜的提前回来。</p>') + '</div>';
+        ' 次（同词相邻两次已评答对）。格子颜色：深蓝=下次真会（最好），浅蓝=下次推出来，粉红=掉到猜的，红=猜→猜没进步。猜→推→真会走通的词，风险分自动下调、队列往后排；真会掉回猜的提前回来。</p>') + '</div>';
       // v3.73 想起方式全轮次迁移：与上面自评迁移一模一样的统计（泰英要求）
       const rrr = d.recallRounds;
       const rrrBar = (label, arr) => {
@@ -8575,10 +8582,8 @@
           const row = d.recallMigration[from], n = row[0] + row[1] + row[2];
           return "<tr><td>" + rMigNames[from] + "</td>" + rMigOrder.map((to) => { const v = row[to];
             const pct = n ? v / n : 0;
-            const bg = to > from ? "rgba(37,99,235," + (0.12 + pct * 0.55) + ")"
-              : to < from ? "rgba(225,29,72," + (0.10 + pct * 0.5) + ")"
-              : "rgba(100,116,139," + (0.08 + pct * 0.35) + ")";
-            return '<td><span class="smart-heat" style="display:block;padding:6px 2px;background:' + bg + '">' +
+            const migCls = to === 2 ? "mig-best" : to === 1 ? "mig-good" : from === 0 ? "mig-worst" : "mig-bad"; // v3.77 按下次等级定色，猜→猜单独红
+            return '<td><span class="smart-heat ' + migCls + '" style="display:block;padding:6px 2px">' +
               v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
           }).join("") + "<td>" + n + "</td></tr>";
         }).join("") + "</table>";
@@ -8601,7 +8606,7 @@
         migWrap('<p class="learn-note">和自评迁移一模一样的统计，换成想起方式：全部轮次都进，第一轮看保留，巩固轮看进步；只算已评答对，答错评的不进。</p>' +
         rrrBar("第一轮（保留）", rrr.first) + rrrBar("巩固轮（进步）", rrr.consol) + rMigRows +
         '<p class="learn-note">迁移合计：进步 ' + d.rMigUp + ' 次 · 持平 ' + d.rMigSame + ' 次 · 退步 ' + d.rMigDown +
-        ' 次（同词相邻两次已评答对；看选项也没想起→看选项想起→先想起算进步，反过来算退步）。</p>' +
+        ' 次（同词相邻两次已评答对；看选项也没想起→看选项想起→先想起算进步，反过来算退步）。格子颜色：深蓝=下次先想起（最好），浅蓝=下次看选项想起，粉红=掉到看选项也没想起，红=没想起→没想起没进步。</p>' +
         '<p class="learn-note">' + rEval + '</p>') + '</div>';
       const confusionHtml = '<div class="learn-section"><div class="learn-head"><div>' +
         '<div class="learn-section-title">混淆词对（总互相选错）</div>' +
@@ -18390,7 +18395,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.76";
+    const WEB_VERSION = "3.77";
     let changelogLoaded = false;
 
     function isInAppShell() {
