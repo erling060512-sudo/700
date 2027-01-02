@@ -7020,13 +7020,8 @@
           (r.know >= 3.5 ? "——真会但反应偏慢，认得出还不够快，多读几轮提速。"
            : "——真会反应更快，说明自评和反应对得上。")
         : "反应交叉要攒够自评样本才算得准。";
-      const weakRows = d.weakWords.map((x, i) =>
-        '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
-        '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
-        ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
-        '<div class="learn-row-sub">自评：' + selfRatingWeakReason(x.word.id) +
-        (isSelfRatingWeak(x.word.id) ? " · 已算眼熟未熟练，优先回看" : "") +
-        '</div></div><span class="learn-wrong-badge">推+猜 ' + (x.derived + x.guess) + ' 次</span></div>').join("");
+      // v3.73 泰英：统计区块只放统计，推出来/猜对多的词表移到页面
+      // 后部重点词榜（learnSelfWeakWordsHtml），这里不列具体单词。
       return '<div class="learn-section learn-glass"><div class="learn-section-title">答对自评：真会 / 推出来 / 猜的' +
         (d.latestLabel ? '（' + d.latestLabel + '）' : '') + '</div>' +
         '<div class="learn-self-bar" role="img" aria-label="最近有自评日期第一轮答对自评分布">' +
@@ -7055,9 +7050,7 @@
         (d.wrongRated ? '选错自评单独算（' + d.latestLabel + '）：第一轮选错已评 ' + d.wrongRated +
           ' 题（推错 ' + d.wrong.derived + ' 题判断错、猜错 ' + d.wrong.guess + ' 题没印象蒙错），不进真会率/猜对率。'
           : '选错也可点推出来/猜的（真会灰掉），选错自评单独算、不进真会率。') + '</p>' +
-        learnEvalHtml(evalSelf(d)) +
-        (weakRows ? '<div class="learn-section-title" style="margin-top:16px">推出来 / 猜对多的词</div>' + weakRows : "") +
-        '</div>';
+        learnEvalHtml(evalSelf(d)) + '</div>';
     }
     // ---- 想起方式统计：先想起 vs 看选项想起（答后自评 h） ----
     // 泰英命名：想起方式，先想起 / 看选项想起。h=1先想起（没看选项就
@@ -7215,13 +7208,8 @@
           " 题（最踏实）；看选项想起里推出来 " + c.afterDerived + " 题、猜的 " +
           c.afterGuess + " 题（认读+半会，优先回看）。"
         : "与真会/推出来/猜的交叉要两排都评了才算得准。";
-      const weakRows = d.weakWords.map((x, i) =>
-        '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
-        '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
-        ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
-        '<div class="learn-row-sub">' + recallWeakReason(x.word.id) +
-        (isRecallWeak(x.word.id) ? " · 已算已掌握但不稳，优先回看" : "") +
-        '</div></div><span class="learn-wrong-badge">看选项想起 ' + x.afterCorrect + ' 次</span></div>').join("");
+      // v3.73 泰英：统计区块只放统计，看选项想起多的词表移到页面
+      // 后部重点词榜（learnRecallWeakWordsHtml），这里不列具体单词。
       return '<div class="learn-section learn-glass"><div class="learn-section-title">想起方式：先想起 / 看选项想起' +
         (d.latestLabel ? '（' + d.latestLabel + '）' : '') + '</div>' +
         '<div class="learn-self-bar" role="img" aria-label="最近有自评日期第一轮已评答对想起方式分布">' +
@@ -7250,9 +7238,7 @@
           : "") +
         '<p class="learn-note">' + d.sentence + crossNote +
         '口径：大数字只取最近一个有第一轮想起方式自评的日期，不合并多天；分母只算当天第一轮已评答对、合计100%，未评/未学不拼入；答错评的单独计、不进这两个率。英选中想中文意思、中选英想英文单词，同口径。</p>' +
-        learnEvalHtml(evalRecall(d)) +
-        (weakRows ? '<div class="learn-section-title" style="margin-top:16px">看选项想起多、从没先想起的词</div>' + weakRows : "") +
-        '</div>';
+        learnEvalHtml(evalRecall(d)) + '</div>';
     }
 
     // ---- v2.67 评价层（泰英批准）：统计之外给评价+行动建议 ----
@@ -7912,12 +7898,40 @@
         learnSafeHtml("未来 7 天到期回看", learnFutureDueHtml) +
         learnSafeHtml("学习投入", learnStudyEventHtml);
     }
+    // v3.73 泰英：自评/想起方式的词表从统计区块挪到这里（页面后部
+    // 重点词榜），统计区只看数据；口径/排序与原来完全一致，只换位置。
+    function learnSelfWeakWordsHtml() {
+      const d = computeSelfRatingStats();
+      if (!d.weakWords.length) return "";
+      const rows = d.weakWords.map((x, i) =>
+        '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
+        '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
+        ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
+        '<div class="learn-row-sub">自评：' + selfRatingWeakReason(x.word.id) +
+        (isSelfRatingWeak(x.word.id) ? " · 已算眼熟未熟练，优先回看" : "") +
+        '</div></div><span class="learn-wrong-badge">推+猜 ' + (x.derived + x.guess) + ' 次</span></div>').join("");
+      return '<div class="learn-section"><div class="learn-section-title">推出来 / 猜对多的词</div>' + rows + '</div>';
+    }
+    function learnRecallWeakWordsHtml() {
+      const d = computeRecallStats();
+      if (!d.weakWords.length) return "";
+      const rows = d.weakWords.map((x, i) =>
+        '<div class="learn-row"><span class="learn-rank">' + (i + 1) + '</span>' +
+        '<div class="learn-row-main"><div class="learn-stubborn-word">' + learnWordLinkHtml(x.word) +
+        ' <span class="learn-note">Day ' + x.word.day + '</span></div>' +
+        '<div class="learn-row-sub">' + recallWeakReason(x.word.id) +
+        (isRecallWeak(x.word.id) ? " · 已算已掌握但不稳，优先回看" : "") +
+        '</div></div><span class="learn-wrong-badge">看选项想起 ' + x.afterCorrect + ' 次</span></div>').join("");
+      return '<div class="learn-section"><div class="learn-section-title">看选项想起多、从没先想起的词</div>' + rows + '</div>';
+    }
     function learnRankGroupHtml() {
       // v3.02 重排：错题攻克与回流紧跟顽固/不稳词榜（都看错词攻没攻下）。
       return learnGroupTitle("重点词榜 · 先攻哪些词") +
         learnSafeHtml("顽固词榜", learnStubbornTopHtml) +
         learnSafeHtml("已掌握但不稳", learnUnstableMasteredHtml) +
         learnSafeHtml("答对但慢", learnSlowCorrectHtml) +
+        learnSafeHtml("推出来猜对多的词", learnSelfWeakWordsHtml) +
+        learnSafeHtml("看选项想起多的词", learnRecallWeakWordsHtml) +
         learnSafeHtml("错题攻克与回流", () => learnAnswerLogPartHtml("conquer"));
     }
     // =====================================================================
@@ -8181,8 +8195,28 @@
           else migSame++;
         }
       });
+      // 想起方式全轮次迁移（v3.73 泰英补充：与自评迁移同构同口径）：
+      // h=1先想起/0看选项想起/2看选项也没想起，等级 没想起0<看选项1<先想起2；
+      // 只算已评答对（答错不进，与自评迁移一致），同词相邻两次已评答对。
+      const recallLevel = (e) => e.h === 1 ? 2 : e.h === 0 ? 1 : e.h === 2 ? 0 : -1;
+      const recallRounds = { first: [0, 0, 0], consol: [0, 0, 0] };
+      const recallMigration = [[0,0,0],[0,0,0],[0,0,0]]; // [from][to] 0没想起1看选项2先想起
+      let rMigUp = 0, rMigDown = 0, rMigSame = 0;
+      log.forEach((e) => {
+        const lv = recallLevel(e);
+        if (e.c === 1 && lv >= 0) recallRounds[e.f ? "first" : "consol"][lv]++;
+      });
+      byWord.forEach((xs) => {
+        const rated = xs.filter((e) => e.c === 1 && recallLevel(e) >= 0);
+        for (let i = 0; i + 1 < rated.length; i++) {
+          const a = recallLevel(rated[i]), b = recallLevel(rated[i + 1]);
+          recallMigration[a][b]++;
+          if (b > a) rMigUp++; else if (b < a) rMigDown++; else rMigSame++;
+        }
+      });
       return { log, calib, calibEst, gapBuckets, words, attempted, queue, danger,
         ratingRounds, migration, migUp, migDown, migSame,
+        recallRounds, recallMigration, rMigUp, rMigDown, rMigSame,
         confusionPairs, confusionRecords, modeGap, readiness, efficiency, fatigue, fam };
     }
     function startSmartQuiz(kind, mode, limit) {
@@ -8424,11 +8458,60 @@
               v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
           }).join("") + "<td>" + n + "</td></tr>";
         }).join("") + "</table>";
+      const migWrap = (inner) => '<div style="max-width:880px;margin-left:auto;margin-right:auto">' + inner + '</div>';
       const migrationHtml = '<div class="learn-section"><div class="learn-section-title">自评全轮次迁移（不只第一轮）</div>' +
-        '<p class="learn-note">全部轮次都进模型：第一轮看保留，巩固轮看进步。</p>' +
+        migWrap('<p class="learn-note">全部轮次都进模型：第一轮看保留，巩固轮看进步。</p>' +
         rrBar("第一轮（保留）", rr.first) + rrBar("巩固轮（进步）", rr.consol) + migRows +
         '<p class="learn-note">迁移合计：进步 ' + d.migUp + ' 次 · 持平 ' + d.migSame + ' 次 · 退步 ' + d.migDown +
-        ' 次（同词相邻两次已评答对）。猜→推→真会走通的词，风险分自动下调、队列往后排；真会掉回猜的提前回来。</p></div>';
+        ' 次（同词相邻两次已评答对）。猜→推→真会走通的词，风险分自动下调、队列往后排；真会掉回猜的提前回来。</p>') + '</div>';
+      // v3.73 想起方式全轮次迁移：与上面自评迁移一模一样的统计（泰英要求）
+      const rrr = d.recallRounds;
+      const rrrBar = (label, arr) => {
+        const n = arr[0] + arr[1] + arr[2];
+        const seg = (cls, v, color) => n && v ? '<div style="height:100%;width:' + (v / n * 100) +
+          '%;background:' + color + '" title="' + cls + ' ' + v + '"></div>' : "";
+        return '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + label +
+          ' <span class="learn-note">已评答对 ' + n + ' 题</span></div>' +
+          '<div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-top:6px">' +
+          seg("先想起", arr[2], "#2563eb") + seg("看选项想起", arr[1], "#f59e0b") + seg("看选项也没想起", arr[0], "#ec4899") + '</div>' +
+          '<div class="learn-row-sub">先想起 ' + (n ? Math.round(arr[2] / n * 100) : 0) + '% · 看选项想起 ' +
+          (n ? Math.round(arr[1] / n * 100) : 0) + '% · 看选项也没想起 ' + (n ? Math.round(arr[0] / n * 100) : 0) + '%</div></div></div>';
+      };
+      const rMigNames = ["看选项也没想起", "看选项想起", "先想起"];
+      const rMigRows = '<table class="smart-table"><tr><th>上次＼下次</th>' +
+        rMigNames.map((nm) => "<th>" + nm + "</th>").join("") + "<th>合计</th></tr>" +
+        [0, 1, 2].map((from) => {
+          const row = d.recallMigration[from], n = row[0] + row[1] + row[2];
+          return "<tr><td>" + rMigNames[from] + "</td>" + row.map((v, to) => {
+            const pct = n ? v / n : 0;
+            const bg = to > from ? "rgba(37,99,235," + (0.12 + pct * 0.55) + ")"
+              : to < from ? "rgba(225,29,72," + (0.10 + pct * 0.5) + ")"
+              : "rgba(100,116,139," + (0.08 + pct * 0.35) + ")";
+            return '<td><span class="smart-heat" style="display:block;padding:6px 2px;background:' + bg + '">' +
+              v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
+          }).join("") + "<td>" + n + "</td></tr>";
+        }).join("") + "</table>";
+      const rFirstN = rrr.first[0] + rrr.first[1] + rrr.first[2];
+      const rConsolN = rrr.consol[0] + rrr.consol[1] + rrr.consol[2];
+      const rFirstPct = rFirstN ? Math.round(rrr.first[2] / rFirstN * 100) : null;
+      const rConsolPct = rConsolN ? Math.round(rrr.consol[2] / rConsolN * 100) : null;
+      const rMigTotal = d.rMigUp + d.rMigDown + d.rMigSame;
+      const rEval = (rFirstN < 20 || rMigTotal < 10)
+        ? "评价：想起方式已评样本还不够（第一轮已评答对 " + rFirstN + " 题、迁移 " + rMigTotal + " 次），先不下判断。行动：测验答完顺手点先想起/看选项想起，样本自然攒起来。"
+        : "评价：第一轮先想起 " + rFirstPct + "%" +
+          (rConsolPct !== null ? "、巩固轮 " + rConsolPct + "%" : "") +
+          "，迁移进步 " + d.rMigUp + " 次对退步 " + d.rMigDown + " 次" +
+          (d.rMigUp > d.rMigDown
+            ? "，没想起→看选项想起→先想起这条路在走通。行动：看选项想起的词读闪卡时先自己想 2 秒再看中文，把认读练成先想起。"
+            : d.rMigUp < d.rMigDown
+            ? "，退步比进步多，先想起在往回掉。行动：掉回看选项想起/没想起的词提前回看，别等到期。"
+            : "，进步退步打平。行动：盯住看选项想起那格，往先想起推。");
+      const recallMigrationHtml = '<div class="learn-section"><div class="learn-section-title">想起方式全轮次迁移（不只第一轮）</div>' +
+        migWrap('<p class="learn-note">和自评迁移一模一样的统计，换成想起方式：全部轮次都进，第一轮看保留，巩固轮看进步；只算已评答对，答错评的不进。</p>' +
+        rrrBar("第一轮（保留）", rrr.first) + rrrBar("巩固轮（进步）", rrr.consol) + rMigRows +
+        '<p class="learn-note">迁移合计：进步 ' + d.rMigUp + ' 次 · 持平 ' + d.rMigSame + ' 次 · 退步 ' + d.rMigDown +
+        ' 次（同词相邻两次已评答对；看选项也没想起→看选项想起→先想起算进步，反过来算退步）。</p>' +
+        '<p class="learn-note">' + rEval + '</p>') + '</div>';
       const confusionHtml = '<div class="learn-section"><div class="learn-head"><div>' +
         '<div class="learn-section-title">混淆词对（总互相选错）</div>' +
         '<p class="learn-note">' + (d.confusionPairs.length
@@ -8550,13 +8633,15 @@
           mk("第一轮 ", d.log.filter((e) => e.f)) + mk("全部轮次 ", d.log) +
           '<p class="learn-note">第一轮看隔天保留时反应多快，全部轮次含巩固轮只作参考；慢段占比高说明眼熟未熟练。</p></div>';
       })();
-      if (part === "migration") return learnSafeHtml("自评全轮次迁移", () => migrationHtml);
+      if (part === "migration") return learnSafeHtml("自评全轮次迁移", () => migrationHtml) +
+        learnSafeHtml("想起方式全轮次迁移", () => recallMigrationHtml);
       if (part === "queue") return learnSafeHtml("今日智能复习队列", () => queueHtml);
       return learnGroupTitle("智能复习与预测 · 数据指挥今天学什么") +
         (part === "rest" ? "" : learnSafeHtml("今日智能复习队列", () => queueHtml)) +
         learnSafeHtml("已掌握但危险与自评校准", () => dangerHtml) +
         learnSafeHtml("自评与实际对照", () => learnSelfVsActualHtml(d)) +
-        (part === "rest" ? "" : learnSafeHtml("自评全轮次迁移", () => migrationHtml)) +
+        (part === "rest" ? "" : learnSafeHtml("自评全轮次迁移", () => migrationHtml) +
+          learnSafeHtml("想起方式全轮次迁移", () => recallMigrationHtml)) +
         learnSafeHtml("混淆词对", () => confusionHtml) +
         learnSafeHtml("错因分类", learnErrorCausesHtml) +
         learnSafeHtml("模式差距转化", () => modeGapHtml) +
@@ -18214,7 +18299,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.72";
+    const WEB_VERSION = "3.73";
     let changelogLoaded = false;
 
     function isInAppShell() {
