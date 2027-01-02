@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.71：学习数据手机端真机修复，整块不再超出屏幕右边被切，信息完整显示。",
+  "releaseNotes": "v3.72：学习数据电脑端柱状图柱宽封顶、图区限宽居中，不再拉满整卡；手机端保持原样。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "538045a76de2157e49eddcc6288e891444ac5f1e4d0a877fbc23368a22fc4af8",
-  "webVersion": "3.71"
+  "webSha256": "dd2396ba9f330e67e6ac409bacdba5983d69b94427535caf58713a65e4d09903",
+  "webVersion": "3.72"
 }

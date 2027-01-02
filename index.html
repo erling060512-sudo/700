@@ -2135,6 +2135,43 @@
       #tab-data .learn-chart { grid-template-columns:28px minmax(0,1fr); }
       #tab-data table { max-width:100%; }
     }
+
+    /* v3.72 学习数据电脑端柱宽封顶（泰英 2027-01-02 截图：答对自评
+       最近 7 天堆叠柱在电脑上每根太宽、不好看不直观，手机端挺好）。
+       根因：7 天自评/想起方式堆叠柱是 flex:1 平分整卡宽，电脑卡宽
+       1400px+ 时单柱近 200px；同类问题还有非横滚单柱图（巩固成本/
+       首测反应，柱本身封顶 22px 却被拉散满卡）、到期/练习量柱、
+       漏斗横条、26 天格、已掌握量曲线，全部拉满整卡。改法只动
+       641px 以上（手机端一像素不动）：堆叠柱单柱封顶 72px、柱间
+       留白 16px、图区限宽 660px 居中；非横滚单柱图限宽 760px、
+       单柱 36px、列封顶 72px 居中；到期/练习量限宽 720px、柱
+       40px；漏斗/曲线限宽 880px、26 天格限宽 980px，均居中。
+       横滚走势（正确率/每轮自评/想起方式/反应）柱宽本就固定
+       40px 列，不动。数据口径/词库/存档未动。 */
+    @media (min-width:641px) {
+      #tab-data .learn-self-trend:not(.learn-round-trend) {
+        width:100%; max-width:660px; margin-left:auto; margin-right:auto;
+        justify-content:center; gap:16px; }
+      #tab-data .learn-self-trend:not(.learn-round-trend) .learn-self-col {
+        flex:0 1 72px; max-width:72px; }
+      #tab-data .learn-self-trend:not(.learn-round-trend) .learn-self-stack {
+        border-radius:6px 6px 0 0; }
+      #tab-data .learn-chart > .learn-bars {
+        max-width:760px; margin-left:auto; margin-right:auto;
+        justify-content:center; gap:10px; width:100%; }
+      #tab-data .learn-chart > .learn-bars .learn-bar-wrap {
+        flex:1 1 0; max-width:72px; }
+      #tab-data .learn-chart > .learn-bars .learn-bar { max-width:36px; }
+      #tab-data .learn-due-grid {
+        max-width:720px; margin-left:auto; margin-right:auto; width:100%; }
+      #tab-data .learn-due-track { max-width:40px; }
+      #tab-data .learn-funnel, #tab-data .learn-funnel-scale {
+        max-width:880px; margin-left:auto; margin-right:auto; }
+      #tab-data .learn-heat-grid {
+        max-width:980px; margin-left:auto; margin-right:auto; }
+      #tab-data .learn-snapshot-chart {
+        max-width:880px; margin-left:auto; margin-right:auto; }
+    }
 </style>
   <!-- v2.10：Tailwind v3.4.17 预编译静态 CSS（按本文件全部类名生成，含 JS 模板里的类；
        改类名后需重新生成：仓库根目录 tailwind.config.js + tailwind-input.css，
@@ -18177,7 +18214,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.71";
+    const WEB_VERSION = "3.72";
     let changelogLoaded = false;
 
     function isInAppShell() {
