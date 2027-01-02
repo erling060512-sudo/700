@@ -8541,8 +8541,12 @@
           const row = d.migration[from], n = row[0] + row[1] + row[2];
           return "<tr><td>" + migNames[from] + "</td>" + migOrder.map((to) => { const v = row[to];
             const pct = n ? v / n : 0;
+            // v3.79 泰英：持平按等级分——真会→真会/先想起→先想起蓝（稍深）、
+            // 推→推/看选项→看选项灰、猜→猜/没想起→没想起粉；进步蓝、退步粉
             const bg = to > from ? "rgba(37,99,235," + (0.12 + pct * 0.55) + ")"
               : to < from ? "rgba(225,29,72," + (0.10 + pct * 0.5) + ")"
+              : from === 2 ? "rgba(37,99,235," + (0.18 + pct * 0.55) + ")"
+              : from === 0 ? "rgba(225,29,72," + (0.12 + pct * 0.5) + ")"
               : "rgba(100,116,139," + (0.08 + pct * 0.35) + ")";
             return '<td><span class="smart-heat" style="display:block;padding:6px 2px;background:' + bg + '">' +
               v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
@@ -8575,8 +8579,12 @@
           const row = d.recallMigration[from], n = row[0] + row[1] + row[2];
           return "<tr><td>" + rMigNames[from] + "</td>" + rMigOrder.map((to) => { const v = row[to];
             const pct = n ? v / n : 0;
+            // v3.79 泰英：持平按等级分——真会→真会/先想起→先想起蓝（稍深）、
+            // 推→推/看选项→看选项灰、猜→猜/没想起→没想起粉；进步蓝、退步粉
             const bg = to > from ? "rgba(37,99,235," + (0.12 + pct * 0.55) + ")"
               : to < from ? "rgba(225,29,72," + (0.10 + pct * 0.5) + ")"
+              : from === 2 ? "rgba(37,99,235," + (0.18 + pct * 0.55) + ")"
+              : from === 0 ? "rgba(225,29,72," + (0.12 + pct * 0.5) + ")"
               : "rgba(100,116,139," + (0.08 + pct * 0.35) + ")";
             return '<td><span class="smart-heat" style="display:block;padding:6px 2px;background:' + bg + '">' +
               v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
@@ -18390,7 +18398,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.78";
+    const WEB_VERSION = "3.79";
     let changelogLoaded = false;
 
     function isInAppShell() {

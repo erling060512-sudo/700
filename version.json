@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.78：学习数据两个迁移矩阵格子颜色恢复之前的淡色方案——进步蓝、持平灰、退步粉，去掉v3.77四档重色。矩阵顺序不变，数据未动。",
+  "releaseNotes": "v3.79：学习数据两个迁移矩阵持平格按等级分色——真会→真会/先想起→先想起蓝、推→推/看选项→看选项灰、猜→猜/没想起→没想起粉；进步蓝退步粉不变。数据未动。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "4111aeaf56b5d4a40e3f0e057e67d8c00e674bb43f671603f5c21387f886b9a8",
-  "webVersion": "3.78"
+  "webSha256": "9b12af8642f27d301f41f95f2bf880d4da749be790c562e16e8fa307fa82b7ae",
+  "webVersion": "3.79"
 }
