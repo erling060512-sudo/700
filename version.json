@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.77：学习数据两个迁移矩阵格子按交叉情况分档上色——深蓝最好、浅蓝中间、粉红掉到最差、红最差没进步，自评与想起方式两表同样。数据未动。",
+  "releaseNotes": "v3.78：学习数据两个迁移矩阵格子颜色恢复之前的淡色方案——进步蓝、持平灰、退步粉，去掉v3.77四档重色。矩阵顺序不变，数据未动。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "a3e96eee8b942cdb476635122b89684abb8d25a85ed7946c45211195bca84a8a",
-  "webVersion": "3.77"
+  "webSha256": "4111aeaf56b5d4a40e3f0e057e67d8c00e674bb43f671603f5c21387f886b9a8",
+  "webVersion": "3.78"
 }
