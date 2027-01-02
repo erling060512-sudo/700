@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.82：学习数据自评汇总率卡重排——真会/推对占比放前面，选错里推错/猜错都显示，猜对率放最后弱化（猜的不重要）。构成条与口径不变，数据未动。",
+  "releaseNotes": "v3.83：自评汇总率口径定版——真会占比=真会/已评答对，推对率=推对/(推对+推错)，猜对率=猜对/(猜对+猜错)放最后；答对自评三卡改名占比避免混淆。数据未动。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "c5f6c2cb6a6ad53814a05b8afca9d6d436a7dff9c55f9ae33215878b17b968b5",
-  "webVersion": "3.82"
+  "webSha256": "158b7d34de79560d28ce2fafd2e2fcdb4b74ea1b5161bf6090ea40549150b5a5",
+  "webVersion": "3.83"
 }
