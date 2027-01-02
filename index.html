@@ -2152,7 +2152,7 @@
        柱顶标关键百分比、淡色系（取走势图巩固轮淡色现行色值：
        浅蓝 #a9c9f7 / 浅橙黄 #fbd38d / 浅粉 #f8b7d5），不再矮胖
        饱和色。桌面手机同款，手机柱宽可收缩、7 柱一屏放下。 */
-    #tab-data .learn-day-trend { justify-content:center; gap:10px; }
+    #tab-data .learn-day-trend { justify-content:flex-start; gap:3px; }
     #tab-data .learn-day-trend .learn-self-col { flex:0 1 40px; max-width:40px; }
     #tab-data .learn-day-trend .learn-self-value small { display:block;
       font-size:9.5px; font-weight:700; color:var(--ld-faint); }
@@ -2164,27 +2164,102 @@
     html.dark #tab-data .learn-day-trend .learn-self-stack .guess { background:#6d2a44; }
     @media (min-width:641px) {
       #tab-data .learn-self-trend:not(.learn-round-trend) {
-        width:100%; max-width:440px; margin-left:auto; margin-right:auto;
-        justify-content:center; gap:14px; }
+        width:100%; max-width:none; margin-left:0; margin-right:0;
+        justify-content:flex-start; gap:3px; }
       #tab-data .learn-self-trend:not(.learn-round-trend) .learn-self-col {
         flex:0 1 40px; max-width:40px; }
       #tab-data .learn-self-trend:not(.learn-round-trend) .learn-self-stack {
         border-radius:5px 5px 0 0; }
       #tab-data .learn-chart > .learn-bars {
-        max-width:760px; margin-left:auto; margin-right:auto;
-        justify-content:center; gap:10px; width:100%; }
+        max-width:none; margin-left:0; margin-right:0;
+        justify-content:flex-start; gap:3px; width:100%; }
       #tab-data .learn-chart > .learn-bars .learn-bar-wrap {
-        flex:1 1 0; max-width:72px; }
-      #tab-data .learn-chart > .learn-bars .learn-bar { max-width:36px; }
+        flex:0 1 40px; max-width:40px; }
+      #tab-data .learn-chart > .learn-bars .learn-bar { width:100%; max-width:40px; }
       #tab-data .learn-due-grid {
-        max-width:720px; margin-left:auto; margin-right:auto; width:100%; }
-      #tab-data .learn-due-track { max-width:40px; }
+        max-width:none; margin-left:0; margin-right:0; width:100%;
+        grid-template-columns:repeat(7,40px); justify-content:start; gap:3px; }
+      #tab-data .learn-due-track { width:40px; max-width:40px; }
       #tab-data .learn-funnel, #tab-data .learn-funnel-scale {
-        max-width:880px; margin-left:auto; margin-right:auto; }
+        max-width:880px; margin-left:0; margin-right:0; }
       #tab-data .learn-heat-grid {
-        max-width:980px; margin-left:auto; margin-right:auto; }
+        max-width:980px; margin-left:0; margin-right:0; }
       #tab-data .learn-snapshot-chart {
-        max-width:880px; margin-left:auto; margin-right:auto; }
+        max-width:880px; margin-left:0; margin-right:0; }
+    }
+    /* v3.75 泰英：柱状图没必要居中，全部靠左，跟每轮自评走势一个
+       款式——40px 列、72px 柱高、柱顶标关键值、淡色系
+       （浅蓝 #a9c9f7 / 浅橙黄 #fbd38d / 浅粉 #f8b7d5，深色模式
+       对应压暗档）。第一轮深色/巩固轮淡色的语义区分保留（走势图
+       本款）；横条漏斗/26天格/曲线不硬改竖柱，只靠左+淡色。 */
+    #tab-data .learn-bars, #tab-data .learn-self-trend { justify-content:flex-start; }
+    #tab-data .learn-bar { width:100%; max-width:40px; background:#a9c9f7; }
+    #tab-data .learn-bar.first-round { background:#2563eb; }
+    #tab-data .learn-bar.zh { background:#fbd38d; }
+    #tab-data .learn-bar.zh.first-round { background:#f59e0b; }
+    #tab-data .learn-bar.consolidation { background:#a9c9f7; opacity:1; }
+    #tab-data .learn-bar.zh.consolidation { background:#fbd38d; opacity:1; }
+    #tab-data .learn-bar.unfinished { background:#f8b7d5; }
+    #tab-data .learn-dot { background:#a9c9f7; }
+    #tab-data .learn-dot.zh { background:#fbd38d; }
+    #tab-data .learn-dot.unfinished { background:#f8b7d5; }
+    html.dark #tab-data .learn-bar { background:#33507e; }
+    html.dark #tab-data .learn-bar.first-round { background:#5b93dd; }
+    html.dark #tab-data .learn-bar.zh { background:#7a5a1e; }
+    html.dark #tab-data .learn-bar.zh.first-round { background:#d97706; }
+    html.dark #tab-data .learn-bar.consolidation { background:#33507e; }
+    html.dark #tab-data .learn-bar.zh.consolidation { background:#7a5a1e; }
+    html.dark #tab-data .learn-bar.unfinished { background:#6d2a44; }
+    html.dark #tab-data .learn-dot { background:#33507e; }
+    html.dark #tab-data .learn-dot.zh { background:#7a5a1e; }
+    html.dark #tab-data .learn-dot.unfinished { background:#6d2a44; }
+    /* 到期/练习量柱：40px 列、72px 高、淡蓝底，今天深蓝峰值淡橙 */
+    #tab-data .learn-due-grid { justify-content:start; }
+    #tab-data .learn-due-track { height:72px; width:100%; max-width:40px; }
+    #tab-data .learn-due-bar { background:#a9c9f7; }
+    #tab-data .learn-due-bar.today { background:#2563eb; }
+    #tab-data .learn-due-bar.peak { background:#fbd38d; }
+    html.dark #tab-data .learn-due-bar { background:#33507e; }
+    html.dark #tab-data .learn-due-bar.today { background:#5b93dd; }
+    html.dark #tab-data .learn-due-bar.peak { background:#7a5a1e; }
+    /* 横向分段条（自评/想起汇总、总评三色、分层）：淡色系 */
+    #tab-data .learn-self-seg.know, #tab-data .learn-verdict-stack .know { background:#a9c9f7; }
+    #tab-data .learn-self-seg.derived, #tab-data .learn-verdict-stack .derived,
+    #tab-data .learn-verdict-stack .unstable { background:#fbd38d; }
+    #tab-data .learn-self-seg.guess, #tab-data .learn-verdict-stack .guess { background:#f8b7d5; }
+    html.dark #tab-data .learn-self-seg.know, html.dark #tab-data .learn-verdict-stack .know { background:#33507e; }
+    html.dark #tab-data .learn-self-seg.derived, html.dark #tab-data .learn-verdict-stack .derived,
+    html.dark #tab-data .learn-verdict-stack .unstable { background:#7a5a1e; }
+    html.dark #tab-data .learn-self-seg.guess, html.dark #tab-data .learn-verdict-stack .guess { background:#6d2a44; }
+    #tab-data .learn-layer-seg.learning, #tab-data .learn-layer-dot.learning { background:#fbd38d; }
+    #tab-data .learn-layer-seg.unstable, #tab-data .learn-layer-dot.unstable { background:#f8b7d5; }
+    #tab-data .learn-layer-seg.solid, #tab-data .learn-layer-dot.solid { background:#a9c9f7; }
+    html.dark #tab-data .learn-layer-seg.learning { background:#7a5a1e; }
+    html.dark #tab-data .learn-layer-seg.unstable { background:#6d2a44; }
+    html.dark #tab-data .learn-layer-seg.solid { background:#33507e; }
+    /* 漏斗横条：淡蓝阶，靠左 */
+    #tab-data .learn-funnel-fill.t0 { background:#e3e9f2; }
+    #tab-data .learn-funnel-fill.t1 { background:#d9e9fb; }
+    #tab-data .learn-funnel-fill.t2 { background:#c7def9; }
+    #tab-data .learn-funnel-fill.t3 { background:#b5d2f8; }
+    #tab-data .learn-funnel-fill.t4 { background:#a9c9f7; }
+    #tab-data .learn-funnel-fill.t5 { background:#8fb8f2; }
+    html.dark #tab-data .learn-funnel-fill.t0 { background:#2b3850; }
+    html.dark #tab-data .learn-funnel-fill.t1 { background:#2e4d75; }
+    html.dark #tab-data .learn-funnel-fill.t2 { background:#33507e; }
+    html.dark #tab-data .learn-funnel-fill.t3 { background:#3d6cae; }
+    html.dark #tab-data .learn-funnel-fill.t4 { background:#4a7dbd; }
+    html.dark #tab-data .learn-funnel-fill.t5 { background:#5b93dd; }
+    /* 已掌握曲线：淡蓝线，靠左 */
+    #tab-data .learn-line { stroke:#8fb8f2; }
+    #tab-data .learn-line-dot { fill:#a9c9f7; }
+    html.dark #tab-data .learn-line { stroke:#5b93dd; }
+    html.dark #tab-data .learn-line-dot { fill:#33507e; }
+    @media (max-width:640px) {
+      #tab-data .learn-day-trend { justify-content:flex-start; }
+      #tab-data .learn-chart > .learn-bars { justify-content:flex-start; gap:3px; }
+      #tab-data .learn-chart > .learn-bars .learn-bar-wrap { flex:0 1 40px; max-width:40px; }
+      #tab-data .learn-due-grid { justify-content:start; }
     }
 </style>
   <!-- v2.10：Tailwind v3.4.17 预编译静态 CSS（按本文件全部类名生成，含 JS 模板里的类；
@@ -6178,7 +6253,7 @@
         '<div class="learn-due-col" title="' + learnDateLabel(b.dateKey) + " " + b.weekday + "：到期 " + b.count + ' 词"><div class="learn-due-num">' + b.count + '</div>' +
         '<div class="learn-due-track"><div class="learn-due-bar' +
         (b.offset === 0 && b.count > 0 ? " today" : b.offset === d.peakOffset && b.count > 0 ? " peak" : "") +
-        '" style="height:' + Math.max(4, Math.round((b.count / max) * 84)) + 'px"></div></div>' +
+        '" style="height:' + Math.max(4, Math.round((b.count / max) * 72)) + 'px"></div></div>' +
         '<div class="learn-due-label">' + learnDateShortLabel(b.dateKey) +
         '<small>' + b.weekday + '</small>' + '</div></div>').join("");
       return '<div class="learn-section learn-glass"><div class="learn-section-title">未来 7 天到期回看（' +
@@ -6186,8 +6261,8 @@
         learnChartHtml(max + "词", Math.ceil(max / 2) + "词", "0词",
           '<div class="learn-due-grid">' + cols + '</div>', false) +
         '<div class="learn-legend"><span>柱高=当天到期词数，柱顶数字=词数</span>' +
-        '<span><span class="learn-dot"></span>深蓝=今天</span>' +
-        '<span><span class="learn-dot unfinished"></span>琥珀=未来峰值日</span>' +
+        '<span><span class="learn-dot" style="background:#2563eb"></span>深蓝=今天</span>' +
+        '<span><span class="learn-dot unfinished" style="background:#fbd38d"></span>淡橙=未来峰值日</span>' +
         '<span style="margin-left:auto">单位：词</span></div>' +
         '<p class="learn-note">' + d.sentence +
         '</p>' + learnEvalHtml(evalDue(d)) + '<p class="learn-note">间隔口径：错≥6次或猜对≥3次隔 1 天、错≥3次或自评弱（已掌握但不稳）隔 2 天、错过隔 5 天、没错过隔 7 天——越不稳的已掌握词回看越勤。</p></div>';
@@ -6610,8 +6685,8 @@
         d.days.length + ' 个有测验的日期）</div>' +
         learnChartHtml(maxRounds + "轮", Math.ceil(maxRounds / 2) + "轮", "0轮",
           '<div class="learn-bars">' + bars + '</div>', false) +
-        '<div class="learn-legend"><span><span class="learn-dot"></span>深蓝=当天全部组合刷满 100%（柱高=刷满所用轮数）</span>' +
-        '<span><span class="learn-dot unfinished"></span>琥珀=未全部刷满（柱高=当天已刷轮数）</span>' +
+        '<div class="learn-legend"><span><span class="learn-dot"></span>浅蓝=当天全部组合刷满 100%（柱高=刷满所用轮数）</span>' +
+        '<span><span class="learn-dot unfinished"></span>浅粉=未全部刷满（柱高=当天已刷轮数）</span>' +
         '<span style="margin-left:auto">单位：轮 · 左旧 → 右新</span></div>' +
         '<p class="learn-note">' + d.sentence +
         '口径：同一天同一组合同一模式为一组，组内刷到第一轮 100% 为止算成本；当天全部组刷满才算刷满，有组没到 100% 就标未刷满、数字是当天已刷量。</p>' +
@@ -7767,7 +7842,7 @@
         const tip = learnDateLabel(d.dateKey) + "：练习 " + d.questions + " 题" + (acc === null ? "" : "，答对 " + d.correct + "（" + acc + "%）") +
           (d.mastered === null ? "" : "，已掌握 " + d.mastered + " 词") + (d.gain === null ? "" : "，新增掌握 " + (d.gain > 0 ? "+" : "") + d.gain);
         return '<div class="learn-due-col" title="' + tip + '"><div class="learn-due-num">' + d.questions + '</div>' +
-          '<div class="learn-due-track"><div class="learn-due-bar" style="height:' + Math.max(4, Math.round(d.questions / maxQ * 84)) + 'px"></div></div>' +
+          '<div class="learn-due-track"><div class="learn-due-bar" style="height:' + Math.max(4, Math.round(d.questions / maxQ * 72)) + 'px"></div></div>' +
           '<div class="learn-due-label">' + learnDateShortLabel(d.dateKey) + '<small>' + (d.gain === null ? "—" : (d.gain > 0 ? "+" : "") + d.gain + "词") + '</small></div></div>';
       }).join("");
       // v3.48 每日负荷与正确率：柱=当天题数(全部轮次)，蓝线=当天
@@ -7853,7 +7928,7 @@
           '描述性对照不是因果：新天难、组合难也会拉低正确率，排量时和词库一起看。</p>';
       }
       return '<div class="learn-section learn-glass"><div class="learn-section-title">每日新增掌握与练习量（最近 ' + rows.length + ' 天）</div>' +
-        learnChartHtml(maxQ + "题", Math.ceil(maxQ / 2) + "题", "0题", '<div class="learn-due-grid" style="grid-template-columns:repeat(' + rows.length + ',minmax(0,1fr))">' + cols + '</div>', true) +
+        learnChartHtml(maxQ + "题", Math.ceil(maxQ / 2) + "题", "0题", '<div class="learn-due-grid" style="grid-template-columns:repeat(' + rows.length + ',40px);justify-content:start">' + cols + '</div>', true) +
         '<div class="learn-legend"><span>柱高=当天练习题数，柱顶=题数，日期下=新增掌握（快照差）</span><span style="margin-left:auto">悬停看详情</span></div>' +
         loadHtml +
         '<p class="learn-note">练习量含全部轮次；新增掌握按每日快照差，快照缺失的天显示 —。 <button type="button" class="learn-word-link" onclick="exportLearningCsv()">导出 CSV</button></p></div>';
@@ -8337,7 +8412,7 @@
         const n = g[0] + g[1] + g[2];
         const seg = (v, color) => n && v ? '<div style="height:100%;width:' + (v / n * 100) + '%;background:' + color + '"></div>' : "";
         return '<div style="display:flex;height:10px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-top:4px">' +
-          seg(g[2], "#2563eb") + seg(g[1], "#f59e0b") + seg(g[0], "#ec4899") + '</div>' +
+          seg(g[2], "#a9c9f7") + seg(g[1], "#fbd38d") + seg(g[0], "#f8b7d5") + '</div>' +
           '<div class="learn-row-sub">答对自评 真会 ' + (n ? Math.round(g[2] / n * 100) : 0) +
           '% · 推出来 ' + (n ? Math.round(g[1] / n * 100) : 0) + '% · 猜的 ' +
           (n ? Math.round(g[0] / n * 100) : 0) + '%（已评 ' + n + '）</div>';
@@ -8454,7 +8529,7 @@
         return '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + label +
           ' <span class="learn-note">已评答对 ' + n + ' 题</span></div>' +
           '<div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-top:6px">' +
-          seg("真会", arr[2], "#2563eb") + seg("推出来", arr[1], "#f59e0b") + seg("猜的", arr[0], "#ec4899") + '</div>' +
+          seg("真会", arr[2], "#a9c9f7") + seg("推出来", arr[1], "#fbd38d") + seg("猜的", arr[0], "#f8b7d5") + '</div>' +
           '<div class="learn-row-sub">真会 ' + (n ? Math.round(arr[2] / n * 100) : 0) + '% · 推出来 ' +
           (n ? Math.round(arr[1] / n * 100) : 0) + '% · 猜的 ' + (n ? Math.round(arr[0] / n * 100) : 0) + '%</div></div></div>';
       };
@@ -8472,7 +8547,7 @@
               v + (n ? " · " + Math.round(pct * 100) + "%" : "") + "</span></td>";
           }).join("") + "<td>" + n + "</td></tr>";
         }).join("") + "</table>";
-      const migWrap = (inner) => '<div style="max-width:880px;margin-left:auto;margin-right:auto">' + inner + '</div>';
+      const migWrap = (inner) => '<div style="max-width:880px;margin-left:0;margin-right:0">' + inner + '</div>';
       const migrationHtml = '<div class="learn-section"><div class="learn-section-title">自评全轮次迁移（不只第一轮）</div>' +
         migWrap('<p class="learn-note">全部轮次都进模型：第一轮看保留，巩固轮看进步。</p>' +
         rrBar("第一轮（保留）", rr.first) + rrBar("巩固轮（进步）", rr.consol) + migRows +
@@ -8487,7 +8562,7 @@
         return '<div class="learn-row"><div class="learn-row-main"><div class="learn-row-title">' + label +
           ' <span class="learn-note">已评答对 ' + n + ' 题</span></div>' +
           '<div style="display:flex;height:14px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-top:6px">' +
-          seg("先想起", arr[2], "#2563eb") + seg("看选项想起", arr[1], "#f59e0b") + seg("看选项也没想起", arr[0], "#ec4899") + '</div>' +
+          seg("先想起", arr[2], "#a9c9f7") + seg("看选项想起", arr[1], "#fbd38d") + seg("看选项也没想起", arr[0], "#f8b7d5") + '</div>' +
           '<div class="learn-row-sub">先想起 ' + (n ? Math.round(arr[2] / n * 100) : 0) + '% · 看选项想起 ' +
           (n ? Math.round(arr[1] / n * 100) : 0) + '% · 看选项也没想起 ' + (n ? Math.round(arr[0] / n * 100) : 0) + '%</div></div></div>';
       };
@@ -9436,9 +9511,9 @@
             ' <button type="button" class="learn-word-link" onclick="openDayInQuiz(' + sel.day + ')">测这天</button></div>' +
             "<h4>正确率历史轮次趋势</h4>" +
             learnChartHtml("100%", "50%", "0%", '<div class="learn-bars">' + accBars + "</div>", true) +
-            '<div class="learn-legend"><span><span class="learn-dot"></span>深蓝=英选中第一轮</span>' +
+            '<div class="learn-legend"><span><span class="learn-dot" style="background:#2563eb"></span>深蓝=英选中第一轮</span>' +
             '<span><span class="learn-dot consolidation"></span>淡蓝=英选中巩固轮</span>' +
-            '<span><span class="learn-dot zh"></span>橙黄=中选英第一轮</span>' +
+            '<span><span class="learn-dot zh" style="background:#f59e0b"></span>橙黄=中选英第一轮</span>' +
             '<span><span class="learn-dot zh consolidation"></span>淡橙=中选英巩固轮</span>' +
             '<span style="margin-left:auto">一柱=一轮里这一天的词 · 左旧 → 右新</span></div>' +
             "<h4>自评方式变化趋势：真会 / 推出来 / 猜的</h4>" +
@@ -9992,9 +10067,9 @@
           ? learnChartHtml(reactionMaxSec + "秒", (Math.round(reactionMaxSec / 2 * 10) / 10) + "秒", "0秒",
               '<div class="learn-bars">' + reactionBars + '</div>', true) +
             '<div class="learn-legend"><span>柱高=该轮答对平均反应，越矮越快</span>' +
-            '<span><span class="learn-dot"></span>深蓝=英选中第一轮</span>' +
+            '<span><span class="learn-dot" style="background:#2563eb"></span>深蓝=英选中第一轮</span>' +
             '<span><span class="learn-dot consolidation"></span>淡蓝=英选中巩固轮</span>' +
-            '<span><span class="learn-dot zh"></span>橙黄=中选英第一轮</span>' +
+            '<span><span class="learn-dot zh" style="background:#f59e0b"></span>橙黄=中选英第一轮</span>' +
             '<span><span class="learn-dot zh consolidation"></span>淡橙=中选英巩固轮</span>' +
             '<span style="margin-left:auto">单位：秒 · 左旧 → 右新 · 可横向滚动</span></div>' +
             '<p class="learn-note">' + reactionInsight.sentence +
@@ -10177,9 +10252,9 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
         '<div class="learn-section"><div class="learn-section-title">「' + escapeHtml(groupLabel) + '」全部 ' + recent.length + ' 轮正确率走势</div>' +
           learnChartHtml("100%", "50%", "0%",
             '<div class="learn-bars learn-bars-90">' + bars + '</div>', true) +
-          '<div class="learn-legend"><span><span class="learn-dot"></span>深蓝=英选中第一轮</span>' +
+          '<div class="learn-legend"><span><span class="learn-dot" style="background:#2563eb"></span>深蓝=英选中第一轮</span>' +
           '<span><span class="learn-dot consolidation"></span>淡蓝=英选中巩固轮</span>' +
-          '<span><span class="learn-dot zh"></span>橙黄=中选英第一轮</span>' +
+          '<span><span class="learn-dot zh" style="background:#f59e0b"></span>橙黄=中选英第一轮</span>' +
           '<span><span class="learn-dot zh consolidation"></span>淡橙=中选英巩固轮</span>' +
           '<span><span class="learn-dot" style="background:#ec4899"></span>粉红虚线=90%参考线</span>' +
           '<span style="margin-left:auto">单位：% · 柱顶=正确率 · 左旧 → 右新 · 可横向滚动</span></div>' +
@@ -18313,7 +18388,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.74";
+    const WEB_VERSION = "3.75";
     let changelogLoaded = false;
 
     function isInAppShell() {

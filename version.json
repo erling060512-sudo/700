@@ -5,7 +5,7 @@
   "apkVersionCode": 28,
   "apkVersionName": "2.07",
   "changelogUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/CHANGELOG.md",
-  "releaseNotes": "v3.74：学习数据7天自评/想起方式堆叠柱改每轮走势同款——窄柱、柱顶标真会%/先想起%、淡色系。数据未动。",
+  "releaseNotes": "v3.75：学习数据所有柱状图靠左统一每轮走势款式——40px列、72px柱高、柱顶标关键值、淡色系，不再居中。数据未动。",
   "voicePack": {
     "sha256": "a9168cf030fe74ae38914197f52ea39ce98a75d273f7dea7a9348d963f036d26",
     "size": 88001475,
@@ -13,6 +13,6 @@
     "version": "1.2"
   },
   "webDownloadUrl": "https://raw.githubusercontent.com/erling060512-sudo/700/main/index.html",
-  "webSha256": "83672df1d32e745a409780fb9297ad57bb2be195fb12f4f31dbcecd6aea35b83",
-  "webVersion": "3.74"
+  "webSha256": "26d27b45226126a9abf03e650a72fcffae57bf9a798d14feed3e8843714f75b8",
+  "webVersion": "3.75"
 }
