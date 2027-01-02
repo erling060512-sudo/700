@@ -8534,11 +8534,12 @@
           (n ? Math.round(arr[1] / n * 100) : 0) + '% · 猜的 ' + (n ? Math.round(arr[0] / n * 100) : 0) + '%</div></div></div>';
       };
       const migNames = ["猜的", "推出来", "真会"];
+      const migOrder = [2, 1, 0]; // v3.76 泰英：竖横都真会→推出来→猜的
       const migRows = '<table class="smart-table"><tr><th>上次＼下次</th>' +
-        migNames.map((nm) => "<th>" + nm + "</th>").join("") + "<th>合计</th></tr>" +
-        [0, 1, 2].map((from) => {
+        migOrder.map((lv) => "<th>" + migNames[lv] + "</th>").join("") + "<th>合计</th></tr>" +
+        migOrder.map((from) => {
           const row = d.migration[from], n = row[0] + row[1] + row[2];
-          return "<tr><td>" + migNames[from] + "</td>" + row.map((v, to) => {
+          return "<tr><td>" + migNames[from] + "</td>" + migOrder.map((to) => { const v = row[to];
             const pct = n ? v / n : 0;
             const bg = to > from ? "rgba(37,99,235," + (0.12 + pct * 0.55) + ")"
               : to < from ? "rgba(225,29,72," + (0.10 + pct * 0.5) + ")"
@@ -8567,11 +8568,12 @@
           (n ? Math.round(arr[1] / n * 100) : 0) + '% · 看选项也没想起 ' + (n ? Math.round(arr[0] / n * 100) : 0) + '%</div></div></div>';
       };
       const rMigNames = ["看选项也没想起", "看选项想起", "先想起"];
+      const rMigOrder = [2, 1, 0]; // v3.76 泰英：竖横都先想起→看选项想起→看选项也没想起
       const rMigRows = '<table class="smart-table"><tr><th>上次＼下次</th>' +
-        rMigNames.map((nm) => "<th>" + nm + "</th>").join("") + "<th>合计</th></tr>" +
-        [0, 1, 2].map((from) => {
+        rMigOrder.map((lv) => "<th>" + rMigNames[lv] + "</th>").join("") + "<th>合计</th></tr>" +
+        rMigOrder.map((from) => {
           const row = d.recallMigration[from], n = row[0] + row[1] + row[2];
-          return "<tr><td>" + rMigNames[from] + "</td>" + row.map((v, to) => {
+          return "<tr><td>" + rMigNames[from] + "</td>" + rMigOrder.map((to) => { const v = row[to];
             const pct = n ? v / n : 0;
             const bg = to > from ? "rgba(37,99,235," + (0.12 + pct * 0.55) + ")"
               : to < from ? "rgba(225,29,72," + (0.10 + pct * 0.5) + ")"
@@ -18388,7 +18390,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.75";
+    const WEB_VERSION = "3.76";
     let changelogLoaded = false;
 
     function isInAppShell() {
