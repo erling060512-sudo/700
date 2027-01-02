@@ -915,6 +915,7 @@
       padding-left:20px; margin-left:20px; }
     #tab-data .learn-stat-num.rose { color:#be123c; }
     #tab-data .learn-stat-num.amber { color:#b45309; }
+    #tab-data .learn-stat-num.muted { font-size:22px; color:#94a3b8; }
     #tab-data .learn-progress { height:6px; background:#e9eef5; margin-top:10px; }
     #tab-data .learn-progress-fill { background:#2f6fed; }
     #tab-data .learn-progress-fill.zh { background:#cf8a1d; }
@@ -1056,6 +1057,7 @@
     html.dark #tab-data .learn-week-card + .learn-week-card,
     html.dark #tab-data .learn-mode-card + .learn-mode-card { border-left-color:#26334a; }
     html.dark #tab-data .learn-stat-num.rose { color:#fda4af; }
+    html.dark #tab-data .learn-stat-num.muted { color:#64748b; }
     html.dark #tab-data .learn-stat-num.amber { color:#fcd34d; }
     html.dark #tab-data .learn-progress { background:#26334a; }
     html.dark #tab-data .learn-progress-fill { background:#5b93dd; }
@@ -10265,6 +10267,7 @@
       }
       // v3.81 泰英批准构成条设计: 已评答对/选错已评各一条按题数比例
       // 分段(段内标名称+题数, 小段靠图例行兜底), 大数字改率;
+      // v3.82 率卡顺序: 真会/推对占比 -> 选错推错/猜错 -> 猜对率(弱化,猜的不重要);
       // 猜对/猜错永不合并、推错与推对分开口径不变。
       const comboPct = (n, d) => d ? (Math.round(n / d * 1000) / 10).toString().replace(/\.0$/, "") + "%" : "—";
       const comboSeg = (cls, n, total, label) => n > 0
@@ -10285,9 +10288,9 @@
           comboSeg("wrong-guess", comboSelf.wrongGuess, comboSelf.ratedWrong, "猜错") +
         '</div>' +
         '<div class="learn-stat-grid">' +
-        '<div class="learn-stat-card"><div class="learn-stat-num">' + comboPct(comboSelf.guess, comboSelf.ratedCorrect) + '</div><div class="learn-mode-name">猜对率</div><p class="learn-note">答对点「猜的」' + comboSelf.guess + ' / 已评答对 ' + comboSelf.ratedCorrect + ' 题</p></div>' +
-        '<div class="learn-stat-card"><div class="learn-stat-num rose">' + comboPct(comboSelf.wrongGuess, comboSelf.ratedWrong) + '</div><div class="learn-mode-name">选错里猜错占</div><p class="learn-note">选错点「猜的」' + comboSelf.wrongGuess + ' / 选错已评 ' + comboSelf.ratedWrong + ' 题 · 不进猜对率</p></div>' +
-        '<div class="learn-stat-card"><div class="learn-stat-num">' + comboPct(comboSelf.know, comboSelf.ratedCorrect) + ' / ' + comboPct(comboSelf.derived, comboSelf.ratedCorrect) + '</div><div class="learn-mode-name">真会 / 推对占比</div><p class="learn-note">真会 ' + comboSelf.know + ' 题 · 推对 ' + comboSelf.derived + ' 题 · 推错 ' + comboSelf.wrongDerived + ' 题与推对分开</p></div>' +
+        '<div class="learn-stat-card"><div class="learn-stat-num">' + comboPct(comboSelf.know, comboSelf.ratedCorrect) + ' / ' + comboPct(comboSelf.derived, comboSelf.ratedCorrect) + '</div><div class="learn-mode-name">真会 / 推对占比</div><p class="learn-note">真会 ' + comboSelf.know + ' 题 · 推对 ' + comboSelf.derived + ' 题 / 已评答对 ' + comboSelf.ratedCorrect + ' 题</p></div>' +
+        '<div class="learn-stat-card"><div class="learn-stat-num rose">' + comboPct(comboSelf.wrongDerived, comboSelf.ratedWrong) + ' / ' + comboPct(comboSelf.wrongGuess, comboSelf.ratedWrong) + '</div><div class="learn-mode-name">选错里推错 / 猜错占</div><p class="learn-note">推错 ' + comboSelf.wrongDerived + ' 题（判断错，与推对分开）· 猜错 ' + comboSelf.wrongGuess + ' 题（没印象蒙错）/ 选错已评 ' + comboSelf.ratedWrong + ' 题</p></div>' +
+        '<div class="learn-stat-card"><div class="learn-stat-num muted">' + comboPct(comboSelf.guess, comboSelf.ratedCorrect) + '</div><div class="learn-mode-name">猜对率</div><p class="learn-note">答对点「猜的」' + comboSelf.guess + ' / 已评答对 ' + comboSelf.ratedCorrect + ' 题 · 猜的不重要，看个大概</p></div>' +
         '</div><p class="learn-note">口径：这个组合全部 ' + recent.length + ' 轮逐题自评现算。答对自评已评 ' + comboSelf.ratedCorrect + '/' + comboSelf.logCorrect + ' 题，选错自评已评 ' + comboSelf.ratedWrong + '/' + comboSelf.logWrong + ' 题；「猜的」是答题时的自评按钮，猜对和猜错是两个数、永不合并。</p></div>';
       const buildComboDetailHtml = () => (
 learnGroupTitle("轮次组合 · 点组合看对应轮次") +
@@ -18439,7 +18442,7 @@ learnGroupTitle("轮次组合 · 点组合看对应轮次") +
     // 就重复）。发布清单：WEB_VERSION 是内嵌版本号，每版发布必须与
     // version.json 的 webVersion 同步 bump，两处不一致检查更新就会误报。
     // =========================================================================
-    const WEB_VERSION = "3.81";
+    const WEB_VERSION = "3.82";
     let changelogLoaded = false;
 
     function isInAppShell() {
